@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import {
   computeBinCount,
   DEFAULT_MODULE_COUNT,
@@ -15,6 +16,7 @@ import { useActiveOrgId } from "@/hooks/use-org";
 import type { RulesData } from "@/lib/interfaces/rules";
 
 export function useRulesData(): RulesData {
+  const { t } = useTranslation();
   const orgId = useActiveOrgId();
   const sorter = useSorter();
   const { collection, collectionsQuery: collections } = useScanTarget();
@@ -37,8 +39,14 @@ export function useRulesData(): RulesData {
         collection?.game?.key,
         undefined,
         presetMatchedGameOptions(activeSet, games),
+        activeSet?.externalLookup,
+        {
+          status: t("rules.externalLookup.status"),
+          statusOk: t("rules.externalLookup.statusOk"),
+          statusFailed: t("rules.externalLookup.statusFailed"),
+        },
       ),
-    [collection?.game?.fieldDefinitions, collection?.game?.foilTypes, collection?.game?.key, activeSet, games],
+    [collection?.game?.fieldDefinitions, collection?.game?.foilTypes, collection?.game?.key, activeSet, games, t],
   );
   const freeformOptions = !!collection?.lang && collection.lang !== "en";
 

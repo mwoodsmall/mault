@@ -1,6 +1,7 @@
 import { CARD_SEARCH_FIELDS } from "../lib/constants/collections";
 import type { CardPriceDetails } from "../lib/interfaces/card-prices";
 import {
+  EXTERNAL_LOOKUP_TIMEOUT_MS_DEFAULT,
   REPACK_UNIQUE_BY_PRINTING,
   type AdminFeatureHighlightSlideInput,
   type CardStatsAggregate,
@@ -333,6 +334,12 @@ export const binSets = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::integer[]`),
+    externalLookupUrl: text("external_lookup_url"),
+    externalLookupSecret: text("external_lookup_secret"),
+    externalLookupTimeoutMs: integer("external_lookup_timeout_ms")
+      .notNull()
+      .default(EXTERNAL_LOOKUP_TIMEOUT_MS_DEFAULT),
+    externalLookupFields: jsonb("external_lookup_fields").notNull().default([]),
     orgId: text("org_id").notNull(),
     isDeleted: boolean("is_deleted").notNull().default(false),
     createdAt: timestamp("created_at").defaultNow().notNull(),

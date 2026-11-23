@@ -38,7 +38,14 @@ export const copyBinSetRoute = new Hono<AppEnv>().post(
 
       const active = await tx.query.binSets.findFirst({
         where: (t) => activeBinSetWhere(t, orgId, gameId),
-        columns: { id: true, description: true },
+        columns: {
+          id: true,
+          description: true,
+          externalLookupUrl: true,
+          externalLookupSecret: true,
+          externalLookupTimeoutMs: true,
+          externalLookupFields: true,
+        },
         with: {
           bins: {
             where: (bin, { eq }) => eq(bin.isDeleted, false),
@@ -66,6 +73,14 @@ export const copyBinSetRoute = new Hono<AppEnv>().post(
         .values({
           name,
           description: active?.description ?? "",
+          ...(active?.externalLookupUrl
+            ? {
+                externalLookupUrl: active.externalLookupUrl,
+                externalLookupSecret: active.externalLookupSecret,
+                externalLookupTimeoutMs: active.externalLookupTimeoutMs,
+                externalLookupFields: active.externalLookupFields,
+              }
+            : {}),
           isActive: false,
           gameId,
           orgId,

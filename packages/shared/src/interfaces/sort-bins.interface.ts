@@ -179,6 +179,9 @@ export interface BinSet {
   isResortMode: boolean;
   matchGameKeys: string[];
   fillStorageLocationGuids: string[];
+  externalLookup?:
+    | import("./external-lookup.interface").PresetExternalLookup
+    | null;
   createdAt: Date;
   updatedAt: Date;
 }

@@ -21,7 +21,8 @@
     "cameraReinitFailed": "Kamera konnte nicht neu initialisiert werden",
     "phoneCaptureFailed": "Telefon hat nicht rechtzeitig mit einem Foto geantwortet.",
     "documentScannerNoPage": "Keine gescannte Karte zum Erkennen. Zieh zuerst eine Karte über den Dokumentenscanner ein.",
-    "documentScannerPageUnreadable": "Das Bild vom Dokumentenscanner konnte nicht gelesen werden."
+    "documentScannerPageUnreadable": "Das Bild vom Dokumentenscanner konnte nicht gelesen werden.",
+    "externalLookupFailed": "Die Abfrage externer Daten ist fehlgeschlagen. Karten werden ohne sie sortiert."
   },
   "sessionLock": {
     "message": "Auf diesem Sortierer läuft eine Sortiersitzung. Pausiere das Scannen, um hier Änderungen vorzunehmen.",

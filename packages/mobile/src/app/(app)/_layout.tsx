@@ -78,6 +78,7 @@ export default function AppLayout() {
           <Stack.Screen name="storage-plan" options={sheetOptions} />
           <Stack.Screen name="storage-bulk-size" options={sheetOptions} />
           <Stack.Screen name="preset-description" options={sheetOptions} />
+          <Stack.Screen name="preset-external-lookup" options={sheetOptions} />
           <Stack.Screen name="share-link" options={sheetOptions} />
           <Stack.Screen name="settings/invite-member" options={sheetOptions} />
           <Stack.Screen name="settings/webhook-edit" options={sheetOptions} />

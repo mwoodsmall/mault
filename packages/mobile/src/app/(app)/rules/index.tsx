@@ -74,6 +74,16 @@ export default function RulesScreen() {
                 subtitleNumberOfLines={0}
                 onPress={() => router.push({ pathname: "/preset-description", params: { guid: activeSet.guid } })}
               />
+              <ListRow
+                icon="connection"
+                title={t("rules.externalLookup.title")}
+                subtitle={
+                  activeSet.externalLookup
+                    ? t("rules.externalLookup.fieldCount", { count: activeSet.externalLookup.fields.length })
+                    : t("rules.externalLookup.add")
+                }
+                onPress={() => router.push({ pathname: "/preset-external-lookup", params: { guid: activeSet.guid } })}
+              />
             </ListGroup>
           ) : null}
 

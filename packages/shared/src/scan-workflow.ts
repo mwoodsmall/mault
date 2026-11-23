@@ -2,6 +2,7 @@ import {
   isScannerControlCode,
   parseScannerControlCode,
 } from "./scanner-control-code";
+import { failedExternalLookup } from "./external-lookup";
 import type {
   ScanWorkflowAdapter,
   ScanWorkflowResult,
@@ -90,14 +91,25 @@ export async function runScanWorkflow<Frame, Outcome>(
     await adapter.unmatched(outcome);
     return "unmatched";
   }
+  const pendingExternalLookup = Promise.resolve(
+    adapter.lookUpExternalFields?.(card) ?? null,
+  ).catch(failedExternalLookup);
+  const withExternalFields = async (current: Outcome): Promise<Outcome> => {
+    const externalLookup = await pendingExternalLookup;
+    return externalLookup && adapter.withExternalLookup
+      ? adapter.withExternalLookup(current, externalLookup)
+      : current;
+  };
   if (adapter.isDuplicate(card)) {
-    await adapter.duplicate(outcome);
+    await adapter.duplicate(await withExternalFields(outcome));
     return "duplicate";
   }
   if (adapter.refineFoil) {
     outcome = await adapter.refineFoil(outcome);
     if (!(await active())) return "stopped";
   }
+  outcome = await withExternalFields(outcome);
+  if (!(await active())) return "stopped";
   await adapter.matched(outcome);
   return "matched";
 }

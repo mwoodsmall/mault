@@ -7,7 +7,12 @@ import {
 import { useBinConfigs } from "@/features/bins/api/use-bin-configs";
 import { PresetActionDialogs } from "@/features/bins/components/preset-action-dialogs";
 import type { PresetDialog } from "@/lib/interfaces/bins";
-import { IconClockHour3, IconPencil, IconPlus } from "@tabler/icons-react";
+import {
+  IconClockHour3,
+  IconPencil,
+  IconPlugConnected,
+  IconPlus,
+} from "@tabler/icons-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -27,6 +32,12 @@ export function PresetActionsBar() {
       dialog: "rename" as const,
       label: t("presetSelector.renameSetTitle"),
       icon: <IconPencil />,
+      disabled: !selectedSet || isPresetMutating,
+    },
+    {
+      dialog: "externalLookup" as const,
+      label: t("externalLookup.title"),
+      icon: <IconPlugConnected />,
       disabled: !selectedSet || isPresetMutating,
     },
     {

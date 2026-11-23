@@ -14,6 +14,7 @@ export const SCAN_RULE_MARKET_VALUE_EUR_FIELD = "marketValueEur";
 export const SCAN_RULE_COLLECTOR_NUMBER_FIELD = "collectorNumberValue";
 export const SCAN_RULE_GAME_FIELD = "scanGame";
 export const SCAN_RULE_STAMP_FIELD = "scanStamp";
+export const SCAN_RULE_EXTERNAL_LOOKUP_STATUS_FIELD = "externalLookupStatus";
 
 export const SCAN_RULE_FOIL_VALUE = "foil";
 export const SCAN_RULE_NON_FOIL_VALUE = "nonfoil";
@@ -85,4 +86,5 @@ export const SCAN_RULE_FIELDS: ConditionField[] = [
   SCAN_RULE_COLLECTOR_NUMBER_FIELD,
   SCAN_RULE_GAME_FIELD,
   SCAN_RULE_STAMP_FIELD,
+  SCAN_RULE_EXTERNAL_LOOKUP_STATUS_FIELD,
 ];

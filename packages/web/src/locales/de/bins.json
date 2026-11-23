@@ -402,7 +402,10 @@
     "marketValueEur": "Marktwert (EUR)",
     "collectorNumber": "Sammlernummer (numerisch)",
     "game": "Spiel",
-    "stamp": "Stempel"
+    "stamp": "Stempel",
+    "externalLookupStatus": "Status der externen Daten",
+    "externalLookupStatusOk": "Empfangen",
+    "externalLookupStatusFailed": "Fehlgeschlagen"
   },
   "pickList": {
     "modeLabel": "Wenn eine Karte gefunden wird",
@@ -530,5 +533,43 @@
       "submit_one": "{{count}} Lagerort hinzufügen",
       "submit_other": "{{count}} Lagerorte hinzufügen"
     }
+  },
+  "externalLookup": {
+    "title": "Externe Daten",
+    "description": "Frage deine eigene API zu jeder gescannten Karte ab und nutze die Antwort in den Regeln dieser Voreinstellung.",
+    "urlLabel": "Abfrage-URL",
+    "timeoutLabel": "Zeitlimit (ms)",
+    "timeoutHint": "So lange wartet der Sortierer auf deine API, bevor er die Karte ohne die Daten sortiert.",
+    "fieldsLabel": "Felder, die deine API liefert",
+    "fieldsHint": "Jedes Feld wird zu einem Regelfeld. Der Schlüssel muss dem Namen in der Antwort deiner API entsprechen.",
+    "fieldKeyLabel": "Schlüssel in der Antwort",
+    "fieldKeyPlaceholder": "buylistTier",
+    "fieldNameLabel": "Name in den Regeln",
+    "fieldNamePlaceholder": "Ankaufsstufe",
+    "fieldTypeLabel": "Feldtyp",
+    "types": {
+      "text": "Text",
+      "number": "Zahl"
+    },
+    "addField": "Feld hinzufügen",
+    "removeField": "Feld entfernen",
+    "howItWorks": "Nachdem eine Karte erkannt wurde, sendet Mault sie als signierten POST an diese URL und erwartet {\"fields\": {...}} als Antwort. Wenn deine API ausfällt oder zu langsam ist, bleiben die Felder leer und der Status der externen Daten ist Fehlgeschlagen.",
+    "newSecret": "Neues Signaturgeheimnis",
+    "save": "Speichern",
+    "saved": "Externe Daten gespeichert.",
+    "saveFailed": "Die Einstellungen für externe Daten konnten nicht gespeichert werden.",
+    "remove": "Entfernen",
+    "removed": "Externe Daten aus dieser Voreinstellung entfernt.",
+    "removeFailed": "Die Einstellungen für externe Daten konnten nicht entfernt werden.",
+    "test": "Test senden",
+    "testOk": "Deine API hat geantwortet.",
+    "testOkEmpty": "Sie hat keines der oben aufgeführten Felder geliefert.",
+    "testFailed": "Die Testabfrage ist fehlgeschlagen.",
+    "secretTitle": "Signaturgeheimnis",
+    "secretDescription": "Prüfe mit diesem Geheimnis den Header X-Mault-Signature jeder Abfrage. Es wird nur einmal angezeigt.",
+    "secretDone": "Fertig",
+    "copySecret": "Signaturgeheimnis kopieren",
+    "secretCopied": "Signaturgeheimnis kopiert.",
+    "copyFailed": "Das Signaturgeheimnis konnte nicht kopiert werden."
   }
 }

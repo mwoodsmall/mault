@@ -38,21 +38,25 @@ export function webhookHostname(url: URL): string {
   return url.hostname.replace(/^\[(.*)\]$/, "$1");
 }
 
-export function parseWebhookUrl(value: string): URL | null {
-  if (value.length > WEBHOOK_URL_MAX_LENGTH) return null;
+export function parseOutboundUrl(
+  value: string,
+  maxLength: number,
+  allowsInsecureUrls: boolean,
+): URL | null {
+  if (value.length > maxLength) return null;
   let url: URL;
   try {
     url = new URL(value);
   } catch {
     return null;
   }
-  const allowedProtocols = isInsecureWebhookUrlAllowed()
+  const allowedProtocols = allowsInsecureUrls
     ? ["https:", "http:"]
     : ["https:"];
   if (!allowedProtocols.includes(url.protocol)) return null;
   if (url.username || url.password) return null;
   const hostname = webhookHostname(url);
-  if (!isInsecureWebhookUrlAllowed()) {
+  if (!allowsInsecureUrls) {
     if (isIP(hostname) && isBlockedAddress(hostname)) return null;
     if (hostname === "localhost" || hostname.endsWith(".localhost")) {
       return null;
@@ -61,34 +65,48 @@ export function parseWebhookUrl(value: string): URL | null {
   return url;
 }
 
-export function safeLookup(
-  hostname: string,
-  options: LookupOptions,
-  callback: (
-    err: NodeJS.ErrnoException | null,
-    address: string | LookupAddress[],
-    family?: number,
-  ) => void,
-): void {
-  dnsLookup(
-    hostname,
-    { ...options, all: true } as LookupAllOptions,
-    (err, addresses) => {
-      if (err) return callback(err, []);
-      if (
-        !isInsecureWebhookUrlAllowed() &&
-        addresses.some((entry) => isBlockedAddress(entry.address))
-      ) {
-        const blocked: NodeJS.ErrnoException = new Error(
-          `Refusing to deliver to a private address for ${hostname}.`,
-        );
-        blocked.code = "EWEBHOOKBLOCKED";
-        return callback(blocked, []);
-      }
-      if (options.all) return callback(null, addresses);
-      const [first] = addresses;
-      if (!first) return callback(new Error(`No address for ${hostname}.`), []);
-      callback(null, first.address, first.family);
-    },
+export function parseWebhookUrl(value: string): URL | null {
+  return parseOutboundUrl(
+    value,
+    WEBHOOK_URL_MAX_LENGTH,
+    isInsecureWebhookUrlAllowed(),
   );
 }
+
+export function createSafeLookup(allowsInsecureUrls: () => boolean) {
+  return function lookupPublicAddress(
+    hostname: string,
+    options: LookupOptions,
+    callback: (
+      err: NodeJS.ErrnoException | null,
+      address: string | LookupAddress[],
+      family?: number,
+    ) => void,
+  ): void {
+    dnsLookup(
+      hostname,
+      { ...options, all: true } as LookupAllOptions,
+      (err, addresses) => {
+        if (err) return callback(err, []);
+        if (
+          !allowsInsecureUrls() &&
+          addresses.some((entry) => isBlockedAddress(entry.address))
+        ) {
+          const blocked: NodeJS.ErrnoException = new Error(
+            `Refusing to deliver to a private address for ${hostname}.`,
+          );
+          blocked.code = "EWEBHOOKBLOCKED";
+          return callback(blocked, []);
+        }
+        if (options.all) return callback(null, addresses);
+        const [first] = addresses;
+        if (!first) {
+          return callback(new Error(`No address for ${hostname}.`), []);
+        }
+        callback(null, first.address, first.family);
+      },
+    );
+  };
+}
+
+export const safeLookup = createSafeLookup(isInsecureWebhookUrlAllowed);

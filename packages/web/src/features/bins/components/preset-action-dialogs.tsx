@@ -13,6 +13,7 @@ import {
 } from "@/features/bins/api/sort-bins";
 import { useBinConfigs } from "@/features/bins/api/use-bin-configs";
 import { AutoAssignSnapshot } from "@/features/bins/components/auto-assign-snapshot";
+import { PresetExternalLookupDialog } from "@/features/bins/components/preset-external-lookup-dialog";
 import { useCollections } from "@/features/collections/api/use-collections";
 import type { AuditEntry, BinSetAuditEntry } from "@/lib/interfaces/audit";
 import type {
@@ -492,6 +493,10 @@ export function PresetActionDialogs({
       >
         <AutoAssignSnapshot />
       </DeleteDialog>
+      <PresetExternalLookupDialog
+        open={openDialog === "externalLookup"}
+        onOpenChange={dialogOpenChange("externalLookup")}
+      />
       <AuditDrawer
         open={historyOpen}
         onOpenChange={dialogOpenChange("history")}

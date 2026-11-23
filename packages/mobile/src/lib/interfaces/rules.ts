@@ -137,6 +137,11 @@ export type PresetDescriptionRouteParams = {
   guid: string;
 };
 
+export interface SavedPresetExternalLookupResult {
+  presets: BinSet[];
+  secret: string | null;
+}
+
 export interface PresetDescriptionSaveContext {
   previous: BinSet[] | undefined;
 }

@@ -258,7 +258,13 @@ export type PresetDialog =
   | "rename"
   | "delete"
   | "history"
+  | "externalLookup"
   | "resetAutoAssign";
+
+export interface PresetExternalLookupDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
 
 export interface PresetActionDialogsProps {
   openDialog: PresetDialog | null;

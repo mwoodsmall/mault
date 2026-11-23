@@ -1,4 +1,4 @@
-import { runScanWorkflow } from "@magic-vault/shared";
+import { runScanWorkflow, withExternalLookup } from "@magic-vault/shared";
 import type { PiScanLive, PiScanWorkflowPorts } from "../interfaces/pi-scan";
 
 export function runPiScanCardWorkflow(
@@ -24,6 +24,13 @@ export function runPiScanCardWorkflow(
         if (detection) outcome.matched.foilDetection = detection;
         if (await ports.checkpoint()) await ports.matched(outcome);
       }
+    },
+    lookUpExternalFields: ports.lookUpExternalFields,
+    withExternalLookup: (outcome, externalLookup) => {
+      if (outcome.card) {
+        outcome.card = withExternalLookup(outcome.card, externalLookup);
+      }
+      return outcome;
     },
     refineFoil: async (outcome) => {
       if (outcome.card) {

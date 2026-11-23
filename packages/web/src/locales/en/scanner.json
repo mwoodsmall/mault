@@ -21,7 +21,8 @@
     "cameraReinitFailed": "Failed to reinitialize camera",
     "phoneCaptureFailed": "Phone didn't respond with a photo in time.",
     "documentScannerNoPage": "No scanned card to identify. Feed a card from the document scanner first.",
-    "documentScannerPageUnreadable": "Couldn't read the image from the document scanner."
+    "documentScannerPageUnreadable": "Couldn't read the image from the document scanner.",
+    "externalLookupFailed": "External data lookup failed. Cards are being sorted without it."
   },
   "sessionLock": {
     "message": "A sorting session is running on this sorter. Pause scanning to make changes here.",

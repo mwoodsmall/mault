@@ -1515,6 +1515,47 @@
       "noLocation": "No location",
       "claim_one": "{{name}} · {{count}} left",
       "claim_other": "{{name}} · {{count}} left"
+    },
+    "externalLookup": {
+      "title": "External data",
+      "description": "Ask your own API about each scanned card and use its answer in this preset's rules.",
+      "urlLabel": "Lookup URL",
+      "timeoutLabel": "Timeout (ms)",
+      "timeoutHint": "How long the sorter waits for your API before it sorts the card without the data.",
+      "fieldsLabel": "Fields your API returns",
+      "fieldsHint": "Each field becomes a rule field. The key must match the name in your API's response.",
+      "fieldKeyLabel": "Key in the response",
+      "fieldKeyPlaceholder": "buylistTier",
+      "fieldNameLabel": "Name shown in rules",
+      "fieldNamePlaceholder": "Buylist tier",
+      "fieldTypeLabel": "Field type",
+      "types": {
+        "text": "Text",
+        "number": "Number"
+      },
+      "addField": "Add field",
+      "removeField": "Remove field",
+      "howItWorks": "After a card is identified, Mault sends it to this URL as a signed POST and expects {\"fields\": {...}} back. If your API fails or is too slow, the fields are empty and External data status is Failed.",
+      "newSecret": "New signing secret",
+      "save": "Save",
+      "saved": "External data saved.",
+      "remove": "Remove",
+      "removed": "External data removed from this preset.",
+      "test": "Send test",
+      "testOk": "Your API answered.",
+      "testOkEmpty": "It returned none of the fields listed above.",
+      "testFailed": "The test lookup failed.",
+      "secretTitle": "Signing secret",
+      "secretDescription": "Use this secret to verify the X-Mault-Signature header on each lookup. It is shown only once.",
+      "secretDone": "Done",
+      "add": "Add a lookup",
+      "fieldCount_one": "{{count}} field",
+      "fieldCount_other": "{{count}} fields",
+      "howItWorksTitle": "How it works",
+      "shareSecret": "Share signing secret",
+      "status": "External data status",
+      "statusOk": "Received",
+      "statusFailed": "Failed"
     }
   },
   "calibration": {
@@ -2801,7 +2842,11 @@
     "jsonObjectInvalid": "Enter a single JSON object, like {\"neutral\": true}.",
     "statsSyncKeyInvalid": "Paste the whole key. It starts with mvstats_.",
     "expiryDaysInvalid": "Enter whole numbers of days from 1 to {{max}}, separated by commas.",
-    "expiryDaysTooMany": "Enter no more than {{max}} lengths."
+    "expiryDaysTooMany": "Enter no more than {{max}} lengths.",
+    "externalLookupUrlInvalid": "Enter a full URL that starts with https://.",
+    "externalLookupFieldKeyInvalid": "Use letters, numbers and underscores, starting with a letter.",
+    "externalLookupFieldKeyDuplicate": "Each key can be used only once.",
+    "externalLookupFieldsRequired": "Add between 1 and 20 fields."
   },
   "cardTags": {
     "title": "Tags",

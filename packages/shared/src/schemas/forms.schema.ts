@@ -12,6 +12,17 @@ import {
   WEBHOOK_FORM_URL_PATTERN,
 } from "../constants/form-validation.constant";
 import { CARD_RESERVATION_HOLD_DAY_CHOICES } from "../constants/card-reservations.constant";
+import {
+  EXTERNAL_LOOKUP_FIELD_KEY_MAX_LENGTH,
+  EXTERNAL_LOOKUP_FIELD_KEY_PATTERN,
+  EXTERNAL_LOOKUP_FIELD_LABEL_MAX_LENGTH,
+  EXTERNAL_LOOKUP_FIELD_TYPES,
+  EXTERNAL_LOOKUP_FIELDS_MAX,
+  EXTERNAL_LOOKUP_FORM_URL_PATTERN,
+  EXTERNAL_LOOKUP_TIMEOUT_MS_MAX,
+  EXTERNAL_LOOKUP_TIMEOUT_MS_MIN,
+  EXTERNAL_LOOKUP_URL_MAX_LENGTH,
+} from "../constants/external-lookup.constant";
 import { NOTIFICATION_RULE_NAME_MAX_LENGTH } from "../constants/integrations.constant";
 import { PRICE_SOURCES } from "../constants/price-source.constant";
 import {
@@ -366,3 +377,68 @@ export const presetDescriptionFormSchema = z.object({
 });
 
 export type PresetDescriptionFormValues = z.infer<typeof presetDescriptionFormSchema>;
+
+export const presetExternalLookupFormSchema = z.object({
+  url: z
+    .string()
+    .trim()
+    .max(
+      EXTERNAL_LOOKUP_URL_MAX_LENGTH,
+      formValidationMessage("externalLookupUrlInvalid"),
+    )
+    .regex(
+      EXTERNAL_LOOKUP_FORM_URL_PATTERN,
+      formValidationMessage("externalLookupUrlInvalid"),
+    ),
+  timeoutMs: z
+    .number({ message: formValidationMessage("valueRequired") })
+    .int(formValidationMessage("wholeNumber"))
+    .min(
+      EXTERNAL_LOOKUP_TIMEOUT_MS_MIN,
+      formValidationMessage("atLeast", { min: EXTERNAL_LOOKUP_TIMEOUT_MS_MIN }),
+    )
+    .max(
+      EXTERNAL_LOOKUP_TIMEOUT_MS_MAX,
+      formValidationMessage("atMost", { max: EXTERNAL_LOOKUP_TIMEOUT_MS_MAX }),
+    ),
+  fields: z
+    .array(
+      z.object({
+        key: z
+          .string()
+          .trim()
+          .max(
+            EXTERNAL_LOOKUP_FIELD_KEY_MAX_LENGTH,
+            formValidationMessage("externalLookupFieldKeyInvalid"),
+          )
+          .regex(
+            EXTERNAL_LOOKUP_FIELD_KEY_PATTERN,
+            formValidationMessage("externalLookupFieldKeyInvalid"),
+          ),
+        label: nameSchema(EXTERNAL_LOOKUP_FIELD_LABEL_MAX_LENGTH),
+        type: z.enum(EXTERNAL_LOOKUP_FIELD_TYPES),
+      }),
+    )
+    .min(1, formValidationMessage("externalLookupFieldsRequired"))
+    .max(
+      EXTERNAL_LOOKUP_FIELDS_MAX,
+      formValidationMessage("externalLookupFieldsRequired"),
+    )
+    .superRefine((fields, context) => {
+      const seen = new Set<string>();
+      fields.forEach((field, index) => {
+        if (seen.has(field.key)) {
+          context.addIssue({
+            code: "custom",
+            message: formValidationMessage("externalLookupFieldKeyDuplicate"),
+            path: [index, "key"],
+          });
+        }
+        seen.add(field.key);
+      });
+    }),
+});
+
+export type PresetExternalLookupFormValues = z.infer<
+  typeof presetExternalLookupFormSchema
+>;

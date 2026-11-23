@@ -402,7 +402,10 @@
     "marketValueEur": "Valeur marchande (EUR)",
     "collectorNumber": "Numéro de collection (numérique)",
     "game": "Jeu",
-    "stamp": "Tampon"
+    "stamp": "Tampon",
+    "externalLookupStatus": "État des données externes",
+    "externalLookupStatusOk": "Reçues",
+    "externalLookupStatusFailed": "Échec"
   },
   "pickList": {
     "modeLabel": "Quand une carte est trouvée",
@@ -530,5 +533,43 @@
       "submit_one": "Ajouter {{count}} emplacement",
       "submit_other": "Ajouter {{count}} emplacements"
     }
+  },
+  "externalLookup": {
+    "title": "Données externes",
+    "description": "Interrogez votre propre API pour chaque carte scannée et utilisez sa réponse dans les règles de ce préréglage.",
+    "urlLabel": "URL de recherche",
+    "timeoutLabel": "Délai (ms)",
+    "timeoutHint": "Durée pendant laquelle la trieuse attend votre API avant de trier la carte sans les données.",
+    "fieldsLabel": "Champs renvoyés par votre API",
+    "fieldsHint": "Chaque champ devient un champ de règle. La clé doit correspondre au nom utilisé dans la réponse de votre API.",
+    "fieldKeyLabel": "Clé dans la réponse",
+    "fieldKeyPlaceholder": "buylistTier",
+    "fieldNameLabel": "Nom affiché dans les règles",
+    "fieldNamePlaceholder": "Niveau de rachat",
+    "fieldTypeLabel": "Type de champ",
+    "types": {
+      "text": "Texte",
+      "number": "Nombre"
+    },
+    "addField": "Ajouter un champ",
+    "removeField": "Supprimer le champ",
+    "howItWorks": "Une fois la carte identifiée, Mault l'envoie à cette URL dans une requête POST signée et attend {\"fields\": {...}} en retour. Si votre API échoue ou est trop lente, les champs restent vides et l'état des données externes est Échec.",
+    "newSecret": "Nouveau secret de signature",
+    "save": "Enregistrer",
+    "saved": "Données externes enregistrées.",
+    "saveFailed": "Impossible d'enregistrer les paramètres des données externes.",
+    "remove": "Supprimer",
+    "removed": "Données externes retirées de ce préréglage.",
+    "removeFailed": "Impossible de supprimer les paramètres des données externes.",
+    "test": "Envoyer un test",
+    "testOk": "Votre API a répondu.",
+    "testOkEmpty": "Elle n'a renvoyé aucun des champs indiqués ci-dessus.",
+    "testFailed": "La recherche de test a échoué.",
+    "secretTitle": "Secret de signature",
+    "secretDescription": "Utilisez ce secret pour vérifier l'en-tête X-Mault-Signature de chaque recherche. Il n'est affiché qu'une seule fois.",
+    "secretDone": "Terminé",
+    "copySecret": "Copier le secret de signature",
+    "secretCopied": "Secret de signature copié.",
+    "copyFailed": "Impossible de copier le secret de signature."
   }
 }

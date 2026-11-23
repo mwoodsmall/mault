@@ -17,6 +17,9 @@ import {
   feedWithRetries,
   findScannerControlCommandProblem,
   runScanWorkflow,
+  externalLookupScanRequest,
+  resolveExternalLookup,
+  withExternalLookup,
   runScanDisposition,
   parseShareLinkUrl,
   parseShortLinkUrl,
@@ -70,6 +73,7 @@ import {
   activateBinSet,
   emptyBins,
   markPickListFound,
+  requestPresetExternalLookup,
   saveBinConfig,
 } from "@/features/rules/api/bin-sets";
 import { sendSortOnlyScan } from "@/features/scanner/api/scan-saves";
@@ -191,6 +195,7 @@ export function useScanSession({
         collection?.game?.key,
         undefined,
         presetMatchedGameOptions(set, games),
+        set?.externalLookup,
       ),
     [
       collection?.game?.fieldDefinitions,
@@ -1109,6 +1114,29 @@ export function useScanSession({
             continueAfterCard();
           }
         },
+        lookUpExternalFields: (card) => {
+          const preset = ctx.set;
+          if (!preset?.externalLookup) return null;
+          return resolveExternalLookup(() =>
+            requestPresetExternalLookup(
+              preset.guid,
+              externalLookupScanRequest(card, {
+                gameKey: gameKey || null,
+                lang: ctx.collection?.lang,
+                collectionGuid: ctx.collection?.guid,
+                sessionFoilType: scanSettingsRef.current.foilType,
+                condition: scanSettingsRef.current.condition,
+              }),
+            ),
+          );
+        },
+        withExternalLookup: (outcome, externalLookup) =>
+          outcome.card
+            ? {
+                ...outcome,
+                card: withExternalLookup(outcome.card, externalLookup),
+              }
+            : outcome,
         isDuplicate: (card) =>
           !latestRef.current.allowDuplicates &&
           lastCardIdRef.current === card.id,

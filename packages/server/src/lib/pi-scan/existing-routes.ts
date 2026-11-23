@@ -1,5 +1,6 @@
 import {
   buildScanSaveRequest,
+  type ExternalLookupScanRequest,
   type BinConfig,
   type PickList,
   type PickListFoundInput,
@@ -139,6 +140,21 @@ export async function recordPickFound(
     },
   );
   return result.ok ? (result.body.data?.pickList ?? null) : null;
+}
+
+export async function lookUpExternalFieldsThroughRoute(
+  actor: ServerScanActor,
+  presetGuid: string,
+  request: ExternalLookupScanRequest,
+): Promise<unknown> {
+  const result = await callJson(
+    sortBinsRouter,
+    `/${presetGuid}/external-lookup/requests`,
+    "POST",
+    actor,
+    request,
+  );
+  return result.ok ? result.body.data : null;
 }
 
 export async function saveBinThroughRoute(

@@ -1,4 +1,5 @@
 import type { PlayingCardWithDistance } from "./card.interface";
+import type { ExternalLookupResult } from "./external-lookup.interface";
 import type { ScannerControlCommand } from "./scanner-control-code.interface";
 
 export type ScanWorkflowResult =
@@ -25,6 +26,13 @@ export interface ScanWorkflowAdapter<Frame, Outcome> {
   remove(outcome: Outcome): Promise<void> | void;
   isDuplicate(card: PlayingCardWithDistance): boolean;
   duplicate(outcome: Outcome): Promise<void> | void;
+  lookUpExternalFields?(
+    card: PlayingCardWithDistance,
+  ): Promise<ExternalLookupResult | null> | null;
+  withExternalLookup?(
+    outcome: Outcome,
+    externalLookup: ExternalLookupResult,
+  ): Outcome;
   refineFoil?(outcome: Outcome): Promise<Outcome>;
   matched(outcome: Outcome): Promise<void> | void;
   unmatched(outcome: Outcome): Promise<void> | void;

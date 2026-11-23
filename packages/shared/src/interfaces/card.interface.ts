@@ -113,6 +113,7 @@ export interface PlayingCard {
   tcgplayerId?: string;
   isFallbackData?: boolean;
   isMissingFromCatalog?: boolean;
+  externalLookup?: import("./external-lookup.interface").ExternalLookupResult;
   cmc?: number;
   lang?: string;
   gameKey?: string;

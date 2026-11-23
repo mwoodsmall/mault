@@ -240,6 +240,9 @@ export interface PiScanWorkflowPorts {
   nudge(
     outcome: PiScanIdentification,
   ): Promise<import("@magic-vault/shared").FoilDetection | null>;
+  lookUpExternalFields(
+    card: import("@magic-vault/shared").PlayingCardWithDistance,
+  ): Promise<import("@magic-vault/shared").ExternalLookupResult | null> | null;
   matched(outcome: PiScanIdentification): Promise<void>;
   unmatched(outcome: PiScanIdentification): Promise<void>;
   holdDuplicate(): void;

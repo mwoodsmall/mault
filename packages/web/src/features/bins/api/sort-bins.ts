@@ -5,10 +5,14 @@ import type {
   EmptyAllBinsInput,
   EmptyAllBinsOptions,
   EmptyBinOptions,
+  ExternalLookupResponse,
+  ExternalLookupScanRequest,
   PickListFoundInput,
   PickListFoundResult,
+  PresetExternalLookupFormValues,
   RepackConfigPatch,
   Result,
+  SavedPresetExternalLookup,
   ScanOnlyConfig,
 } from "@magic-vault/shared";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/client";
@@ -227,4 +231,38 @@ export async function getBinSetHistory(
 
 export async function revertBinSet(guid: string): Promise<Result<BinSet[]>> {
   return apiPost<Result<BinSet[]>>(`/api/bins/history/${guid}/revert`);
+}
+
+export async function savePresetExternalLookup(
+  guid: string,
+  values: PresetExternalLookupFormValues,
+): Promise<Result<BinSet[]> & SavedPresetExternalLookup> {
+  return apiPut<Result<BinSet[]> & SavedPresetExternalLookup>(
+    `/api/bins/${guid}/external-lookup`,
+    values,
+  );
+}
+
+export async function removePresetExternalLookup(
+  guid: string,
+): Promise<Result<BinSet[]>> {
+  return apiDelete<Result<BinSet[]>>(`/api/bins/${guid}/external-lookup`);
+}
+
+export async function regeneratePresetExternalLookupSecret(
+  guid: string,
+): Promise<Result<{ secret: string }>> {
+  return apiPost<Result<{ secret: string }>>(
+    `/api/bins/${guid}/external-lookup/secret`,
+  );
+}
+
+export async function requestPresetExternalLookup(
+  guid: string,
+  request: ExternalLookupScanRequest,
+): Promise<Result<ExternalLookupResponse>> {
+  return apiPost<Result<ExternalLookupResponse>>(
+    `/api/bins/${guid}/external-lookup/requests`,
+    request,
+  );
 }

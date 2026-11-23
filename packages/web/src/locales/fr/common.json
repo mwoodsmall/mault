@@ -391,7 +391,11 @@
     "jsonObjectInvalid": "Saisis un seul objet JSON, par exemple {\"neutral\": true}.",
     "statsSyncKeyInvalid": "Colle la clé entière. Elle commence par mvstats_.",
     "expiryDaysInvalid": "Saisissez des nombres entiers de jours entre 1 et {{max}}, séparés par des virgules.",
-    "expiryDaysTooMany": "Saisissez au maximum {{max}} durées."
+    "expiryDaysTooMany": "Saisissez au maximum {{max}} durées.",
+    "externalLookupUrlInvalid": "Saisissez une URL complète commençant par https://.",
+    "externalLookupFieldKeyInvalid": "Utilisez des lettres, des chiffres et des tirets bas, en commençant par une lettre.",
+    "externalLookupFieldKeyDuplicate": "Chaque clé ne peut être utilisée qu'une seule fois.",
+    "externalLookupFieldsRequired": "Ajoutez entre 1 et 20 champs."
   },
   "memberSeatLock": {
     "title": "Cette organisation dépasse sa limite de membres",

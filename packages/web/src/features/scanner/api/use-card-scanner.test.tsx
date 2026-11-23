@@ -6,6 +6,9 @@ const mocks = vi.hoisted(() => ({
   search: vi.fn(),
   control: vi.fn(),
   animator: { cancel: vi.fn(), setTarget: vi.fn() },
+  lookup: vi.fn(),
+  toast: { warning: vi.fn() },
+  preset: { current: null as object | null },
 }));
 import {
   CARD_SETTLE_POLL_INTERVAL_MS,
@@ -43,7 +46,13 @@ vi.mock("@/features/collections/api/use-collections", () => ({
   }),
 }));
 vi.mock("@/features/bins/api/use-bin-configs", () => ({
-  useBinConfigs: () => ({ selectedSet: null }),
+  useBinConfigs: () => ({ selectedSet: mocks.preset.current }),
+}));
+vi.mock("@/features/bins/api/sort-bins", () => ({
+  requestPresetExternalLookup: mocks.lookup,
+}));
+vi.mock("@/features/scanner/api/use-station-toast", () => ({
+  useStationToast: () => mocks.toast,
 }));
 vi.mock("./use-stations", () => ({
   useStation: () => ({ station: { id: "station" }, isActive: true }),
@@ -94,6 +103,7 @@ vi.mock("../lib/card-detection", () => ({ drawDetectionOverlay: vi.fn() }));
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.preset.current = null;
   mocks.control.mockReturnValue(null);
   mocks.search.mockResolvedValue({
     card: { id: "card", name: "Card" },
@@ -373,4 +383,58 @@ it("remembers the matched orientation and prefers it on the next live scan", asy
   act(() => result.current.handleForceScan());
   await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
   expect(mocks.search.mock.calls[1][8]).toBe("rotated");
+});
+
+const PRESET_WITH_LOOKUP = {
+  guid: "preset",
+  externalLookup: { url: "https://shop.example.com", timeoutMs: 1000, fields: [] },
+};
+
+it("browser presets without a lookup never call the lookup API", async () => {
+  const save = vi.fn();
+  const { result } = renderHook(() => useCardScanner({ onSearchResults: save }));
+  attachCanvas(result);
+  act(() => result.current.handleForceScan());
+  await waitFor(() => expect(save).toHaveBeenCalledOnce());
+  expect(mocks.lookup).not.toHaveBeenCalled();
+  expect(save.mock.calls[0][0][0]).toEqual({ id: "card", name: "Card" });
+});
+
+it("browser matched capture delivers the card with its looked-up fields", async () => {
+  mocks.preset.current = PRESET_WITH_LOOKUP;
+  mocks.lookup.mockResolvedValue({
+    success: true,
+    data: { status: "ok", fields: { tier: "A" }, httpStatus: 200, error: null },
+  });
+  const save = vi.fn();
+  const { result } = renderHook(() => useCardScanner({ onSearchResults: save }));
+  attachCanvas(result);
+  act(() => result.current.handleForceScan());
+  await waitFor(() => expect(save).toHaveBeenCalledOnce());
+  expect(mocks.lookup).toHaveBeenCalledWith(
+    "preset",
+    expect.objectContaining({ cardId: "card", collectionGuid: "collection" }),
+  );
+  expect(save.mock.calls[0][0][0].externalLookup).toEqual({
+    status: "ok",
+    fields: { tier: "A" },
+  });
+  expect(mocks.toast.warning).not.toHaveBeenCalled();
+});
+
+it("browser lookup failures still deliver the card and warn once per outage", async () => {
+  mocks.preset.current = PRESET_WITH_LOOKUP;
+  mocks.lookup.mockRejectedValue(new Error("offline"));
+  const save = vi.fn();
+  const { result } = renderHook(() => useCardScanner({ onSearchResults: save }));
+  attachCanvas(result);
+  act(() => result.current.handleForceScan());
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  act(() => result.current.handleForceScan());
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+  expect(save.mock.calls[1][0][0].externalLookup).toEqual({
+    status: "failed",
+    fields: {},
+  });
+  expect(mocks.toast.warning).toHaveBeenCalledOnce();
 });

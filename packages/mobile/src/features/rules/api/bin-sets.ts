@@ -3,13 +3,23 @@ import type {
   BinSet,
   EmptyAllBinsInput,
   EmptyAllBinsOptions,
+  ExternalLookupResponse,
+  ExternalLookupScanRequest,
   PickListFoundInput,
   PickListFoundResult,
+  PresetExternalLookupFormValues,
   Result,
+  SavedPresetExternalLookup,
   ScanOnlyConfig,
 } from "@magic-vault/shared";
-import { apiPost, apiPut, unwrap } from "@/lib/api/client";
-import type { AlphabetConfigInput, BinSaveInput, ChaosConfigInput, RepackConfigInput } from "@/lib/interfaces/rules";
+import { apiDelete, apiPost, apiPut, unwrap } from "@/lib/api/client";
+import type {
+  AlphabetConfigInput,
+  BinSaveInput,
+  ChaosConfigInput,
+  RepackConfigInput,
+  SavedPresetExternalLookupResult,
+} from "@/lib/interfaces/rules";
 
 export function activateBinSet(guid: string): Promise<BinSet[]> {
   return unwrap(apiPut<Result<BinSet[]>>(`/api/bins/${guid}/active`));
@@ -78,4 +88,24 @@ export function setSkipSaving(guid: string, skipSaving: boolean): Promise<BinSet
 
 export function updateBinSetDetails(guid: string, name: string, description: string): Promise<BinSet[]> {
   return unwrap(apiPut<Result<BinSet[]>>(`/api/bins/${guid}`, { name, description }));
+}
+
+export async function savePresetExternalLookup(
+  guid: string,
+  values: PresetExternalLookupFormValues,
+): Promise<SavedPresetExternalLookupResult> {
+  const result = await apiPut<Result<BinSet[]> & SavedPresetExternalLookup>(`/api/bins/${guid}/external-lookup`, values);
+  return { presets: await unwrap(Promise.resolve(result)), secret: result.secret ?? null };
+}
+
+export function removePresetExternalLookup(guid: string): Promise<BinSet[]> {
+  return unwrap(apiDelete<Result<BinSet[]>>(`/api/bins/${guid}/external-lookup`));
+}
+
+export function regeneratePresetExternalLookupSecret(guid: string): Promise<{ secret: string }> {
+  return unwrap(apiPost<Result<{ secret: string }>>(`/api/bins/${guid}/external-lookup/secret`));
+}
+
+export function requestPresetExternalLookup(guid: string, request: ExternalLookupScanRequest): Promise<ExternalLookupResponse> {
+  return unwrap(apiPost<Result<ExternalLookupResponse>>(`/api/bins/${guid}/external-lookup/requests`, request));
 }

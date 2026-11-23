@@ -24,6 +24,7 @@ import { setSkipSavingRoute } from "./set-skip-saving";
 import { setMatchGamesRoute } from "./set-match-games";
 import { setResortModeRoute } from "./set-resort-mode";
 import { setFillLocationsRoute } from "./set-fill-locations";
+import { externalLookupRoute } from "./external-lookup";
 
 const router = new Hono<AppEnv>()
   .route("/", checkBinSetNameRoute)
@@ -46,6 +47,7 @@ const router = new Hono<AppEnv>()
   .route("/", setMatchGamesRoute)
   .route("/", setResortModeRoute)
   .route("/", setFillLocationsRoute)
+  .route("/", externalLookupRoute)
   .route("/", pickListFoundRoute)
   .route("/", deleteBinSetRoute)
   .route("/", binSetHistoryRoute)

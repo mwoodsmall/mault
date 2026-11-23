@@ -1515,6 +1515,47 @@
       "noLocation": "Kein Ort",
       "claim_one": "{{name}} · {{count}} frei",
       "claim_other": "{{name}} · {{count}} frei"
+    },
+    "externalLookup": {
+      "title": "Externe Daten",
+      "description": "Frage deine eigene API zu jeder gescannten Karte ab und nutze die Antwort in den Regeln dieser Voreinstellung.",
+      "urlLabel": "Abfrage-URL",
+      "timeoutLabel": "Zeitlimit (ms)",
+      "timeoutHint": "So lange wartet der Sortierer auf deine API, bevor er die Karte ohne die Daten sortiert.",
+      "fieldsLabel": "Felder, die deine API liefert",
+      "fieldsHint": "Jedes Feld wird zu einem Regelfeld. Der Schlüssel muss dem Namen in der Antwort deiner API entsprechen.",
+      "fieldKeyLabel": "Schlüssel in der Antwort",
+      "fieldKeyPlaceholder": "buylistTier",
+      "fieldNameLabel": "Name in den Regeln",
+      "fieldNamePlaceholder": "Ankaufsstufe",
+      "fieldTypeLabel": "Feldtyp",
+      "types": {
+        "text": "Text",
+        "number": "Zahl"
+      },
+      "addField": "Feld hinzufügen",
+      "removeField": "Feld entfernen",
+      "howItWorks": "Nachdem eine Karte erkannt wurde, sendet Mault sie als signierten POST an diese URL und erwartet {\"fields\": {...}} als Antwort. Wenn deine API ausfällt oder zu langsam ist, bleiben die Felder leer und der Status der externen Daten ist Fehlgeschlagen.",
+      "newSecret": "Neues Signaturgeheimnis",
+      "save": "Speichern",
+      "saved": "Externe Daten gespeichert.",
+      "remove": "Entfernen",
+      "removed": "Externe Daten aus dieser Voreinstellung entfernt.",
+      "test": "Test senden",
+      "testOk": "Deine API hat geantwortet.",
+      "testOkEmpty": "Sie hat keines der oben aufgeführten Felder geliefert.",
+      "testFailed": "Die Testabfrage ist fehlgeschlagen.",
+      "secretTitle": "Signaturgeheimnis",
+      "secretDescription": "Prüfe mit diesem Geheimnis den Header X-Mault-Signature jeder Abfrage. Es wird nur einmal angezeigt.",
+      "secretDone": "Fertig",
+      "add": "Abfrage hinzufügen",
+      "fieldCount_one": "{{count}} Feld",
+      "fieldCount_other": "{{count}} Felder",
+      "howItWorksTitle": "So funktioniert es",
+      "shareSecret": "Signaturgeheimnis teilen",
+      "status": "Status der externen Daten",
+      "statusOk": "Empfangen",
+      "statusFailed": "Fehlgeschlagen"
     }
   },
   "calibration": {
@@ -2801,7 +2842,11 @@
     "jsonObjectInvalid": "Gib ein einzelnes JSON-Objekt ein, etwa {\"neutral\": true}.",
     "statsSyncKeyInvalid": "Füge den ganzen Schlüssel ein. Er beginnt mit mvstats_.",
     "expiryDaysInvalid": "Gib ganze Tage von 1 bis {{max}} ein, durch Kommas getrennt.",
-    "expiryDaysTooMany": "Gib höchstens {{max}} Laufzeiten ein."
+    "expiryDaysTooMany": "Gib höchstens {{max}} Laufzeiten ein.",
+    "externalLookupUrlInvalid": "Gib eine vollständige URL ein, die mit https:// beginnt.",
+    "externalLookupFieldKeyInvalid": "Verwende Buchstaben, Zahlen und Unterstriche, beginnend mit einem Buchstaben.",
+    "externalLookupFieldKeyDuplicate": "Jeder Schlüssel darf nur einmal vorkommen.",
+    "externalLookupFieldsRequired": "Füge 1 bis 20 Felder hinzu."
   },
   "cardTags": {
     "title": "Markierungen",

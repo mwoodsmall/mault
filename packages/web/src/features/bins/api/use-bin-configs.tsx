@@ -197,8 +197,21 @@ export function BinConfigsProvider({
           stamp: t("scanRuleFields.stamp"),
         },
         matchedGameOptions,
+        selectedSet?.externalLookup,
+        {
+          status: t("scanRuleFields.externalLookupStatus"),
+          statusOk: t("scanRuleFields.externalLookupStatusOk"),
+          statusFailed: t("scanRuleFields.externalLookupStatusFailed"),
+        },
       ),
-    [fieldDefinitions, foilTypes, gameKey, matchedGameOptions, t],
+    [
+      fieldDefinitions,
+      foilTypes,
+      gameKey,
+      matchedGameOptions,
+      selectedSet?.externalLookup,
+      t,
+    ],
   );
 
   const configs = useMemo(

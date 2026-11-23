@@ -30,6 +30,11 @@ import type {
   FieldOption,
 } from "./interfaces/sort-bins.interface";
 import type { PlayingCard } from "./interfaces/card.interface";
+import type {
+  ExternalLookupLabels,
+  PresetExternalLookup,
+} from "./interfaces/external-lookup.interface";
+import { externalLookupFieldDefinitions } from "./external-lookup";
 import { cardPriceFor } from "./price-source";
 
 export function cardMatchPercent(card: object): number | null {
@@ -151,22 +156,26 @@ export function withScanRuleFields(
   gameKey?: string | null,
   labels?: ScanRuleFieldLabels,
   matchedGameOptions: FieldOption[] = [],
+  externalLookup?: PresetExternalLookup | null,
+  externalLookupLabels?: ExternalLookupLabels,
 ): FieldMeta[] {
   const taken = new Set(fieldDefinitions.map((f) => f.field));
   return [
     ...fieldDefinitions,
-    ...scanRuleFieldDefinitions(
-      foilTypes,
-      gameKey,
-      labels,
-      matchedGameOptions,
-    ).filter(
-      (f) => !taken.has(f.field),
-    ),
+    ...[
+      ...scanRuleFieldDefinitions(
+        foilTypes,
+        gameKey,
+        labels,
+        matchedGameOptions,
+      ),
+      ...externalLookupFieldDefinitions(externalLookup, externalLookupLabels),
+    ].filter((f) => !taken.has(f.field)),
   ];
 }
 
 export function toRuleCard<T extends object>(card: T, scan: ScanRuleState): T {
+  const { externalLookup } = card as Pick<PlayingCard, "externalLookup">;
   return {
     ...card,
     [SCAN_RULE_ROOT]: {
@@ -186,6 +195,8 @@ export function toRuleCard<T extends object>(card: T, scan: ScanRuleState): T {
       ),
       collectorNumber: cardCollectorNumber(card),
       game: (card as { gameKey?: unknown }).gameKey ?? "",
+      external: externalLookup?.fields ?? {},
+      externalLookupStatus: externalLookup?.status ?? "",
     },
   };
 }

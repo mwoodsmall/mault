@@ -1,4 +1,6 @@
+import { requestPresetExternalLookup } from "@/features/bins/api/sort-bins";
 import { useBinConfigs } from "@/features/bins/api/use-bin-configs";
+import { useStationToast } from "@/features/scanner/api/use-station-toast";
 import { billingQueryOptions } from "@/features/billing/api/billing";
 import { useDevice } from "@/features/calibration/api/use-device";
 import { useCollections } from "@/features/collections/api/use-collections";
@@ -68,6 +70,9 @@ import {
   CARD_SETTLE_POLL_INTERVAL_MS,
   createCardSettleTracker,
   type ScanOrientation,
+  externalLookupScanRequest,
+  resolveExternalLookup,
+  withExternalLookup,
   type PlayingCardWithDistance,
   type ScannerStatus,
   type ScanVectorizeSource,
@@ -142,8 +147,22 @@ export function useCardScanner({
     takeDocumentScannerPages,
   } = useCameraContext();
   const { activeCollection } = useCollections();
-  const { forceSetCodes: preferredSetCodes } = useScannedCards();
+  const {
+    forceSetCodes: preferredSetCodes,
+    forceFoilType,
+    scanCondition,
+  } = useScannedCards();
   const { selectedSet: activePreset } = useBinConfigs();
+  const stationToast = useStationToast();
+  const externalLookup = {
+    presetGuid: activePreset?.externalLookup ? activePreset.guid : null,
+    collectionLang: activeCollection?.lang,
+    forceFoilType,
+    scanCondition,
+  };
+  const externalLookupRef = useRef(externalLookup);
+  externalLookupRef.current = externalLookup;
+  const hasExternalLookupFailedRef = useRef(false);
   const matchGameKeysRef = useRef<string[]>([]);
   matchGameKeysRef.current = presetMatchGameKeys(activePreset);
   const { activeOrg } = useOrg();
@@ -493,6 +512,40 @@ export function useCardScanner({
             setDuplicateCard(outcome.card);
             if (statusRef.current !== "paused") updateStatus("duplicate");
           },
+          lookUpExternalFields: (card) => {
+            const lookup = externalLookupRef.current;
+            const presetGuid = lookup.presetGuid;
+            if (!presetGuid) return null;
+            return resolveExternalLookup(async () => {
+              const result = await requestPresetExternalLookup(
+                presetGuid,
+                externalLookupScanRequest(card, {
+                  gameKey: gameKeyRef.current,
+                  lang: lookup.collectionLang,
+                  collectionGuid: activeCollectionGuidRef.current,
+                  sessionFoilType: lookup.forceFoilType,
+                  condition: lookup.scanCondition,
+                }),
+              );
+              return result.data;
+            }).then((result) => {
+              const hasFailed = result.status === "failed";
+              if (hasFailed && !hasExternalLookupFailedRef.current) {
+                stationToast.warning(
+                  tRef.current("scanEngine.externalLookupFailed"),
+                );
+              }
+              hasExternalLookupFailedRef.current = hasFailed;
+              return result;
+            });
+          },
+          withExternalLookup: (outcome, externalLookup) =>
+            outcome.card
+              ? {
+                  ...outcome,
+                  card: withExternalLookup(outcome.card, externalLookup),
+                }
+              : outcome,
           refineFoil: async (outcome) => {
             const foilDetection =
               fromLiveVideo &&
@@ -560,7 +613,14 @@ export function useCardScanner({
         }
       }
     },
-    [updateStatus, allowDuplicates, drawLatestVideoFrame, outlineAnimator, t],
+    [
+      updateStatus,
+      allowDuplicates,
+      drawLatestVideoFrame,
+      outlineAnimator,
+      stationToast,
+      t,
+    ],
   );
 
   useEffect(

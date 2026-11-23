@@ -64,6 +64,8 @@ import {
   reservePickListBins,
   toRuleCard,
   withScanRuleFields,
+  externalLookupScanRequest,
+  resolveExternalLookup,
   isCardFromOtherGame,
   presetMatchGameKeys,
   presetMatchedGameOptions,
@@ -159,6 +161,7 @@ import {
 } from "@magic-vault/shared";
 import {
   recordPickFound,
+  lookUpExternalFieldsThroughRoute,
   saveBinThroughRoute,
   saveThroughCollectionRoute,
   recoverSessionScanSaves,
@@ -460,6 +463,7 @@ async function prepareContext(
       collection.gameKey,
       undefined,
       presetMatchedGameOptions(active, matchedGames),
+      active.externalLookup,
     );
     const trackContents = active.isRepackMode || hasMaxCopiesBins(active.bins);
     const windows = trackContents
@@ -1749,6 +1753,22 @@ async function runLoop(session: PiScanLive, link: SorterLink) {
             session.nudgeLimits,
             session.nudgeCalibration,
           ),
+        lookUpExternalFields: (card) =>
+          context.set.externalLookup
+            ? resolveExternalLookup(() =>
+                lookUpExternalFieldsThroughRoute(
+                  { userId: session.userId, orgId: session.orgId },
+                  context.set.guid,
+                  externalLookupScanRequest(card, {
+                    gameKey: context.gameKey,
+                    lang: context.lang,
+                    collectionGuid: session.collectionGuid,
+                    sessionFoilType: session.foilType,
+                    condition: session.condition,
+                  }),
+                ),
+              )
+            : null,
         matched: (outcome) =>
           processMatched(
             session,

@@ -1515,6 +1515,47 @@
       "noLocation": "Aucun emplacement",
       "claim_one": "{{name}} · {{count}} libre",
       "claim_other": "{{name}} · {{count}} libres"
+    },
+    "externalLookup": {
+      "title": "Données externes",
+      "description": "Interrogez votre propre API pour chaque carte scannée et utilisez sa réponse dans les règles de ce préréglage.",
+      "urlLabel": "URL de recherche",
+      "timeoutLabel": "Délai (ms)",
+      "timeoutHint": "Durée pendant laquelle la trieuse attend votre API avant de trier la carte sans les données.",
+      "fieldsLabel": "Champs renvoyés par votre API",
+      "fieldsHint": "Chaque champ devient un champ de règle. La clé doit correspondre au nom utilisé dans la réponse de votre API.",
+      "fieldKeyLabel": "Clé dans la réponse",
+      "fieldKeyPlaceholder": "buylistTier",
+      "fieldNameLabel": "Nom affiché dans les règles",
+      "fieldNamePlaceholder": "Niveau de rachat",
+      "fieldTypeLabel": "Type de champ",
+      "types": {
+        "text": "Texte",
+        "number": "Nombre"
+      },
+      "addField": "Ajouter un champ",
+      "removeField": "Supprimer le champ",
+      "howItWorks": "Une fois la carte identifiée, Mault l'envoie à cette URL dans une requête POST signée et attend {\"fields\": {...}} en retour. Si votre API échoue ou est trop lente, les champs restent vides et l'état des données externes est Échec.",
+      "newSecret": "Nouveau secret de signature",
+      "save": "Enregistrer",
+      "saved": "Données externes enregistrées.",
+      "remove": "Supprimer",
+      "removed": "Données externes retirées de ce préréglage.",
+      "test": "Envoyer un test",
+      "testOk": "Votre API a répondu.",
+      "testOkEmpty": "Elle n'a renvoyé aucun des champs indiqués ci-dessus.",
+      "testFailed": "La recherche de test a échoué.",
+      "secretTitle": "Secret de signature",
+      "secretDescription": "Utilisez ce secret pour vérifier l'en-tête X-Mault-Signature de chaque recherche. Il n'est affiché qu'une seule fois.",
+      "secretDone": "Terminé",
+      "add": "Ajouter une recherche",
+      "fieldCount_one": "{{count}} champ",
+      "fieldCount_other": "{{count}} champs",
+      "howItWorksTitle": "Fonctionnement",
+      "shareSecret": "Partager le secret de signature",
+      "status": "État des données externes",
+      "statusOk": "Reçues",
+      "statusFailed": "Échec"
     }
   },
   "calibration": {
@@ -2801,7 +2842,11 @@
     "jsonObjectInvalid": "Saisis un seul objet JSON, par exemple {\"neutral\": true}.",
     "statsSyncKeyInvalid": "Colle la clé entière. Elle commence par mvstats_.",
     "expiryDaysInvalid": "Saisissez des nombres entiers de jours entre 1 et {{max}}, séparés par des virgules.",
-    "expiryDaysTooMany": "Saisissez au maximum {{max}} durées."
+    "expiryDaysTooMany": "Saisissez au maximum {{max}} durées.",
+    "externalLookupUrlInvalid": "Saisissez une URL complète commençant par https://.",
+    "externalLookupFieldKeyInvalid": "Utilisez des lettres, des chiffres et des tirets bas, en commençant par une lettre.",
+    "externalLookupFieldKeyDuplicate": "Chaque clé ne peut être utilisée qu'une seule fois.",
+    "externalLookupFieldsRequired": "Ajoutez entre 1 et 20 champs."
   },
   "cardTags": {
     "title": "Étiquettes",

@@ -3,6 +3,7 @@ import type { BinSetMode } from "@magic-vault/shared";
 
 export const VALUELESS_OPERATORS: ConditionOperator[] = ["is_null", "is_not_null"];
 export const MAX_RULE_GROUP_DEPTH = 2;
+export const EXTERNAL_LOOKUP_EMPTY_FIELD = { key: "", label: "", type: "text" as const };
 export const BIN_ROW_MAX_CHIPS = 3;
 export const CONDITION_SHEET_MAX_HEIGHT_RATIO = 0.9;
 export const NUMERIC_INPUT_PATTERN = /^-?\d*\.?\d*$/;

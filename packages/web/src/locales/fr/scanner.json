@@ -21,7 +21,8 @@
     "cameraReinitFailed": "Échec de la réinitialisation de la caméra",
     "phoneCaptureFailed": "Le téléphone n'a pas envoyé de photo à temps.",
     "documentScannerNoPage": "Aucune carte numérisée à identifier. Faites d'abord passer une carte dans le scanner de documents.",
-    "documentScannerPageUnreadable": "Impossible de lire l'image du scanner de documents."
+    "documentScannerPageUnreadable": "Impossible de lire l'image du scanner de documents.",
+    "externalLookupFailed": "La recherche de données externes a échoué. Les cartes sont triées sans elles."
   },
   "sessionLock": {
     "message": "Une session de tri est en cours sur ce trieur. Mettez le scan en pause pour modifier ces réglages.",

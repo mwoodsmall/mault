@@ -17,6 +17,7 @@ import {
 } from "@magic-vault/shared";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { loadBinEmptiedTimes } from "../../lib/bin-emptying";
+import { toPresetExternalLookup } from "../../lib/external-lookup";
 import {
   loadFillLocations,
   toClaimedStorageLocation,
@@ -233,6 +234,9 @@ function toBinSet(row: {
   isResortMode: boolean;
   matchGameKeys: string[];
   fillStorageLocationIds: number[];
+  externalLookupUrl: string | null;
+  externalLookupTimeoutMs: number;
+  externalLookupFields: unknown;
   description: string;
   createdAt: Date;
   updatedAt: Date;
@@ -266,6 +270,7 @@ function toBinSet(row: {
     fillStorageLocationGuids: row.fillStorageLocationIds
       .map((id) => fillLocations.get(id)?.guid)
       .filter((guid): guid is string => guid != null),
+    externalLookup: toPresetExternalLookup(row),
     description: row.description,
     bins: row.bins.map((bin) => toBinConfig(bin, emptiedTimes, fillLocations)),
     game: row.game
@@ -302,6 +307,9 @@ const binSetQuery = {
     isResortMode: true,
     matchGameKeys: true,
     fillStorageLocationIds: true,
+    externalLookupUrl: true,
+    externalLookupTimeoutMs: true,
+    externalLookupFields: true,
     description: true,
     createdAt: true,
     updatedAt: true,

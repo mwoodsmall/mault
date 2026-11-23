@@ -391,7 +391,11 @@
     "jsonObjectInvalid": "Gib ein einzelnes JSON-Objekt ein, etwa {\"neutral\": true}.",
     "statsSyncKeyInvalid": "Füge den ganzen Schlüssel ein. Er beginnt mit mvstats_.",
     "expiryDaysInvalid": "Gib ganze Tage von 1 bis {{max}} ein, durch Kommas getrennt.",
-    "expiryDaysTooMany": "Gib höchstens {{max}} Laufzeiten ein."
+    "expiryDaysTooMany": "Gib höchstens {{max}} Laufzeiten ein.",
+    "externalLookupUrlInvalid": "Gib eine vollständige URL ein, die mit https:// beginnt.",
+    "externalLookupFieldKeyInvalid": "Verwende Buchstaben, Zahlen und Unterstriche, beginnend mit einem Buchstaben.",
+    "externalLookupFieldKeyDuplicate": "Jeder Schlüssel darf nur einmal vorkommen.",
+    "externalLookupFieldsRequired": "Füge 1 bis 20 Felder hinzu."
   },
   "memberSeatLock": {
     "title": "Diese Organisation hat ihr Mitgliederlimit überschritten",

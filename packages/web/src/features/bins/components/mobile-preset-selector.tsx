@@ -18,6 +18,7 @@ import {
   IconClockHour3,
   IconLoader2,
   IconPencil,
+  IconPlugConnected,
   IconPlus,
   IconQrcode,
   IconRefresh,
@@ -99,6 +100,12 @@ export function MobilePresetSelector() {
                 label={t("presetSelector.renameSetTitle")}
                 disabled={!selectedSet || isPresetMutating}
                 onClick={() => openPresetDialog("rename")}
+              />
+              <MobileListRow
+                icon={<IconPlugConnected />}
+                label={t("externalLookup.title")}
+                disabled={!selectedSet || isPresetMutating}
+                onClick={() => openPresetDialog("externalLookup")}
               />
               <MobileListRow
                 icon={<IconClockHour3 />}

@@ -402,7 +402,10 @@
     "marketValueEur": "Market value (EUR)",
     "collectorNumber": "Collector number (numeric)",
     "game": "Game",
-    "stamp": "Stamp"
+    "stamp": "Stamp",
+    "externalLookupStatus": "External data status",
+    "externalLookupStatusOk": "Received",
+    "externalLookupStatusFailed": "Failed"
   },
   "pickList": {
     "modeLabel": "When a card is found",
@@ -530,5 +533,43 @@
       "submit_one": "Add {{count}} location",
       "submit_other": "Add {{count}} locations"
     }
+  },
+  "externalLookup": {
+    "title": "External data",
+    "description": "Ask your own API about each scanned card and use its answer in this preset's rules.",
+    "urlLabel": "Lookup URL",
+    "timeoutLabel": "Timeout (ms)",
+    "timeoutHint": "How long the sorter waits for your API before it sorts the card without the data.",
+    "fieldsLabel": "Fields your API returns",
+    "fieldsHint": "Each field becomes a rule field. The key must match the name in your API's response.",
+    "fieldKeyLabel": "Key in the response",
+    "fieldKeyPlaceholder": "buylistTier",
+    "fieldNameLabel": "Name shown in rules",
+    "fieldNamePlaceholder": "Buylist tier",
+    "fieldTypeLabel": "Field type",
+    "types": {
+      "text": "Text",
+      "number": "Number"
+    },
+    "addField": "Add field",
+    "removeField": "Remove field",
+    "howItWorks": "After a card is identified, Mault sends it to this URL as a signed POST and expects {\"fields\": {...}} back. If your API fails or is too slow, the fields are empty and External data status is Failed.",
+    "newSecret": "New signing secret",
+    "save": "Save",
+    "saved": "External data saved.",
+    "saveFailed": "Couldn't save the external data settings.",
+    "remove": "Remove",
+    "removed": "External data removed from this preset.",
+    "removeFailed": "Couldn't remove the external data settings.",
+    "test": "Send test",
+    "testOk": "Your API answered.",
+    "testOkEmpty": "It returned none of the fields listed above.",
+    "testFailed": "The test lookup failed.",
+    "secretTitle": "Signing secret",
+    "secretDescription": "Use this secret to verify the X-Mault-Signature header on each lookup. It is shown only once.",
+    "secretDone": "Done",
+    "copySecret": "Copy signing secret",
+    "secretCopied": "Signing secret copied.",
+    "copyFailed": "Couldn't copy the signing secret."
   }
 }

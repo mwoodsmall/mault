@@ -54,6 +54,10 @@ export const FORM_VALIDATION_MESSAGE_KEYS = [
   "statsSyncKeyInvalid",
   "expiryDaysInvalid",
   "expiryDaysTooMany",
+  "externalLookupUrlInvalid",
+  "externalLookupFieldKeyInvalid",
+  "externalLookupFieldKeyDuplicate",
+  "externalLookupFieldsRequired",
 ] as const;
 
 export const ORGANIZATION_NAME_MAX_LENGTH = 100;

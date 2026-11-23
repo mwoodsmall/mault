@@ -16,6 +16,13 @@ export const CREATE_PRESET_DEFAULT_VALUES = {
   firstPresetGuid: "",
 };
 
+export const EXTERNAL_LOOKUP_FORM_ID = "preset-external-lookup-form";
+export const EXTERNAL_LOOKUP_EMPTY_FIELD = {
+  key: "",
+  label: "",
+  type: "text" as const,
+};
+
 export const CONDITION_INPUT_CLASS = "max-md:h-10";
 
 export const CONDITION_FIELD_CLASS = "max-md:basis-full";
