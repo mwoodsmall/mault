@@ -207,6 +207,44 @@
     "cameraFallbackLabel": "Kamera {{index}}",
     "heading": "Scanbereich"
   },
+  "foilLightingCapture": {
+    "heading": "Foil-Beleuchtungsaufnahme",
+    "description": "Fotografiert die Karte im Scanner nacheinander unter jeder Hälfte des LED-Streifens und speichert die Bilder, damit die Foil-Erkennung an echten Aufnahmen abgestimmt werden kann. Die LEDs leuchten weiß mit der fürs Scannen gespeicherten Helligkeit.",
+    "livePreviewLabel": "Live-Kameravorschau",
+    "noCamera": "Verbinde eine Kamera, um Bilder aufzunehmen.",
+    "notConnected": "Verbinde einen Sortierer, um den LED-Streifen zu schalten.",
+    "needsFirmware": "Der LED-Streifen benötigt Firmware {{version}} oder neuer.",
+    "cardFinishLabel": "Kartenausführung",
+    "cardFinish": {
+      "foil": "Foil",
+      "notFoil": "Kein Foil"
+    },
+    "noteLabel": "Notiz (optional)",
+    "notePlaceholder": "Kartenname",
+    "folderChosen": "Gespeichert wird im Ordner {{name}}.",
+    "folderNotChosen": "Kein Ordner gewählt, daher landen die Dateien in deinem Download-Ordner.",
+    "folderUnsupported": "Dieser Browser kann nicht in einen Ordner speichern, daher landen die Dateien in deinem Download-Ordner.",
+    "chooseFolder": "Ordner wählen",
+    "changeFolder": "Ordner ändern",
+    "capture": "Aufnehmen",
+    "capturing": "Aufnahme läuft...",
+    "status": {
+      "capturing": "Aufnahme: {{lighting}}",
+      "saved": "Gespeichert. Aufnahmen in dieser Sitzung: {{total}}.",
+      "ledFailed": "Der Sortierer hat einen LED-Befehl nicht angenommen. Prüfe die Verbindung und versuche es erneut.",
+      "cameraFailed": "Von der Kamera konnte kein Bild gelesen werden.",
+      "saveFailed": "Die Dateien konnten nicht gespeichert werden. Wähle den Ordner erneut und versuche es noch einmal."
+    },
+    "lighting": {
+      "firstHalf": "Nur LEDs 1 bis 4",
+      "secondHalf": "Nur LEDs 5 bis 8",
+      "allLeds": "Alle LEDs",
+      "noLeds": "LEDs aus"
+    },
+    "previewHeading": "Letzte Aufnahme",
+    "previewAlt": "Karte im Scanner, Beleuchtung: {{lighting}}",
+    "exposureNote": "Jedes Bild wird {{milliseconds}} ms nach dem Wechsel der Beleuchtung aufgenommen. Die automatische Belichtung der Kamera kann den Unterschied ausgleichen, sperre daher die Belichtung, wenn deine Kamera das erlaubt."
+  },
   "cameraPrintingScore": {
     "heading": "Hilfe zur Kamerakalibrierung",
     "cardSectionHeading": "Karte im Scanner",

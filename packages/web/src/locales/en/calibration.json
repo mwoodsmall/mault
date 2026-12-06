@@ -207,6 +207,44 @@
     "cameraFallbackLabel": "Camera {{index}}",
     "heading": "Scan region"
   },
+  "foilLightingCapture": {
+    "heading": "Foil lighting capture",
+    "description": "Photographs the card on the scanner under each half of the LED strip in turn and saves the frames, so foil detection can be tuned on real images. The LEDs light white at the brightness saved for scanning.",
+    "livePreviewLabel": "Live camera preview",
+    "noCamera": "Connect a camera to capture frames.",
+    "notConnected": "Connect a sorter to switch the LED strip.",
+    "needsFirmware": "The LED strip needs firmware {{version}} or newer.",
+    "cardFinishLabel": "Card finish",
+    "cardFinish": {
+      "foil": "Foil",
+      "notFoil": "Not foil"
+    },
+    "noteLabel": "Note (optional)",
+    "notePlaceholder": "Card name",
+    "folderChosen": "Saving to the folder {{name}}.",
+    "folderNotChosen": "No folder chosen, so files go to your downloads folder.",
+    "folderUnsupported": "This browser can't save to a folder, so files go to your downloads folder.",
+    "chooseFolder": "Choose folder",
+    "changeFolder": "Change folder",
+    "capture": "Capture",
+    "capturing": "Capturing...",
+    "status": {
+      "capturing": "Capturing: {{lighting}}",
+      "saved": "Saved. Captures this session: {{total}}.",
+      "ledFailed": "The sorter didn't accept an LED command. Check the connection and try again.",
+      "cameraFailed": "Couldn't read a frame from the camera.",
+      "saveFailed": "Couldn't save the files. Choose the folder again and retry."
+    },
+    "lighting": {
+      "firstHalf": "LEDs 1 to 4 only",
+      "secondHalf": "LEDs 5 to 8 only",
+      "allLeds": "All LEDs",
+      "noLeds": "LEDs off"
+    },
+    "previewHeading": "Last capture",
+    "previewAlt": "Card on the scanner, lighting: {{lighting}}",
+    "exposureNote": "Each frame is taken {{milliseconds}} ms after the lighting changes. Camera auto exposure can even out the difference, so lock the exposure if your camera allows it."
+  },
   "cameraPrintingScore": {
     "heading": "Camera calibration aid",
     "cardSectionHeading": "Card on the scanner",

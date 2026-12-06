@@ -23,4 +23,6 @@ RUN pnpm --filter @magic-vault/api-docs build
 FROM nginx:alpine
 COPY --from=builder /app/packages/api-docs/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+RUN printf 'set $share_preview_upstream "http://server:3001/public/share-preview";\n' > /etc/nginx/share-preview.conf \
+    && printf 'set $neon_auth_url "";\n' > /etc/nginx/neon-auth.conf
 EXPOSE 80

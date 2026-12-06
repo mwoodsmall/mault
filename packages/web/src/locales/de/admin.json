@@ -909,6 +909,14 @@
       "ledRules": {
         "name": "LED-Regeln",
         "description": "Einstellungsseite für Regeln, die den LED-Streifen des Sortierers in einer Farbe und mit einem Effekt aufleuchten lassen, wenn eine gescannte Karte passt oder ein Scanner-Ereignis eintritt (Web, mobile App und Raspberry-Pi-Host). Braucht Firmware 2.15.0 und das Flag LED-Beleuchtung des Sortierers."
+      },
+      "foilLightingCapture": {
+        "name": "Foil-Beleuchtungsaufnahme",
+        "description": "Kalibrierwerkzeug auf der Kameraseite, das die Karte unter jeder Hälfte des LED-Streifens des Sortierers fotografiert und die Bilder speichert, um Bilder für die Abstimmung der Foil-Erkennung zu sammeln (nur Desktop-Web). Braucht Firmware 2.14.0."
+      },
+      "cameraExposureLock": {
+        "name": "Belichtung und Weißabgleich der Kamera festlegen",
+        "description": "Regler für Belichtung und Weißabgleich auf der Seite Kamerakalibrierung, jeweils mit Auto-Schalter und Schieberegler, für Webcams und die Raspberry-Pi-Kamera (nur Desktop-Web). Festgelegte Werte werden pro Kamera gespeichert und beim Start wieder angewendet."
       }
     }
   },

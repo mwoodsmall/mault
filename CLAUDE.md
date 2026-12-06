@@ -351,6 +351,7 @@ Camera:
 - Desktop Pi MJPEG relays are acquired only while calibration, overview or picture-in-picture consumers claim them; releasing a relay never stops the host camera or scan.
 - Camera calibration previews never persist: Discard/unmount restores the saved camera and focus; await restoration before leaving.
 - UVC focus readback can lie: force manual writes through an adjacent value and reapply after a startup settle.
+- Exposure and white balance locks (flag `cameraExposureLock`, desktop web) apply and persist at once like zoom, outside the camera draft: browser webcams per device in localStorage, Pi cameras in the helper's state file (`POST image-control`), restored at camera start so headless scans keep them.
 
 Install, updates and privileges:
 

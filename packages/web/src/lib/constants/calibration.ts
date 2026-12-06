@@ -6,7 +6,9 @@ import type {
   SetupIrSeen,
   SetupServoPosition,
   CalibrationSection,
+  FoilLightingCaptureStatus,
 } from "@/lib/interfaces/calibration";
+import type { FoilLightingKey } from "@magic-vault/shared";
 import {
   IconAdjustmentsHorizontal,
   IconAlertTriangle,
@@ -233,3 +235,31 @@ export const SYSTEM_BENCHMARK_RATING_BADGE_VARIANTS: Record<
 };
 
 export const SORTER_LED_PREVIEW_DEBOUNCE_MS = 150;
+
+export const FOIL_LIGHTING_FILE_NAME_PART: Record<FoilLightingKey, string> = {
+  firstHalf: "first-half",
+  secondHalf: "second-half",
+  allLeds: "all",
+  noLeds: "off",
+};
+
+export const FOIL_LIGHTING_CARD_FINISHES = ["foil", "notFoil"] as const;
+
+export const FOIL_LIGHTING_FINISH_FOLDER: Record<
+  (typeof FOIL_LIGHTING_CARD_FINISHES)[number],
+  string
+> = {
+  foil: "foil",
+  notFoil: "not-foil",
+};
+
+export const FOIL_LIGHTING_FAILED_STATUSES: readonly FoilLightingCaptureStatus[] = [
+  "ledFailed",
+  "cameraFailed",
+  "saveFailed",
+];
+
+export const FOIL_LIGHTING_COMMAND_TIMEOUT_MS = 3_000;
+export const FOIL_LIGHTING_NOTE_MAX_LENGTH = 60;
+export const FOIL_LIGHTING_CAPTURE_FORM_ID = "foil-lighting-capture-form";
+export const FOIL_LIGHTING_FRAME_MIME_TYPE = "image/png";

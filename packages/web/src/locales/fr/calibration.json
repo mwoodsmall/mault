@@ -207,6 +207,44 @@
     "cameraFallbackLabel": "Caméra {{index}}",
     "heading": "Zone de scan"
   },
+  "foilLightingCapture": {
+    "heading": "Capture d'éclairage foil",
+    "description": "Photographie la carte dans le scanner sous chaque moitié de la bande LED à tour de rôle et enregistre les images, afin de régler la détection des foils sur de vraies images. Les LED s'allument en blanc à la luminosité enregistrée pour le scan.",
+    "livePreviewLabel": "Aperçu en direct de la caméra",
+    "noCamera": "Connecte une caméra pour capturer des images.",
+    "notConnected": "Connecte un trieur pour commander la bande LED.",
+    "needsFirmware": "La bande LED nécessite le firmware {{version}} ou plus récent.",
+    "cardFinishLabel": "Finition de la carte",
+    "cardFinish": {
+      "foil": "Foil",
+      "notFoil": "Non foil"
+    },
+    "noteLabel": "Note (facultatif)",
+    "notePlaceholder": "Nom de la carte",
+    "folderChosen": "Enregistrement dans le dossier {{name}}.",
+    "folderNotChosen": "Aucun dossier choisi, les fichiers vont donc dans ton dossier de téléchargements.",
+    "folderUnsupported": "Ce navigateur ne peut pas enregistrer dans un dossier, les fichiers vont donc dans ton dossier de téléchargements.",
+    "chooseFolder": "Choisir un dossier",
+    "changeFolder": "Changer de dossier",
+    "capture": "Capturer",
+    "capturing": "Capture en cours...",
+    "status": {
+      "capturing": "Capture : {{lighting}}",
+      "saved": "Enregistré. Captures de cette session : {{total}}.",
+      "ledFailed": "Le trieur n'a pas accepté une commande LED. Vérifie la connexion et réessaie.",
+      "cameraFailed": "Impossible de lire une image de la caméra.",
+      "saveFailed": "Impossible d'enregistrer les fichiers. Choisis à nouveau le dossier et réessaie."
+    },
+    "lighting": {
+      "firstHalf": "LED 1 à 4 seules",
+      "secondHalf": "LED 5 à 8 seules",
+      "allLeds": "Toutes les LED",
+      "noLeds": "LED éteintes"
+    },
+    "previewHeading": "Dernière capture",
+    "previewAlt": "Carte dans le scanner, éclairage : {{lighting}}",
+    "exposureNote": "Chaque image est prise {{milliseconds}} ms après le changement d'éclairage. L'exposition automatique de la caméra peut atténuer la différence, verrouille donc l'exposition si ta caméra le permet."
+  },
   "cameraPrintingScore": {
     "heading": "Aide au calibrage de la caméra",
     "cardSectionHeading": "Carte dans le scanner",

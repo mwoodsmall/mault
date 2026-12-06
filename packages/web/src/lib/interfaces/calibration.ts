@@ -9,6 +9,9 @@ import type {
   ChannelLayout,
   ScanRegion,
   FeederTestFormValues,
+  FirmwareLedState,
+  FirmwareLedUpdate,
+  FoilLightingKey,
   CardContour,
   MatchedScanDiagnostics,
   PlayingCard,
@@ -20,6 +23,7 @@ import type {
 } from "@magic-vault/shared";
 import type { useCalibrationPage } from "@/features/calibration/api/use-calibration-page";
 import type { PrintingScoreFormValues } from "@/schemas/printing-score.schema";
+import type { FoilLightingCaptureFormValues } from "@/schemas/foil-lighting-capture.schema";
 
 export type SystemBenchmarkStep = SystemBenchmarkStageKey | "server";
 
@@ -580,4 +584,62 @@ export interface SorterLedDraft {
 
 export interface SorterLedCalibrationSectionProps {
   draft: SorterLedDraft;
+}
+
+export interface FoilLightingFrame {
+  lighting: FoilLightingKey;
+  image: Blob;
+}
+
+export interface RunFoilLightingCaptureInput {
+  brightness: number;
+  readLedStates: () => Promise<FirmwareLedState[][]>;
+  sendLedUpdate: (update: FirmwareLedUpdate) => Promise<void>;
+  grabFrame: () => Promise<Blob>;
+  waitMs: (durationMs: number) => Promise<void>;
+  onLightingChange: (lighting: FoilLightingKey) => void;
+}
+
+export interface FoilLightingCaptureResult {
+  frames: FoilLightingFrame[];
+  ledStatesBeforeCapture: FirmwareLedState[][];
+}
+
+export interface FoilLightingCaptureFile {
+  name: string;
+  blob: Blob;
+}
+
+export interface FoilLightingCaptureFilesInput {
+  capturedAt: Date;
+  values: FoilLightingCaptureFormValues;
+  firmwareVersion: string | null;
+  brightness: number;
+  frameSize: FrameSize;
+  result: FoilLightingCaptureResult;
+}
+
+export type FoilLightingCaptureStatus =
+  | "idle"
+  | "capturing"
+  | "saved"
+  | "ledFailed"
+  | "cameraFailed"
+  | "saveFailed";
+
+export interface FoilLightingPreview {
+  lighting: FoilLightingKey;
+  url: string;
+}
+
+export interface FoilLightingCaptureProps {
+  canvasRef: RefObject<HTMLCanvasElement | null>;
+  canCapture: boolean;
+  className?: string;
+}
+
+export interface DirectoryPickerWindow {
+  showDirectoryPicker?: (options?: {
+    mode?: "read" | "readwrite";
+  }) => Promise<FileSystemDirectoryHandle>;
 }

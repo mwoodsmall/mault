@@ -15,12 +15,16 @@
 //    GRANTs, which do need step 3's tables to exist (guarded with
 //    to_regclass() checks so the whole file stays safe to run standalone at
 //    any point too)
+// 5. The built-in games (src/lib/constants/default-games.ts) - only games
+//    whose key has never existed here, so a game an admin edited or deleted
+//    is left alone. Cards still come from a sync afterwards
 // Every step is idempotent.
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Pool } from "pg";
 import { config } from "dotenv";
+import { seedDefaultGames } from "../src/lib/default-games";
 
 async function main() {
   const root = join(__dirname, "..");
@@ -66,6 +70,14 @@ async function main() {
   console.log("[migrate-local] Applying bootstrap-local.sql...");
   const sql = readFileSync(join(root, "src/db/bootstrap-local.sql"), "utf-8");
   await pool.query(sql);
+
+  console.log("[migrate-local] Adding built-in games...");
+  const addedGameKeys = await seedDefaultGames(pool);
+  console.log(
+    addedGameKeys.length > 0
+      ? `[migrate-local] Added games: ${addedGameKeys.join(", ")}`
+      : "[migrate-local] No games to add.",
+  );
   await pool.end();
 
   console.log("[migrate-local] Done.");

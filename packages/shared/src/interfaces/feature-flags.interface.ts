@@ -18,6 +18,10 @@ export interface FeatureFlagAudience {
   isStaff: boolean;
 }
 
+export interface ResolvedFeatureFlagsResponse {
+  featureFlags: ResolvedFeatureFlags;
+}
+
 export interface AdminFeatureFlagsResponse {
   flags: FeatureFlagSettings;
 }

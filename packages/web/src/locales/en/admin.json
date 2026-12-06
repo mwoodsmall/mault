@@ -909,6 +909,14 @@
       "ledRules": {
         "name": "LED rules",
         "description": "Settings page for rules that flash the sorter's LED strip in a color and effect when a scanned card matches or a scanner event happens (web, mobile app and Raspberry Pi host). Needs firmware 2.15.0 and the Sorter LED lights flag."
+      },
+      "foilLightingCapture": {
+        "name": "Foil lighting capture",
+        "description": "Calibration tool on the Camera page that photographs the card under each half of the sorter's LED strip and saves the frames, to collect images for tuning foil detection (desktop web only). Needs firmware 2.14.0."
+      },
+      "cameraExposureLock": {
+        "name": "Camera exposure and white balance lock",
+        "description": "Exposure and white balance controls on the Camera calibration page, each with an Auto switch and a slider, for webcams and the Raspberry Pi camera (desktop web only). Locked values are kept per camera and reapplied when it starts."
       }
     }
   },

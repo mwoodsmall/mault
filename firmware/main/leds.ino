@@ -36,7 +36,18 @@
 #define LED_EFFECT_MAX_STEPS 8
 #define LED_EFFECT_STEP_HEX_LENGTH 17
 
-Adafruit_NeoPixel ledPixels(LED_COUNT, LED_DATA_PIN, NEO_GRBW + NEO_KHZ800);
+// Set LED_HAS_WHITE_CHANNEL to 0 for an RGB strip (WS2812B). Its pixels take
+// three bytes instead of four, so an RGBW build shows wrong colors on it. The
+// protocol stays the same: the white level is added to red, green and blue,
+// so a white-only setLed still lights the strip. Release builds are RGBW.
+#define LED_HAS_WHITE_CHANNEL 1
+#if LED_HAS_WHITE_CHANNEL
+#define LED_PIXEL_FORMAT (NEO_GRBW + NEO_KHZ800)
+#else
+#define LED_PIXEL_FORMAT (NEO_GRB + NEO_KHZ800)
+#endif
+
+Adafruit_NeoPixel ledPixels(LED_COUNT, LED_DATA_PIN, LED_PIXEL_FORMAT);
 
 const char* const LED_CHANNEL_KEYS[LED_CHANNEL_COUNT] = {"red", "green", "blue", "white"};
 
@@ -85,8 +96,15 @@ uint8_t ledEffectTargetLevel(int step, int channel, uint8_t level) {
 }
 
 void ledsWritePixel(int pixel) {
+#if LED_HAS_WHITE_CHANNEL
   ledPixels.setPixelColor(pixel, ledFrame[pixel][0], ledFrame[pixel][1],
                           ledFrame[pixel][2], ledFrame[pixel][3]);
+#else
+  uint16_t white = ledFrame[pixel][3];
+  ledPixels.setPixelColor(pixel, (uint8_t)min(255, ledFrame[pixel][0] + white),
+                          (uint8_t)min(255, ledFrame[pixel][1] + white),
+                          (uint8_t)min(255, ledFrame[pixel][2] + white));
+#endif
 }
 
 void ledsShowEffectFrame(unsigned long elapsed) {

@@ -124,7 +124,7 @@ cp .env.docker.example .env    # local
 
 1. In `.env`, set `POSTGRES_PASSWORD`, `OWN_AUTH_TOKEN_PEPPER`, `IMPERSONATION_SECRET`, and `MONITOR_LINK_SECRET` (`openssl rand -hex 32` each).
 2. `docker compose up -d`, then open `http://localhost:8080` and sign up. The first account becomes platform admin with a "Home" organization.
-3. In `/app/admin`, add a game in the Games Manager and sync it. Scans can't match until one has synced.
+3. In `/app/admin`, sync a game. The supported games are added for you on first start (`packages/server/src/lib/constants/default-games.ts`); scans can't match until one has synced.
 
 The `server` container runs every migration and `packages/server/src/db/bootstrap-local.sql` on start (`pnpm db:migrate-local`, idempotent). Postgres listens only on `127.0.0.1:5433`. Email verification, profile/password editing, multi-session management and social sign-in are Neon-only.
 
@@ -224,7 +224,7 @@ Open `http://mault.local` (or port 8080) from another computer to scan. That bro
 
 The API reports a Pi host when `PI_HOST=1`, and also when `/proc/device-tree/model` contains `Raspberry Pi` and `PI_HOST` is unset. `PI_HOST=0` turns the remote-browser behavior off. Hosted boards get `MAULT_LINK_URL` (default `https://mault.xyz/api`; set it in the environment at install time to link to another server) and run a slim API (`dist/pi-link.js`) with no local database: `run-api.sh` skips Postgres and migrations and price sync does nothing. `WEBCAM_DEVICE` selects a specific `/dev/video*` node when the helper should not pick one itself.
 
-On a self-hosted board, sign up on the Pi's page. The first account is the platform admin. Add a game in Admin and sync it before scanning. On a Pi host, **Start on this computer** uses the remote computer's browser to vectorize missing card images for the bulk database sync. Keep that admin page open while it works; the cards-at-a-time control sets its concurrency. Live scans still identify cards on the Pi.
+On a self-hosted board, sign up on the Pi's page. The first account is the platform admin. Sync a game in Admin before scanning (the supported games are already listed). On a Pi host, **Start on this computer** uses the remote computer's browser to vectorize missing card images for the bulk database sync. Keep that admin page open while it works; the cards-at-a-time control sets its concurrency. Live scans still identify cards on the Pi.
 
 If a bin fills or all repack packs are complete, scanning pauses with the current card retained. Empty the relevant bins in the app, then resume. The API reloads rules, capacities, and bin contents before routing that card. Presets with **skip saving** use the existing sort-only path. Stopping a scan may leave a card in the sorter; remove it before starting another session.
 
