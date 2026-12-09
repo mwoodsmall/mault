@@ -96,6 +96,7 @@ export interface TradeOffer extends PublicTradeOffer {
   wantedPrices: (number | null)[];
   wantedPlacements?: (TradeOfferWantedPlacement | null)[];
   remainingPickScanIds?: string[] | null;
+  offeredCardsAddedAt?: string | null;
   offeredPrices: (number | null)[];
   wantedValue: number;
   offeredValue: number;
@@ -213,4 +214,14 @@ export interface TradeOfferSideTotals {
   totalCards: number;
   uniqueCards: number;
   totalValue: number;
+}
+
+export interface AddedTradeOfferOfferedCards {
+  addedCount: number;
+}
+
+export interface OpenTradeOffersSummary {
+  openCount: number;
+  pickingCount: number;
+  offeredValues: { currency: string; value: number }[];
 }

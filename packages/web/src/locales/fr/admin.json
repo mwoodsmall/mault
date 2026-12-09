@@ -10,7 +10,7 @@
     "discord": "Discord",
     "sounds": "Sons",
     "shortLinks": "Liens courts",
-    "shareLinks": "Liens de partage",
+    "appSettings": "Réglages de l'app",
     "hardware": "Matériel",
     "developer": "Développeur",
     "whatsNew": "Nouveautés",
@@ -413,6 +413,10 @@
         "label": "Tri chaos",
         "description": "Remplir les bacs dans l'ordre, sans règles. Le désactiver empêche seulement d'autres préréglages de l'activer."
       },
+      "orderSort": {
+        "label": "Tri par RI",
+        "description": "Répartit les cartes d'une RI TCGplayer dans les bacs, dans l'ordre du bordereau. Le désactiver empêche seulement d'autres préréglages de l'activer."
+      },
       "storage": {
         "label": "Emplacements de rangement",
         "description": "Créer des emplacements et y enregistrer des bacs. Les emplacements existants restent visibles dans tous les cas."
@@ -468,8 +472,8 @@
         "description": "Règles de notification Discord tous jeux confondus. Vérifié uniquement à l'ajout d'une règle."
       },
       "organizations": {
-        "label": "Organisations possédées",
-        "description": "Organisations qu'un utilisateur peut posséder. L'application vérifie à la création d'une organisation, d'après l'offre de l'organisation ouverte."
+        "label": "Appartenances aux organisations",
+        "description": "Nombre d'organisations avec limite qu'un membre peut utiliser. Les appartenances comptent dans l'ordre d'arrivée, et une organisation sur cette offre est verrouillée pour toute personne qui a déjà autant d'appartenances plus anciennes à des organisations avec limite. Laisse illimité pour les offres qui ne comptent pas, comme Business. Les appartenances utilisées quand le flag organizationMembershipLimit était désactivé, ou quand l'organisation n'avait pas de limite, restent déverrouillées."
       },
       "membersPerOrg": {
         "label": "Membres par organisation",
@@ -726,6 +730,9 @@
     "disabledDescription": "Définissez SHORT_LINK_BASE_URL sur l'API et lancez le service de liens courts pour créer des liens personnalisés.",
     "empty": "Aucun lien court personnalisé pour l'instant.",
     "updatedOn": "Mis à jour le {{date}}",
+    "clicks_one": "{{count}} clic",
+    "clicks_other": "{{count}} clics",
+    "lastClicked": "Dernier clic le {{date}}",
     "copyLink": "Copier {{url}}",
     "copied": "Lien court copié.",
     "copyFailed": "Impossible de copier le lien. Sélectionnez-le et copiez-le manuellement.",
@@ -744,22 +751,35 @@
   "shareLinkLengths": {
     "heading": "Durée des liens de partage",
     "description": "Combien de temps durent les nouveaux liens de suivi et d'échange. Une durée plus courte raccourcit aussi les liens déjà partagés. Une durée plus longue s'applique aux liens créés après l'enregistrement.",
-    "restoreDefaults": "Rétablir les valeurs par défaut",
-    "saved": "Durées des liens de partage enregistrées.",
-    "saveFailed": "Impossible d'enregistrer les durées des liens de partage.",
-    "loadFailed": "Impossible de charger les durées des liens de partage.",
     "fields": {
       "tradeLinkHours": {
-        "label": "Liens d'échange (heures)",
-        "description": "Durée de chaque lien d'échange. Jusqu'à {{max}} heures."
+        "label": "Choix pour les liens d'échange (heures)",
+        "description": "Les durées proposées pour les liens d'échange, séparées par des virgules. Jusqu'à {{maxOptions}} choix de 1 à {{max}} heures. La plus longue limite aussi les liens déjà partagés."
       },
       "restrictedShareLinkHours": {
-        "label": "Liens de suivi sans liens plus longs (heures)",
-        "description": "Durée des liens de suivi pour les offres sans liens de suivi plus longs. Jusqu'à {{max}} heures."
+        "label": "Choix pour les liens de suivi courts (heures)",
+        "description": "Les durées proposées aux offres sans liens de suivi plus longs, séparées par des virgules. Jusqu'à {{maxOptions}} choix de 1 à {{max}} heures. La plus longue limite aussi les liens déjà partagés."
       },
       "monitorLinkExpiryDays": {
         "label": "Choix pour les liens de suivi (jours)",
-        "description": "Les durées proposées aux offres avec des liens de suivi plus longs, séparées par des virgules. Jusqu'à {{maxOptions}} choix de 1 à {{maxDays}} jours. La plus longue limite aussi les liens déjà partagés."
+        "description": "Les durées proposées aux offres avec des liens de suivi plus longs, séparées par des virgules. Jusqu'à {{maxOptions}} choix de 1 à {{max}} jours. La plus longue limite aussi les liens déjà partagés."
+      }
+    }
+  },
+  "appSettings": {
+    "heading": "Réglages de l'app",
+    "restoreDefaults": "Rétablir les valeurs par défaut",
+    "saved": "Réglages de l'app enregistrés.",
+    "saveFailed": "Impossible d'enregistrer les réglages de l'app.",
+    "loadFailed": "Impossible de charger les réglages de l'app."
+  },
+  "appLimits": {
+    "heading": "Limites",
+    "description": "Plafonds appliqués à chaque organisation. Baisser une limite ne supprime jamais rien : les organisations au-dessus ne peuvent simplement plus en ajouter.",
+    "fields": {
+      "storageLocationsPerOrg": {
+        "label": "Emplacements de rangement par organisation",
+        "description": "Nombre d'emplacements qu'une organisation peut avoir. Jusqu'à {{max}}."
       }
     }
   },
@@ -809,7 +829,14 @@
       "uploading": "Importation...",
       "cancel": "Annuler",
       "save": "Enregistrer",
-      "saving": "Enregistrement..."
+      "saving": "Enregistrement...",
+      "discord": {
+        "postToDiscord": "Publier sur Discord",
+        "hint": "Publie la nouveauté dans un salon Discord à l'enregistrement, en mentionnant un rôle si vous le souhaitez.",
+        "publishFirst": "Publiez la nouveauté pour la poster sur Discord.",
+        "pingRole": "Rôle à mentionner",
+        "loadFailed": "Impossible de charger les serveurs Discord."
+      }
     },
     "preview": {
       "label": "Aperçu",
@@ -823,7 +850,9 @@
       "uploadSuccess": "Média importé.",
       "uploadError": "Impossible d'importer le fichier.",
       "unsupportedFile": "Utilisez un fichier PNG, JPEG, WebP, GIF, MP4 ou WebM.",
-      "fileTooLarge": "Le fichier doit faire moins de {{size}} Mo."
+      "fileTooLarge": "Le fichier doit faire moins de {{size}} Mo.",
+      "savedAndPosted": "Nouveauté enregistrée et publiée sur Discord.",
+      "discordPostError": "Nouveauté enregistrée, mais la publication sur Discord a échoué."
     },
     "deleteDialog": {
       "title": "Supprimer la nouveauté ?",
@@ -858,6 +887,10 @@
       "none": "Aucune organisation ajoutée."
     },
     "flags": {
+      "rollerCleaning": {
+        "name": "Nettoyage des rouleaux",
+        "description": "Un bouton Nettoyer les rouleaux dans la barre de Réglage du trieur, qui fait tourner l'alimentation jusqu'à ce que vous l'arrêtiez pour pouvoir essuyer les rouleaux (web, application mobile et hôte Raspberry Pi)."
+      },
       "marketplaceListings": {
         "name": "Annonces sur les places de marché",
         "description": "Prête à mettre en vente, badges, tags et filtres des cartes en vente, le panneau de mise en vente d'Achat et vente, et l'API de l'extension Mault Pricing Tool."
@@ -921,6 +954,94 @@
       "cameraExposureLock": {
         "name": "Verrouillage de l'exposition et de la balance des blancs",
         "description": "Réglages d'exposition et de balance des blancs sur la page de calibration de la caméra, chacun avec un interrupteur Auto et un curseur, pour les webcams et la caméra du Raspberry Pi (web de bureau uniquement). Les valeurs verrouillées sont conservées par caméra et réappliquées à son démarrage."
+      },
+      "mobileSetupGuide": {
+        "name": "Guide de configuration mobile",
+        "description": "Assistant de configuration affiché une fois sur téléphone (application mobile et web mobile) aux nouvelles organisations sans cartes : accueil, première collection, accès à la caméra, puis l'onglet Scan. À relancer depuis le menu > Guide de configuration."
+      },
+      "missingNumbersAsZero": {
+        "name": "Les nombres manquants comptent comme 0",
+        "description": "Ajoute une option aux champs numériques des jeux (éditeur de jeux de l'admin, web et application) pour que les cartes sans valeur comptent comme 0 dans les règles supérieur à et inférieur à, par exemple les cartes Pokémon sans PV. Les champs sans l'option continuent d'envoyer ces cartes vers d'autres bacs."
+      },
+      "repackDuplicates": {
+        "name": "Doublons de repack",
+        "description": "Permet aux préréglages de repack d'autoriser un nombre fixe de copies supplémentaires de chaque carte par paquet, sur le web et dans l'application mobile."
+      },
+      "yugiohEditions": {
+        "name": "Éditions Yu-Gi-Oh",
+        "description": "Permet de définir l'édition d'une carte Yu-Gi-Oh (1st Edition, Unlimited ou Limited Edition) dans le détail des cartes et la vérification, avec les prix TCGplayer, sur le web et dans l'application mobile."
+      },
+      "backgroundBulkActions": {
+        "name": "Actions groupées en arrière-plan",
+        "description": "Exécute les grandes actions (plus de 500 cartes) par étapes en arrière-plan, avec une progression en direct : finaliser, déplacer et annuler des entrées de stock, modifications groupées de cartes dans les collections (état, finition, étiquettes, déplacer, accepter les vérifications, retirer) et ranger toute une collection dans un emplacement. Désactivé, elles s'exécutent en une seule requête comme avant."
+      },
+      "sortingRulesBuilder": {
+        "name": "Constructeur de règles de tri",
+        "description": "La page des règles de tri repensée : conditions en langage clair, un seul brouillon pour tous les bacs, un aperçu en direct avec les cartes récentes, des avertissements et un ordre de vérification visible (web et application mobile)."
+      },
+      "sortingPasses": {
+        "name": "Passes de tri",
+        "description": "Les préréglages multi-étapes affichés comme onglets de passes sur la page des règles de tri (web de bureau) : ajouter une passe avec « Trier à nouveau », gérer les passes dans une fenêtre, et les préréglages utilisés comme passes sont masqués du sélecteur. Désactivé, la page multi-étapes séparée est conservée."
+      },
+      "desktopSetupChecklist": {
+        "name": "Liste de démarrage (ordinateur)",
+        "description": "Une carte Bien démarrer en haut de l'accueil sur le web pour ordinateur : collection, premier scan, trieur et règles de tri, cochés selon la progression réelle et masquables. Le web mobile et l'application gardent le guide de configuration."
+      },
+      "shareLinkLabels": {
+        "name": "Libellés des liens partagés",
+        "description": "Un libellé facultatif à la création d'un lien de collection ou d'emplacement, affiché dans la liste des liens pour les distinguer. Les invités ne le voient jamais."
+      },
+      "tradeReceivedCards": {
+        "name": "Ajouter les cartes reçues en échange",
+        "description": "Après avoir accepté une offre d'échange par lien, les propriétaires peuvent ajouter une fois les cartes proposées à une collection depuis la page de l'offre (web ordinateur et mobile). L'application Expo ne l'affiche pas encore."
+      },
+      "repriceReview": {
+        "name": "Vérifier et annuler une remise à prix",
+        "description": "Dans l'aperçu de remise à prix (web ordinateur et mobile), décochez des cartes pour garder leur prix actuel comme prix fixe, et annulez toute une remise à prix depuis son message de réussite, ce qui remet chaque carte modifiée à son ancien prix comme prix fixe."
+      },
+      "shortLinkClicks": {
+        "name": "Clics sur les liens courts",
+        "description": "Indique combien de fois le lien court de chaque lien de partage a été ouvert, dans les listes de liens de partage sur le web et dans l'application mobile. Les aperçus de liens des applications de discussion et des bots ne comptent pas."
+      },
+      "pickAssignment": {
+        "name": "Attribution des préparations",
+        "description": "Les préparations sont attribuées à la personne qui les prépare. Une préparation ouverte doit passer par M'attribuer avant d'être préparée, les propriétaires et admins peuvent l'attribuer à n'importe qui, et la liste a un interrupteur Attribuées à moi. Préparer ensemble prend les préparations non attribuées et laisse de côté celles des autres. Web et application mobile."
+      },
+      "routeReasons": {
+        "name": "Motifs de tri",
+        "description": "Enregistre pourquoi chaque carte triée est allée dans son bac (la règle correspondante, un bac prioritaire, un débordement, une limite de copies, aucune règle correspondante, une correspondance faible, une liste de préparation, l’attribution automatique ou le mode de tri). Le détail de la carte affiche le motif sous l’emplacement du bac, et les vignettes de scan affichent un badge Redirigée quand un bac plein ou à sa limite de copies a envoyé la carte ailleurs. Seules les cartes scannées avec le drapeau actif ont un motif. Web, hôte Pi et application mobile."
+      },
+      "gridPriceChange": {
+        "name": "Variation de prix dans les grilles",
+        "description": "Les grilles de cartes affichent, à côté du prix actuel, l'évolution du prix de chaque exemplaire depuis son scan (vert en hausse, rouge en baisse, avec un signe + ou -). Le survol affiche le prix au scan, et le menu de tri propose Variation de prix depuis le scan (en pourcentage, cartes sans prix au scan en dernier). Grilles des collections et du stockage sur le web (ordinateur et mobile) et dans l'app mobile."
+      },
+      "lookingForList": {
+        "name": "Liste de recherche",
+        "description": "Les propriétaires et admins composent une liste de cartes recherchées dans Paramètres, Recherché (jusqu'à 60 cartes du catalogue, dans leur ordre). Les liens d'échange et les catalogues boutique la montrent aux visiteurs, et une personne qui fait une offre d'échange peut ajouter une carte recherchée à son offre en un geste. Web de bureau et mobile, et application mobile. Les pages publiques n'affichent la liste que lorsque le flag est actif pour l'organisation, pas seulement pour l'équipe."
+      },
+      "alphabetIgnoredWords": {
+        "name": "Ignorer les mots initiaux dans le tri alphabétique",
+        "description": "Les préréglages alphabétiques reçoivent une liste de mots à ignorer au début des noms de cartes (comme The) : The Ur-Dragon est trié sous U. Web bureau et mobile ainsi que l'application mobile ; le trieur, l'hôte Pi et l'aperçu des règles utilisent tous la liste."
+      },
+      "sortTestCardSearch": {
+        "name": "Recherche de carte dans le test de tri",
+        "description": "Le test de tri de la page du préréglage s'ouvre sur une recherche de carte, pour tester la carte voulue, avec un bouton Carte aléatoire pour l'ancien comportement. Web bureau et mobile."
+      },
+      "cardPrintingsTable": {
+        "name": "Tableau des autres impressions",
+        "description": "Ajoute à la page de détail d’une carte, sur ordinateur, un tableau de toutes ses impressions avec leur prix. Sélectionner une ligne change l’exemplaire pour cette impression, et survoler une miniature affiche une image plus grande."
+      },
+      "collectionCopyRules": {
+        "name": "Règles d’exemplaires dans la collection",
+        "description": "Ajoute aux règles de tri des conditions sur le nombre d’exemplaires d’une carte déjà présents dans la collection (même impression ou même nom), pour envoyer les exemplaires en trop dans un autre bac. Fonctionne sur le web, dans l’application mobile et sur les hôtes Raspberry Pi."
+      },
+      "orderSort": {
+        "name": "Tri par RI TCGplayer",
+        "description": "Un mode de tri qui importe le CSV du bordereau d'une RI TCGplayer Direct et répartit les sections choisies dans les bacs dans l'ordre de la RI, avec des passages de rechargement, un arrêt pour les cartes absentes de la RI et la liste de ce qui manque. Web ordinateur et mobile, l'application mobile et l'hôte Pi."
+      },
+      "organizationMembershipLimit": {
+        "name": "Limite d'appartenance aux organisations",
+        "description": "Chaque membre peut utiliser autant d'organisations hors de l'offre Business que la limite Appartenances aux organisations des offres le permet (une par défaut), plus un nombre illimité d'organisations Business. Les organisations au-delà de la limite restent verrouillées pour ce membre jusqu'à leur passage à Business, et les appartenances utilisées avant l'activation du flag continuent de fonctionner. Web ordinateur et mobile, l'application mobile et l'hôte Pi."
       }
     }
   },

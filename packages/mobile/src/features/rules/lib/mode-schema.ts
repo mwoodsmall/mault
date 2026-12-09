@@ -1,16 +1,22 @@
 import { z } from "zod";
-import { CONDITION_NUMERIC_MAX, formValidationMessage, type BinRuleGroup } from "@magic-vault/shared";
+import {
+  CONDITION_NUMERIC_MAX,
+  formValidationMessage,
+  REPACK_ALLOWED_DUPLICATES_MAX,
+  type BinRuleGroup,
+} from "@magic-vault/shared";
 
 const ruleGroup = z.custom<BinRuleGroup>((value) => !!value && typeof value === "object" && "conditions" in value);
 
 export const modeSchema = z
   .object({
-    mode: z.enum(["rules", "scan-only", "auto-assign", "game-sort", "repack", "alphabet", "chaos"]),
+    mode: z.enum(["rules", "scan-only", "auto-assign", "game-sort", "repack", "alphabet", "order-sort", "chaos"]),
     autoAssignField: z.string().nullable(),
     matchGameKeys: z.array(z.string()),
     scanOnlyMatchedBin: z.number().int(),
     scanOnlyUnmatchedBin: z.number().int(),
     chaosBinSize: z.string().regex(/^\d*$/),
+    alphabetIgnoredWordsText: z.string(),
     skipSaving: z.boolean(),
     isResortMode: z.boolean(),
     fillStorageLocationGuids: z.array(z.string()),
@@ -34,4 +40,11 @@ export const repackSchema = z.object({
     }),
   ),
   repackMultiplePacks: z.boolean(),
+  repackAllowedDuplicates: z
+    .number()
+    .int(formValidationMessage("wholeNumber"))
+    .min(0, formValidationMessage("atLeast", { min: 0 }))
+    .max(REPACK_ALLOWED_DUPLICATES_MAX, formValidationMessage("atMost", { max: REPACK_ALLOWED_DUPLICATES_MAX }))
+    .nullable()
+    .refine((count) => count != null, formValidationMessage("valueRequired")),
 });

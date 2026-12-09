@@ -57,6 +57,7 @@ import { removeCardsFromLocations } from "../storage-locations/shared";
 import { ORDERS_CHANGED_EVENT } from "@magic-vault/shared";
 import { emitToOrg } from "../../lib/session-stream";
 import { deactivatePresetWorkflows } from "../../lib/preset-workflows";
+import { binSetCreationLimitMessage } from "../../lib/bin-set-limits";
 import {
   activeBinSetWhere,
   binInsertValues,
@@ -69,6 +70,7 @@ import {
 import { businessQuery, notFound, readJson } from "./shared";
 import { requireAuth, requireOrg, type AppEnv } from "../../middleware/auth";
 import { PICK_NOT_FOUND_MESSAGE } from "../../lib/constants/business";
+import { claimPicksForPicking, isPickAssignmentEnabled } from "../../lib/pick-assignment";
 
 async function sortPresetName(tx: Transaction, orgId: string, gameId: number, baseName: string) {
   let name = baseName.slice(0, SET_NAME_MAX_LENGTH);
@@ -96,6 +98,7 @@ async function loadPickRunOrders(tx: Transaction, orgId: string, orderGuids: str
       name: fulfilmentOrders.name,
       lines: fulfilmentOrders.lines,
       orderBins: fulfilmentOrders.orderBins,
+      assignedToUserId: fulfilmentOrders.assignedToUserId,
     })
     .from(fulfilmentOrders)
     .where(
@@ -351,8 +354,9 @@ export const pickRunsRoute = new Hono<AppEnv>()
     "/pick-runs/sort-preset",
     requireAuth,
     requireOrg,
-    (c) =>
-    businessQuery(c, async (tx, access, audit) => {
+    async (c) => {
+    const assignmentEnabled = await isPickAssignmentEnabled(c);
+    return businessQuery(c, async (tx, access, audit) => {
       if (access.isLocked) return BUSINESS_UPGRADE_REQUIRED_RESULT;
       if (!access.canFulfilOrders) return BUSINESS_FORBIDDEN_RESULT;
       const orgId = c.get("orgId");
@@ -381,6 +385,10 @@ export const pickRunsRoute = new Hono<AppEnv>()
       if (rows.length === 0) {
         return notFound(PICK_NOT_FOUND_MESSAGE);
       }
+      const assignmentFailure = assignmentEnabled
+        ? await claimPicksForPicking(tx, audit, rows, c.get("userId"))
+        : null;
+      if (assignmentFailure) return { success: false, message: assignmentFailure };
       const binCount = await resolveRunBinCount(
         tx,
         orgId,
@@ -411,6 +419,12 @@ export const pickRunsRoute = new Hono<AppEnv>()
         );
       }
       const baseName = orderNameList(rows);
+      const presetLimitMessage = await binSetCreationLimitMessage(
+        tx,
+        orgId,
+        orderSortPresetGameKeys(groups).length,
+      );
+      if (presetLimitMessage) return { success: false, message: presetLimitMessage };
       const presets = await createPickRunPresets(
         tx,
         audit,
@@ -432,14 +446,15 @@ export const pickRunsRoute = new Hono<AppEnv>()
       emitToOrg(orgId, ORDERS_CHANGED_EVENT, {});
       const data: OrderSortPresetResult = { presets };
       return { success: true, data };
-    }),
-  )
+    });
+  })
   .post(
     "/pick-runs/sorter-pick",
     requireAuth,
     requireOrg,
-    (c) =>
-    businessQuery(c, async (tx, access, audit) => {
+    async (c) => {
+    const assignmentEnabled = await isPickAssignmentEnabled(c);
+    return businessQuery(c, async (tx, access, audit) => {
       if (access.isLocked) return BUSINESS_UPGRADE_REQUIRED_RESULT;
       if (!access.canFulfilOrders) return BUSINESS_FORBIDDEN_RESULT;
       const orgId = c.get("orgId");
@@ -469,6 +484,10 @@ export const pickRunsRoute = new Hono<AppEnv>()
       if (rows.length === 0) {
         return notFound(PICK_NOT_FOUND_MESSAGE);
       }
+      const assignmentFailure = assignmentEnabled
+        ? await claimPicksForPicking(tx, audit, rows, c.get("userId"))
+        : null;
+      if (assignmentFailure) return { success: false, message: assignmentFailure };
       const binCount = await resolveRunBinCount(
         tx,
         orgId,
@@ -575,6 +594,12 @@ export const pickRunsRoute = new Hono<AppEnv>()
       const groups = assignedByRow.flatMap(({ item, bins }) =>
         pickOrderGroups(item.lines, item.pullSheet, bins),
       );
+      const presetLimitMessage = await binSetCreationLimitMessage(
+        tx,
+        orgId,
+        orderSortPresetGameKeys(groups).length,
+      );
+      if (presetLimitMessage) return { success: false, message: presetLimitMessage };
       const presets = await createPickRunPresets(
         tx,
         audit,
@@ -605,14 +630,15 @@ export const pickRunsRoute = new Hono<AppEnv>()
       emitToOrg(orgId, ORDERS_CHANGED_EVENT, {});
       const data: OrderSortPresetResult = { presets };
       return { success: true, data };
-    }),
-  )
+    });
+  })
   .post(
     "/pick-runs/sorter-pick/apply",
     requireAuth,
     requireOrg,
-    (c) =>
-    businessQuery(c, async (tx, access, audit) => {
+    async (c) => {
+    const assignmentEnabled = await isPickAssignmentEnabled(c);
+    return businessQuery(c, async (tx, access, audit) => {
       if (access.isLocked) return BUSINESS_UPGRADE_REQUIRED_RESULT;
       if (!access.canFulfilOrders) return BUSINESS_FORBIDDEN_RESULT;
       const orgId = c.get("orgId");
@@ -683,6 +709,10 @@ export const pickRunsRoute = new Hono<AppEnv>()
         };
       }
       const rows = await loadPickRunOrders(tx, orgId, orderGuids);
+      const assignmentFailure = assignmentEnabled
+        ? await claimPicksForPicking(tx, audit, rows, userId)
+        : null;
+      if (assignmentFailure) return { success: false, message: assignmentFailure };
       const pickedByOrder: Record<string, string[]> = {};
       let pickedCount = 0;
       for (const row of rows) {
@@ -754,8 +784,8 @@ export const pickRunsRoute = new Hono<AppEnv>()
       emitToOrg(orgId, ORDERS_CHANGED_EVENT, {});
       const data: SorterPickApplyResult = { pickedByOrder };
       return { success: true, data };
-    }),
-  )
+    });
+  })
   .post(
     "/pick-runs/presets/cleanup",
     requireAuth,
@@ -800,8 +830,9 @@ export const pickRunsRoute = new Hono<AppEnv>()
     "/pick-runs/sorter-pick/release",
     requireAuth,
     requireOrg,
-    (c) =>
-      businessQuery(c, async (tx, access, audit) => {
+    async (c) => {
+      const assignmentEnabled = await isPickAssignmentEnabled(c);
+      return businessQuery(c, async (tx, access, audit) => {
         if (access.isLocked) return BUSINESS_UPGRADE_REQUIRED_RESULT;
         if (!access.canFulfilOrders) return BUSINESS_FORBIDDEN_RESULT;
         const orgId = c.get("orgId");
@@ -830,6 +861,7 @@ export const pickRunsRoute = new Hono<AppEnv>()
             status: fulfilmentOrders.status,
             lines: fulfilmentOrders.lines,
             orderBins: fulfilmentOrders.orderBins,
+            assignedToUserId: fulfilmentOrders.assignedToUserId,
           })
           .from(fulfilmentOrders)
           .where(
@@ -845,6 +877,10 @@ export const pickRunsRoute = new Hono<AppEnv>()
         if (order.status !== "open") {
           return { success: false, message: "This pick is closed." };
         }
+        const assignmentFailure = assignmentEnabled
+          ? await claimPicksForPicking(tx, audit, [order], c.get("userId"))
+          : null;
+        if (assignmentFailure) return { success: false, message: assignmentFailure };
         const lines = toOrderLines(order.lines);
         if (!lines.some((line) => line.allocations.includes(scanId))) {
           return {
@@ -889,5 +925,5 @@ export const pickRunsRoute = new Hono<AppEnv>()
           unfiled: unfiled > 0,
         };
         return { success: true, data };
-      }),
-  );
+      });
+    });

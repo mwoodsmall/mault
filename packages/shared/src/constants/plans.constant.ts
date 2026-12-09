@@ -1,3 +1,5 @@
+import type { PlanKeyReleaseFlags } from "../interfaces/plans.interface";
+
 export const PLAN_KEYS = [
   "free",
   "enthusiast",
@@ -23,6 +25,7 @@ export const SUBSCRIPTION_SUMMARY_PLAN_KEYS = [
 
 export const PLAN_FEATURE_KEYS = [
   "chaosSort",
+  "orderSort",
   "repacks",
   "customSounds",
   "fleetHealth",
@@ -44,6 +47,12 @@ export const PLAN_LIMIT_KEYS = [
   "collections",
 ] as const;
 
+export const PLAN_KEY_RELEASE_FLAGS: PlanKeyReleaseFlags = {
+  ledRules: "ledRules",
+  orderSort: "orderSort",
+  organizations: "organizationMembershipLimit",
+};
+
 export const PLAN_LIMIT_MAX = 1_000_000;
 
 export const BILLING_INTERVALS = ["month", "year"] as const;
@@ -57,3 +66,13 @@ export const PLAN_PREVIEW_ROLE = "admin";
 export const MEMBER_SEAT_LIMIT_ERROR_CODE = "member_seat_limit";
 
 export const MEMBER_SEAT_LIMIT_HTTP_STATUS = 402;
+
+export const ORGANIZATION_MEMBERSHIP_LIMIT_ERROR_CODE =
+  "organization_membership_limit";
+
+export const ORG_ACCESS_LOCK_ERROR_CODES = [
+  MEMBER_SEAT_LIMIT_ERROR_CODE,
+  ORGANIZATION_MEMBERSHIP_LIMIT_ERROR_CODE,
+] as const;
+
+export const ORG_ACCESS_LOCK_HTTP_STATUS = MEMBER_SEAT_LIMIT_HTTP_STATUS;

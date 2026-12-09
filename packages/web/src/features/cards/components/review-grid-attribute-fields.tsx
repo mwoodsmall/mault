@@ -1,4 +1,5 @@
 import { LANGUAGE_LABELS } from "@magic-vault/shared";
+import { FieldError } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -7,6 +8,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useLanguagePrintingCheck } from "@/features/cards/api/use-language-printing-check";
+import { useFeatureFlag } from "@/features/feature-flags/api/use-feature-flag";
 import { REVIEW_GRID_NO_SELECTION_VALUE } from "@/lib/constants/card-grid";
 import type { ReviewGridAttributeFieldsProps } from "@/lib/interfaces/cards";
 import {
@@ -14,6 +17,7 @@ import {
   CARD_LANGUAGES,
   cardFoilTypeOptions,
   cardStampOptionsFor,
+  usesEditionStamps,
   isCardCondition,
   isCardLanguage,
 } from "@magic-vault/shared";
@@ -30,12 +34,27 @@ export function ReviewGridAttributeFields({
   const stampSelectId = useId();
   const conditionSelectId = useId();
   const languageSelectId = useId();
+  const languageErrorId = useId();
+  const { chooseLanguage, unavailableLanguage } = useLanguagePrintingCheck({
+    collectionGuid: card.collectionGuid,
+    scanId: card.scanId,
+    onLanguageAvailable: (language) => onChange({ ...attributes, language }),
+  });
   const foilOptions = cardFoilTypeOptions(
     [t("foil")],
     card.card,
     attributes.foilType,
   );
-  const stampOptions = cardStampOptionsFor(card.card, attributes.stamp);
+  const areYugiohEditionsEnabled = useFeatureFlag("yugiohEditions");
+  const stampOptions = cardStampOptionsFor(
+    card.card,
+    attributes.stamp,
+    areYugiohEditionsEnabled,
+  );
+  const stampLabel = usesEditionStamps(card.card) ? t("edition") : t("stamp");
+  const stampNoneLabel = usesEditionStamps(card.card)
+    ? t("editionNone")
+    : t("stampNone");
   const languageOptions: string[] = isCardLanguage(attributes.language)
     ? [...CARD_LANGUAGES]
     : [attributes.language, ...CARD_LANGUAGES];
@@ -74,7 +93,7 @@ export function ReviewGridAttributeFields({
             htmlFor={stampSelectId}
             className="text-2xs text-foreground/70"
           >
-            {t("stamp")}
+            {stampLabel}
           </Label>
           <Select
             value={attributes.stamp ?? REVIEW_GRID_NO_SELECTION_VALUE}
@@ -86,11 +105,11 @@ export function ReviewGridAttributeFields({
             }
           >
             <SelectTrigger id={stampSelectId} className="w-full">
-              <SelectValue>{attributes.stamp ?? t("stampNone")}</SelectValue>
+              <SelectValue>{attributes.stamp ?? stampNoneLabel}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={REVIEW_GRID_NO_SELECTION_VALUE}>
-                {t("stampNone")}
+                {stampNoneLabel}
               </SelectItem>
               {stampOptions.map((option) => (
                 <SelectItem key={option} value={option}>
@@ -139,10 +158,15 @@ export function ReviewGridAttributeFields({
         <Select
           value={attributes.language}
           onValueChange={(value) => {
-            if (value) onChange({ ...attributes, language: value });
+            if (value) void chooseLanguage(value);
           }}
         >
-          <SelectTrigger id={languageSelectId} className="w-full">
+          <SelectTrigger
+            id={languageSelectId}
+            className="w-full"
+            aria-invalid={unavailableLanguage != null}
+            aria-describedby={unavailableLanguage ? languageErrorId : undefined}
+          >
             <SelectValue>
               {LANGUAGE_LABELS[attributes.language] ?? attributes.language}
             </SelectValue>
@@ -155,6 +179,13 @@ export function ReviewGridAttributeFields({
             ))}
           </SelectContent>
         </Select>
+        {unavailableLanguage && (
+          <FieldError id={languageErrorId} className="text-2xs">
+            {t("cardDetailPanel.languagePrintingUnavailable", {
+              language: LANGUAGE_LABELS[unavailableLanguage] ?? unavailableLanguage,
+            })}
+          </FieldError>
+        )}
       </div>
     </div>
   );

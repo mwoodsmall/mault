@@ -1,5 +1,6 @@
 import {
   DEFAULT_CARD_CONDITION,
+  parseScanRouteReason,
   toCardCondition,
   type PlayingCardWithDistance,
   type ScanSaveRequestFields,
@@ -21,7 +22,6 @@ import { deleteScanImages, storeScanImage } from "../../lib/scan-images";
 import { recordDeviceSorted } from "../../lib/device-alerts";
 import { loadScanSaveContext } from "../../lib/scan-save-context";
 import { lateSaveBinEmptiedAtSql } from "../../lib/bin-emptying";
-import { recordMatchedScan } from "../../lib/scan-stats";
 import {
   consumeDailyScan,
   dailyScanLimitForPlan,
@@ -30,6 +30,7 @@ import {
 import { emitCollectionCardsChanged, emitToSession } from "../../lib/session-stream";
 import {
   getUserDisplayName,
+  isPlatformStaff,
   markRequestAsCardWrite,
   rejectWhileImpersonating,
   requireAuth,
@@ -48,16 +49,18 @@ import { databaseErrorResponse } from "../../lib/database-error-response";
 import { startScanSaveTimer } from "../../lib/scan-save-timing";
 import { SCAN_SAVE_TRANSACTION_SETTINGS } from "../../lib/constants/timing";
 import { toSavedCardSnapshots } from "../../lib/saved-cards";
+import { loadCachedCollectionScope } from "../../lib/collection-scope-read-cache";
 import { findCardToResort, moveResortedCard } from "../../lib/resort-scan";
 import {
   applyScanPickListUpdate,
-  insertScanWithPickList,
   isScanSavePickListUpdate,
 } from "../../lib/scan-pick-list";
 import { sorterLimitMessage } from "../../lib/plan-limit-messages";
 import { connectedSorterLimitForPlan, orgHasFeature } from "../../lib/plan-config";
 import { STORAGE_UPGRADE_MESSAGE } from "../../lib/constants/plan-access";
+import { isFeatureEnabled } from "../../lib/feature-flags";
 import { STORAGE_LOCATION_NOT_FOUND_MESSAGE } from "../../lib/constants/storage-locations";
+import { boundedScanDiagnostics } from "../../lib/scan-diagnostics";
 
 export const addCollectionCardRoute = new Hono<AppEnv>().post(
   "/:guid/cards",
@@ -83,6 +86,7 @@ export const addCollectionCardRoute = new Hono<AppEnv>().post(
       condition: requestedCondition,
       alternativeMatches,
       lowConfidenceMatch,
+      routeReason: requestedRouteReason,
       diagnostics,
       vectorizedOn,
       deviceGuid,
@@ -97,6 +101,15 @@ export const addCollectionCardRoute = new Hono<AppEnv>().post(
     if (storageLocationGuid != null && !UUID_PATTERN.test(storageLocationGuid))
       return c.json({ success: false, message: "Invalid storage location." }, 400);
     const condition = toCardCondition(requestedCondition ?? DEFAULT_CARD_CONDITION);
+    const parsedRouteReason = binNumber != null ? parseScanRouteReason(requestedRouteReason) : null;
+    const routeReason =
+      parsedRouteReason &&
+      isFeatureEnabled("routeReasons", {
+        orgId,
+        isStaff: await isPlatformStaff(userId),
+      })
+        ? parsedRouteReason
+        : null;
 
     if (
       isRetry &&
@@ -154,12 +167,27 @@ export const addCollectionCardRoute = new Hono<AppEnv>().post(
       ]),
     );
     storedImagesRequest.catch(() => undefined);
+    const prefetchedSnapshotsRequest = loadCachedCollectionScope(
+      c.get("jwtClaims"),
+      orgId,
+      guid,
+    )
+      .catch(() => null)
+      .then((scope) => {
+        if (!scope) return null;
+        const snapshots = toSavedCardSnapshots(scope, card, alternativeMatches);
+        snapshots.catch(() => undefined);
+        return { scope, snapshots };
+      });
+    let countsDailyScanAfterCommit = false;
+    let dailyScanPlan: string | undefined;
     const deleteStoredImages = async () => {
       const [storedImage, storedBackImage] = await storedImagesRequest;
       deleteScanImages([storedImage.key, storedBackImage.key]);
     };
     try {
-      const [storedImage, storedBackImage] = await storedImagesRequest;
+      const [[storedImage, storedBackImage], prefetchedSnapshots] =
+        await Promise.all([storedImagesRequest, prefetchedSnapshotsRequest]);
       const { result, collectionName, gameName, gameId } = await auditedQuery<{
         result: AddCardResult;
         collectionName: string | undefined;
@@ -167,6 +195,7 @@ export const addCollectionCardRoute = new Hono<AppEnv>().post(
         gameId: number | null;
       }>(c, async (tx, audit) => {
         saveTimer.markStage("databaseConnectionAcquired");
+        countsDailyScanAfterCommit = false;
         const saveContext = await loadScanSaveContext(tx, {
           orgId,
           collectionGuid: guid,
@@ -192,11 +221,16 @@ export const addCollectionCardRoute = new Hono<AppEnv>().post(
           resortStartedAt,
         } = saveContext;
 
-        const savedCardSnapshotsRequest = toSavedCardSnapshots(
-          { gameKey: collection.gameKey, lang: collection.lang },
-          card,
-          alternativeMatches,
-        );
+        const savedCardSnapshotsRequest =
+          prefetchedSnapshots &&
+          prefetchedSnapshots.scope.gameKey === collection.gameKey &&
+          prefetchedSnapshots.scope.lang === collection.lang
+            ? prefetchedSnapshots.snapshots
+            : toSavedCardSnapshots(
+                { gameKey: collection.gameKey, lang: collection.lang },
+                card,
+                alternativeMatches,
+              );
         savedCardSnapshotsRequest.catch(() => undefined);
 
         let storageLocationId: number | null = null;
@@ -275,7 +309,7 @@ export const addCollectionCardRoute = new Hono<AppEnv>().post(
         }
 
         const [dailyScanConsumed, cardToResort] = await Promise.all([
-          alreadySaved || consumeDailyScan(orgId, plan),
+          alreadySaved || dailyLimit == null || consumeDailyScan(orgId, plan),
           alreadySaved || storageLocationId !== null || !resortsMatchingCards
             ? null
             : findCardToResort(tx, {
@@ -287,6 +321,10 @@ export const addCollectionCardRoute = new Hono<AppEnv>().post(
         ]);
         if (!dailyScanConsumed) {
           return scanLimitReachedResult;
+        }
+        if (!alreadySaved && dailyLimit == null) {
+          countsDailyScanAfterCommit = true;
+          dailyScanPlan = plan;
         }
         if (cardToResort) {
           await moveResortedCard(tx, audit, {
@@ -332,9 +370,19 @@ export const addCollectionCardRoute = new Hono<AppEnv>().post(
         }
 
         const saved = await savedCardSnapshotsRequest;
-        await insertScanWithPickList(
-          tx,
-          {
+        const touchedCollection = tx
+          .$with("touched_collection")
+          .as(
+            tx
+              .update(collections)
+              .set({ updatedAt: new Date() })
+              .where(eq(collections.id, collection.id))
+              .returning({ id: collections.id }),
+          );
+        const inserted = await tx
+          .with(touchedCollection)
+          .insert(collectionCards)
+          .values({
             guid: scanId,
             collectionId: collection.id,
             cardId: (card as PlayingCardWithDistance).id,
@@ -358,14 +406,17 @@ export const addCollectionCardRoute = new Hono<AppEnv>().post(
             condition,
             alternativeMatches: saved.alternativeMatches,
             lowConfidenceMatch: lowConfidenceMatch ?? false,
-            diagnostics: diagnostics ?? null,
+            routeReason,
+            diagnostics: boundedScanDiagnostics(diagnostics),
             scannedByUserId: userId,
             scannedByDeviceId,
             intakeLotId,
             orgId,
-          },
-          pickListUpdate,
-        );
+          })
+          .onConflictDoNothing()
+          .returning({ id: collectionCards.id });
+        if (inserted.length > 0)
+          await applyScanPickListUpdate(tx, orgId, pickListUpdate);
 
         if (storageLocationId !== null && !alreadySaved) {
           await moveCardsToLocation(tx, null, {
@@ -378,12 +429,6 @@ export const addCollectionCardRoute = new Hono<AppEnv>().post(
             .set({ lastUsedAt: new Date() })
             .where(eq(storageLocations.id, storageLocationId));
         }
-
-        await tx
-          .update(collections)
-          .set({ updatedAt: new Date() })
-          .where(eq(collections.id, collection.id));
-
 
         return {
           result: {
@@ -400,6 +445,7 @@ export const addCollectionCardRoute = new Hono<AppEnv>().post(
               condition,
               alternativeMatches,
               lowConfidenceMatch,
+              routeReason: routeReason ?? undefined,
             } as ScannedCard,
           },
           collectionName: collection.name,
@@ -413,17 +459,21 @@ export const addCollectionCardRoute = new Hono<AppEnv>().post(
         await deleteStoredImages();
       }
       if (result.success) {
-        void recordMatchedScan(
+        if (countsDailyScanAfterCommit) {
+          consumeDailyScan(orgId, dailyScanPlan).catch((err) => {
+            console.error("[scan-usage] Failed to count daily scan:", err);
+          });
+        }
+        void recordDeviceSorted(orgId, deviceGuid, {
           orgId,
           scanId,
-          card as PlayingCardWithDistance,
-          !!alternativeMatches?.length,
+          card: card as PlayingCardWithDistance,
+          hasAlternatives: !!alternativeMatches?.length,
           scannedAt,
           vectorizedOn,
-          userId,
+          scannedByUserId: userId,
           deviceGuid,
-        );
-        void recordDeviceSorted(orgId, deviceGuid);
+        });
         emitToSession(orgId, guid, "card_added", result.data);
         emitCollectionCardsChanged(orgId, guid, { isScanSave: true });
 

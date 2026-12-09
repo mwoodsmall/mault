@@ -13,10 +13,13 @@ import {
   type ReviewGridAttributeUpdate,
   type ReviewGridCard,
   type StorageLocationCardPage,
+  COLLECTION_CARDS_ALTERNATIVES_COUNT_ONLY,
+  COLLECTION_CARDS_ALTERNATIVES_PARAM,
 } from "@magic-vault/shared";
 import { invalidateCollectionCards, updateCollectionCard } from "@/features/collections/api/collection-cards";
 import { apiGet, apiPost, unwrap } from "@/lib/api/client";
 import type { ReviewGridData } from "@/lib/interfaces/cards";
+import { withQueuedBulkJob } from "@/features/bulk-jobs/lib/queued-bulk-jobs";
 
 async function fetchCollectionReviewGridPage(guid: string, page: number): Promise<ReviewGridData> {
   const params = new URLSearchParams({
@@ -25,6 +28,7 @@ async function fetchCollectionReviewGridPage(guid: string, page: number): Promis
     unreviewed: "1",
     filters: JSON.stringify({ ...EMPTY_CARD_FILTERS, needsAttention: true }),
     [COLLECTION_CARDS_RAW_CARD_DATA_PARAM]: COLLECTION_CARDS_RAW_CARD_DATA_NONE,
+    [COLLECTION_CARDS_ALTERNATIVES_PARAM]: COLLECTION_CARDS_ALTERNATIVES_COUNT_ONLY,
   });
   const result = await unwrap(apiGet<Result<CollectionCardsPage>>(`/api/collections/${guid}/cards?${params.toString()}`));
   return { cards: result.items.map((entry) => toReviewGridCard(guid, entry)), total: result.totalEntries };
@@ -57,7 +61,9 @@ export const storageReviewGridQueryOptions = (guid: string) =>
   });
 
 function acceptCollectionCardReviews(guid: string, request: ReviewAcceptRequest): Promise<ReviewAcceptResult> {
-  return unwrap(apiPost<Result<ReviewAcceptResult>>(`/api/collections/${guid}/cards/accept-review`, request));
+  return unwrap(
+    withQueuedBulkJob(apiPost<Result<ReviewAcceptResult>>(`/api/collections/${guid}/cards/accept-review`, request)),
+  );
 }
 
 export async function acceptReviewCards(

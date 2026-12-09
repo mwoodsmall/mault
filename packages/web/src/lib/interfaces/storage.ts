@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { ClientPagination } from "@/lib/interfaces/pagination";
 import type { EmptyBinLocationFormValues } from "@/schemas/storage.schema";
 import type { UseFormReturn } from "react-hook-form";
@@ -8,6 +9,7 @@ import type {
   SelectToggleOptions,
 } from "@/lib/interfaces/cards";
 import type {
+  CardStorageLocation,
   CardFilters,
   PickListEntry,
   PickListEntryInput,
@@ -22,6 +24,7 @@ import type {
   StorageLocationCardReference,
   StorageLocationCard,
   StorageLocationSearchResult,
+  ScanCheckCard,
   StorageLocationNameFormValues,
   StorageLocationSeriesInput,
   StorageLocationSeriesResult,
@@ -122,6 +125,7 @@ export interface EmptyBinToLocationDialogProps {
   dismissLabel?: string;
   preferLocation?: boolean;
   asksForLocation?: boolean;
+  requestedLocationGuid?: string | null;
   collectionGuid: string | undefined;
   onOpenChange: (open: boolean) => void;
   onConfirm: (options: EmptyBinOptions) => Promise<void>;
@@ -301,6 +305,22 @@ export interface CardStorageLocationSectionProps {
   canEdit?: boolean;
 }
 
+export interface CardStorageLocationLinkRowProps extends CardStorageLocationSectionProps {
+  location: CardStorageLocation;
+}
+
+export interface CardLocationSectionProps extends CardStorageLocationSectionProps {
+  children?: ReactNode;
+}
+
+export interface CardStorageLocationRowProps {
+  scanId: string;
+  collectionGuid: string | undefined;
+  canEdit: boolean;
+  binNumber?: number;
+  onMoveToLocation?: () => void;
+}
+
 export interface StorageCardListProps extends StoredCardSelectionProps {
   entries: StorageLocationSearchResult[];
   onOpenLocation?: (guid: string) => void;
@@ -361,7 +381,7 @@ export interface StoragePickListState {
   finish: () => void;
 }
 
-export type ScanCardsMode = "pick" | "verify";
+export type ScanCardsMode = "pick" | "verify" | "orderPick";
 
 export type ScanCardsResultKind =
   | "checked"
@@ -378,8 +398,14 @@ export interface ScanCardsResult {
   position?: string;
 }
 
+export interface ScanCardsCard extends ScanCheckCard {
+  locationName: string;
+  position: number;
+  locationBatchSize?: number | null;
+}
+
 export interface ScanCardsSource {
-  cards: StorageLocationSearchResult[];
+  cards: ScanCardsCard[];
   checkedScanIds: ReadonlySet<string>;
   setChecked: (scanId: string, checked: boolean) => void;
   onNotListed?: (cardName: string) => void;

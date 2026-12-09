@@ -10,7 +10,7 @@
     "discord": "Discord",
     "sounds": "Sounds",
     "shortLinks": "Kurzlinks",
-    "shareLinks": "Freigabelinks",
+    "appSettings": "App-Einstellungen",
     "hardware": "Hardware",
     "developer": "Entwickler",
     "whatsNew": "Neuigkeiten",
@@ -413,6 +413,10 @@
         "label": "Chaos-Sortierung",
         "description": "Fächer der Reihe nach füllen, ohne Regeln. Ausschalten verhindert nur, dass weitere Vorlagen es einschalten."
       },
+      "orderSort": {
+        "label": "RI-Sortierung",
+        "description": "Verteilt die Karten einer TCGplayer-RI in Packzettel-Reihenfolge auf die Fächer. Ausschalten verhindert nur, dass weitere Vorlagen es einschalten."
+      },
       "storage": {
         "label": "Lagerorte",
         "description": "Lagerorte anlegen und Fächer darin erfassen. Bestehende Lagerorte bleiben in jedem Fall sichtbar."
@@ -468,8 +472,8 @@
         "description": "Discord-Benachrichtigungsregeln über alle Spiele. Wird nur beim Hinzufügen geprüft."
       },
       "organizations": {
-        "label": "Eigene Organisationen",
-        "description": "Organisationen, die ein Nutzer besitzen darf. Die App prüft beim Anlegen einer neuen Organisation gegen den Tarif der gerade geöffneten Organisation."
+        "label": "Organisationsmitgliedschaften",
+        "description": "Wie viele Organisationen mit Limit ein Mitglied nutzen kann. Mitgliedschaften zählen in Beitrittsreihenfolge, und eine Organisation in diesem Tarif ist für alle gesperrt, die schon so viele frühere Mitgliedschaften in Organisationen mit Limit haben. Lass es unbegrenzt für Tarife, die nicht zählen, wie Business. Mitgliedschaften, die genutzt wurden, während das Flag organizationMembershipLimit aus war oder die Organisation kein Limit hatte, bleiben entsperrt."
       },
       "membersPerOrg": {
         "label": "Mitglieder pro Organisation",
@@ -726,6 +730,9 @@
     "disabledDescription": "Setze SHORT_LINK_BASE_URL in der API und starte den Shortener-Dienst, um eigene Kurzlinks anzulegen.",
     "empty": "Noch keine eigenen Kurzlinks.",
     "updatedOn": "Aktualisiert am {{date}}",
+    "clicks_one": "{{count}} Klick",
+    "clicks_other": "{{count}} Klicks",
+    "lastClicked": "Zuletzt geklickt am {{date}}",
     "copyLink": "{{url}} kopieren",
     "copied": "Kurzlink kopiert.",
     "copyFailed": "Der Link konnte nicht kopiert werden. Markiere ihn und kopiere ihn manuell.",
@@ -744,22 +751,35 @@
   "shareLinkLengths": {
     "heading": "Laufzeit von Freigabelinks",
     "description": "Wie lange neue Monitor- und Tausch-Links gelten. Eine kürzere Laufzeit kürzt auch bereits geteilte Links. Eine längere gilt für Links, die nach dem Speichern erstellt werden.",
-    "restoreDefaults": "Standardwerte wiederherstellen",
-    "saved": "Laufzeiten der Freigabelinks gespeichert.",
-    "saveFailed": "Die Laufzeiten der Freigabelinks konnten nicht gespeichert werden.",
-    "loadFailed": "Die Laufzeiten der Freigabelinks konnten nicht geladen werden.",
     "fields": {
       "tradeLinkHours": {
-        "label": "Tausch-Links (Stunden)",
-        "description": "So lange gilt jeder Tausch-Link. Bis zu {{max}} Stunden."
+        "label": "Auswahl für Tausch-Links (Stunden)",
+        "description": "Die Laufzeiten, aus denen bei Tausch-Links gewählt werden kann, durch Kommas getrennt. Bis zu {{maxOptions}} Werte von 1 bis {{max}} Stunden. Die längste begrenzt auch bereits geteilte Links."
       },
       "restrictedShareLinkHours": {
-        "label": "Monitor-Links ohne längere Links (Stunden)",
-        "description": "So lange gelten Monitor-Links in Tarifen ohne längere Monitor-Links. Bis zu {{max}} Stunden."
+        "label": "Auswahl für kurze Monitor-Links (Stunden)",
+        "description": "Die Laufzeiten, aus denen Tarife ohne längere Monitor-Links wählen, durch Kommas getrennt. Bis zu {{maxOptions}} Werte von 1 bis {{max}} Stunden. Die längste begrenzt auch bereits geteilte Links."
       },
       "monitorLinkExpiryDays": {
         "label": "Auswahl für Monitor-Links (Tage)",
-        "description": "Die Laufzeiten, aus denen Tarife mit längeren Monitor-Links wählen, durch Kommas getrennt. Bis zu {{maxOptions}} Werte von 1 bis {{maxDays}} Tagen. Die längste begrenzt auch bereits geteilte Links."
+        "description": "Die Laufzeiten, aus denen Tarife mit längeren Monitor-Links wählen, durch Kommas getrennt. Bis zu {{maxOptions}} Werte von 1 bis {{max}} Tagen. Die längste begrenzt auch bereits geteilte Links."
+      }
+    }
+  },
+  "appSettings": {
+    "heading": "App-Einstellungen",
+    "restoreDefaults": "Standardwerte wiederherstellen",
+    "saved": "App-Einstellungen gespeichert.",
+    "saveFailed": "Die App-Einstellungen konnten nicht gespeichert werden.",
+    "loadFailed": "Die App-Einstellungen konnten nicht geladen werden."
+  },
+  "appLimits": {
+    "heading": "Grenzen",
+    "description": "Obergrenzen für jede Organisation. Eine niedrigere Grenze entfernt nie etwas: Organisationen darüber können nur nichts mehr hinzufügen.",
+    "fields": {
+      "storageLocationsPerOrg": {
+        "label": "Lagerorte pro Organisation",
+        "description": "Wie viele Lagerorte eine Organisation haben kann. Bis zu {{max}}."
       }
     }
   },
@@ -809,7 +829,14 @@
       "uploading": "Wird hochgeladen...",
       "cancel": "Abbrechen",
       "save": "Speichern",
-      "saving": "Wird gespeichert..."
+      "saving": "Wird gespeichert...",
+      "discord": {
+        "postToDiscord": "Auf Discord posten",
+        "hint": "Postet das Highlight beim Speichern in einen Discord-Kanal und pingt optional eine Rolle.",
+        "publishFirst": "Veröffentliche das Highlight, um es auf Discord zu posten.",
+        "pingRole": "Zu pingende Rolle",
+        "loadFailed": "Die Discord-Server konnten nicht geladen werden."
+      }
     },
     "preview": {
       "label": "Vorschau",
@@ -823,7 +850,9 @@
       "uploadSuccess": "Medien hochgeladen.",
       "uploadError": "Datei konnte nicht hochgeladen werden.",
       "unsupportedFile": "Verwende eine PNG-, JPEG-, WebP-, GIF-, MP4- oder WebM-Datei.",
-      "fileTooLarge": "Die Datei muss kleiner als {{size}} MB sein."
+      "fileTooLarge": "Die Datei muss kleiner als {{size}} MB sein.",
+      "savedAndPosted": "Highlight gespeichert und auf Discord gepostet.",
+      "discordPostError": "Highlight gespeichert, konnte aber nicht auf Discord gepostet werden."
     },
     "deleteDialog": {
       "title": "Neuigkeit löschen?",
@@ -858,6 +887,10 @@
       "none": "Keine Organisationen hinzugefügt."
     },
     "flags": {
+      "rollerCleaning": {
+        "name": "Rollenreinigung",
+        "description": "Eine Schaltfläche Rollen reinigen in der Leiste von Sortierer einrichten, die die Zuführung dreht, bis du sie stoppst, damit die Rollen abgewischt werden können (Web, mobile App und Raspberry-Pi-Host)."
+      },
       "marketplaceListings": {
         "name": "Marktplatz-Angebote",
         "description": "Bereit zum Einstellen, Abzeichen, Tags und Filter für eingestellte Karten, der Bereich zum Einstellen unter Kaufen und Verkaufen sowie die API der Erweiterung Mault Pricing Tool."
@@ -921,6 +954,94 @@
       "cameraExposureLock": {
         "name": "Belichtung und Weißabgleich der Kamera festlegen",
         "description": "Regler für Belichtung und Weißabgleich auf der Seite Kamerakalibrierung, jeweils mit Auto-Schalter und Schieberegler, für Webcams und die Raspberry-Pi-Kamera (nur Desktop-Web). Festgelegte Werte werden pro Kamera gespeichert und beim Start wieder angewendet."
+      },
+      "mobileSetupGuide": {
+        "name": "Einrichtungshilfe auf dem Handy",
+        "description": "Einrichtungsassistent, der neuen Organisationen ohne Karten einmal auf dem Handy (mobile App und mobiles Web) angezeigt wird: Begrüßung, erste Sammlung, Kamerazugriff, dann der Scan-Tab. Neu starten über das Menü > Einrichtungshilfe."
+      },
+      "missingNumbersAsZero": {
+        "name": "Fehlende Zahlen zählen als 0",
+        "description": "Fügt numerischen Spielfeldern eine Option hinzu (Spiele-Editor im Admin, Web und App), damit Karten ohne Wert in Größer-als- und Kleiner-als-Regeln als 0 zählen, zum Beispiel Pokémon-Karten ohne KP. Felder ohne die Option schicken solche Karten weiterhin in andere Fächer."
+      },
+      "repackDuplicates": {
+        "name": "Repack-Duplikate",
+        "description": "Repack-Presets können eine feste Anzahl zusätzlicher Kopien jeder Karte pro Pack erlauben, im Web und in der mobilen App."
+      },
+      "yugiohEditions": {
+        "name": "Yu-Gi-Oh-Auflagen",
+        "description": "Ermöglicht es, die Auflage einer Yu-Gi-Oh-Karte (1st Edition, Unlimited oder Limited Edition) in den Kartendetails und bei der Prüfung festzulegen, mit TCGplayer-Preisen, im Web und in der mobilen App."
+      },
+      "backgroundBulkActions": {
+        "name": "Massenaktionen im Hintergrund",
+        "description": "Führt große Aktionen (mehr als 500 Karten) schrittweise im Hintergrund aus, mit Live-Fortschritt: Wareneingänge abschließen, verschieben und stornieren, Massenänderungen an Karten in Sammlungen (Zustand, Ausführung, Markierungen, verschieben, Prüfungen übernehmen, entfernen) und eine ganze Sammlung an einem Lagerort einlagern. Aus führt sie wie bisher in einer Anfrage aus."
+      },
+      "sortingRulesBuilder": {
+        "name": "Sortierregel-Baukasten",
+        "description": "Die überarbeitete Seite für Sortierregeln: Bedingungen in Klartext, ein Entwurf für alle Fächer, eine Live-Vorschau mit den letzten Karten, Regelwarnungen und eine sichtbare Prüfreihenfolge (Web und Mobil-App)."
+      },
+      "sortingPasses": {
+        "name": "Sortierdurchgänge",
+        "description": "Mehrstufige Vorlagen als Durchgang-Tabs auf der Seite der Sortierregeln (Desktop-Web): Durchgang mit „Erneut sortieren“ hinzufügen, Durchgänge in einem Dialog verwalten, als Durchgang genutzte Vorlagen werden in der Auswahl ausgeblendet. Aus behält die separate mehrstufige Seite."
+      },
+      "desktopSetupChecklist": {
+        "name": "Einrichtungs-Checkliste (Desktop)",
+        "description": "Eine Einrichtungskarte oben auf der Startseite im Desktop-Web: Sammlung, erster Scan, Sortierer und Sortierregeln, abgehakt nach echtem Fortschritt und ausblendbar. Mobiles Web und die App behalten die Einrichtungsanleitung."
+      },
+      "shareLinkLabels": {
+        "name": "Bezeichnungen für geteilte Links",
+        "description": "Eine optionale Bezeichnung beim Erstellen eines Links für eine Sammlung oder einen Lagerort, angezeigt in der Linkliste, damit man Links auseinanderhalten kann. Gäste sehen sie nie."
+      },
+      "tradeReceivedCards": {
+        "name": "Erhaltene Tauschkarten hinzufügen",
+        "description": "Nach dem Annehmen eines Tauschangebots können Inhaber die angebotenen Karten einmal von der Angebotsseite aus einer Sammlung hinzufügen (Desktop- und mobiles Web). Die Expo-App zeigt das noch nicht."
+      },
+      "repriceReview": {
+        "name": "Neubepreisung prüfen und rückgängig machen",
+        "description": "In der Vorschau der Neubepreisung (Desktop- und mobiles Web) lassen sich Karten abwählen, damit sie ihren aktuellen Preis als Festpreis behalten, und eine ganze Neubepreisung über die Erfolgsmeldung rückgängig machen, wobei jede geänderte Karte ihren alten Preis als Festpreis erhält."
+      },
+      "shortLinkClicks": {
+        "name": "Klicks auf Kurzlinks",
+        "description": "Zeigt in den Listen der Freigabelinks im Web und in der mobilen App, wie oft der Kurzlink jedes Freigabelinks geöffnet wurde. Linkvorschauen von Chat-Apps und Bots zählen nicht."
+      },
+      "pickAssignment": {
+        "name": "Picks zuweisen",
+        "description": "Picks werden der Person zugewiesen, die sie pickt. Offene Picks brauchen vor dem Picken Mir zuweisen, Inhaber und Admins können sie jedem zuweisen, und die Pick-Liste hat einen Schalter Mir zugewiesen. Gemeinsames Picken übernimmt nicht zugewiesene Picks und lässt die anderer aus. Web und mobile App."
+      },
+      "routeReasons": {
+        "name": "Sortiergründe",
+        "description": "Speichert, warum jede sortierte Karte in ihr Fach kam (die passende Regel, ein Vorrangfach, ein Überlauf, ein Kopienlimit, keine passende Regel, ein schwacher Treffer, eine Pick-Liste, automatische Zuweisung oder der Sortiermodus). Die Kartendetails zeigen den Grund unter der Fachposition, und Scan-Kacheln zeigen ein Umgeleitet-Abzeichen, wenn ein volles Fach oder ein Fach am Kopienlimit die Karte woandershin geschickt hat. Nur Karten, die bei aktivem Flag gescannt wurden, haben einen Grund. Web, Pi-Host und mobile App."
+      },
+      "gridPriceChange": {
+        "name": "Preisänderung in Rastern",
+        "description": "Kartenraster zeigen neben dem aktuellen Preis, wie stark sich der Preis jeder Kopie seit dem Scan verändert hat (grün steigend, rot fallend, mit + oder -). Beim Überfahren erscheint der Preis beim Scan, und das Sortiermenü erhält Preisänderung seit Scan (nach Prozent, Karten ohne Scanpreis zuletzt). Sammlungs- und Lagerraster im Web auf Desktop und Mobilgeräten sowie in der mobilen App."
+      },
+      "lookingForList": {
+        "name": "Suchliste",
+        "description": "Inhaber und Admins stellen unter Einstellungen, Suchliste eine Liste gesuchter Karten zusammen (bis zu 60 Katalogkarten in eigener Reihenfolge). Tauschlinks und Shop-Kataloge zeigen sie Besuchern, und wer ein Tauschangebot macht, kann eine gesuchte Karte mit einem Tipp zum Angebot hinzufügen. Desktop- und mobiles Web sowie die mobile App. Öffentliche Seiten zeigen die Liste erst, wenn das Flag für die Organisation aktiv ist, nicht nur für Mitarbeiter."
+      },
+      "alphabetIgnoredWords": {
+        "name": "Wörter am Anfang bei alphabetischer Sortierung ignorieren",
+        "description": "Alphabetische Presets erhalten eine Liste von Wörtern, die am Anfang von Kartennamen übersprungen werden (etwa The), sodass The Ur-Dragon unter U einsortiert wird. Desktop- und Mobile-Web sowie die Mobile-App; Sortierer, Pi-Host und Regelvorschau sortieren alle mit der Liste."
+      },
+      "sortTestCardSearch": {
+        "name": "Kartensuche im Sortiertest",
+        "description": "Der Sortiertest auf der Preset-Seite öffnet mit einer Kartensuche, damit du genau die Karte testen kannst, die du im Kopf hast. Die Schaltfläche Zufällige Karte bietet das bisherige Verhalten. Desktop- und Mobile-Web."
+      },
+      "cardPrintingsTable": {
+        "name": "Tabelle anderer Drucke",
+        "description": "Fügt der Kartendetailseite am Desktop eine Tabelle aller Drucke einer Karte mit Preis hinzu. Eine Zeile auszuwählen ändert das Exemplar auf diesen Druck, und beim Überfahren eines Vorschaubilds erscheint ein größeres Bild."
+      },
+      "collectionCopyRules": {
+        "name": "Regeln für Kopien in der Sammlung",
+        "description": "Fügt Sortierregeln Bedingungen hinzu, wie viele Kopien einer Karte die Sammlung bereits enthält (gleicher Druck oder gleicher Name), damit weitere Kopien in ein anderes Fach gehen. Funktioniert im Web, in der mobilen App und auf Raspberry-Pi-Hosts."
+      },
+      "orderSort": {
+        "name": "Sortierung nach TCGplayer-RI",
+        "description": "Ein Sortiermodus, der die Packzettel-CSV einer TCGplayer Direct RI importiert und die gewählten Abschnitte in RI-Reihenfolge auf die Fächer verteilt, mit erneuten Durchgängen, einem Stopp bei Karten, die nicht auf der RI stehen, und einer Liste der fehlenden Karten. Desktop- und Mobile-Web, die Mobile-App und der Pi-Host."
+      },
+      "organizationMembershipLimit": {
+        "name": "Limit für Organisationsmitgliedschaften",
+        "description": "Jedes Mitglied kann so viele Organisationen außerhalb des Business-Tarifs nutzen, wie das Limit Organisationsmitgliedschaften der Tarife erlaubt (standardmäßig eine), plus beliebig viele Business-Organisationen. Organisationen über dem Limit bleiben für dieses Mitglied gesperrt, bis sie auf Business umgestellt werden, und Mitgliedschaften, die vor dem Einschalten des Flags genutzt wurden, funktionieren weiter. Desktop- und Mobile-Web, die Mobile-App und der Pi-Host."
       }
     }
   },

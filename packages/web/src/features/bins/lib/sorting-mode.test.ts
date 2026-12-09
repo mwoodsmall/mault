@@ -14,6 +14,8 @@ const rulesDraft: BinModeDraft = {
   scanOnlyUnmatchedBin: null,
   isRepackMode: false,
   isAlphabetMode: false,
+  alphabetIgnoredWordsText: "",
+  isOrderSortMode: false,
   isChaosMode: false,
   chaosBinSize: null,
   skipSaving: false,
@@ -71,6 +73,14 @@ describe("sortingModeChangePatch", () => {
     expect(sortingModeChangePatch("game-sort", "rules", "rarity")).toEqual({
       autoAssignField: null,
       matchGameKeys: [],
+    });
+  });
+
+  it("makes RI order sort only", () => {
+    expect(sortingModeChangePatch("rules", "order-sort", "rarity")).toEqual({
+      isOrderSortMode: true,
+      skipSaving: true,
+      isResortMode: false,
     });
   });
 

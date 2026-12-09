@@ -15,6 +15,7 @@ import { db, type Transaction } from "../db";
 import { orgBilling, planSettings } from "../db/schema";
 import { currentPreviewPlan } from "./plan-preview";
 import { refreshPricingMode } from "./pricing-mode";
+import { refreshAppLimits } from "./app-limits";
 import { refreshShareLinkLengths } from "./share-link-lengths";
 import { refreshFeatureFlags } from "./feature-flags";
 import { PLAN_CONFIG_LOAD_RETRY_MS } from "./constants/timing";
@@ -45,6 +46,7 @@ export function defaultPlanConfig(): PlanConfig {
     free: {
       features: {
         chaosSort: false,
+        orderSort: false,
         repacks: true,
         customSounds: true,
         fleetHealth: true,
@@ -56,7 +58,7 @@ export function defaultPlanConfig(): PlanConfig {
       },
       limits: {
         dailyScans: FREE_PLAN_DAILY_SCAN_LIMIT,
-        organizations: null,
+        organizations: 1,
         membersPerOrg: null,
         connectedSorters: FREE_PLAN_MAX_CONNECTED_SORTERS,
         soundRules: FREE_PLAN_MAX_SOUND_RULES,
@@ -68,6 +70,7 @@ export function defaultPlanConfig(): PlanConfig {
     enthusiast: {
       features: {
         chaosSort: true,
+        orderSort: false,
         repacks: true,
         customSounds: true,
         fleetHealth: true,
@@ -79,7 +82,7 @@ export function defaultPlanConfig(): PlanConfig {
       },
       limits: {
         dailyScans: ENTHUSIAST_PLAN_DAILY_SCAN_LIMIT,
-        organizations: null,
+        organizations: 1,
         membersPerOrg: null,
         connectedSorters: ENTHUSIAST_PLAN_MAX_CONNECTED_SORTERS,
         soundRules: ENTHUSIAST_PLAN_MAX_SOUND_RULES,
@@ -91,6 +94,7 @@ export function defaultPlanConfig(): PlanConfig {
     business: {
       features: {
         chaosSort: true,
+        orderSort: true,
         repacks: true,
         customSounds: true,
         fleetHealth: true,
@@ -114,6 +118,7 @@ export function defaultPlanConfig(): PlanConfig {
     legacyBusiness: {
       features: {
         chaosSort: true,
+        orderSort: true,
         repacks: true,
         customSounds: true,
         fleetHealth: true,
@@ -199,6 +204,7 @@ export async function refreshPlanConfig(): Promise<PlanConfig> {
     db.select().from(planSettings),
     refreshPricingMode(),
     refreshShareLinkLengths(),
+    refreshAppLimits(),
     refreshFeatureFlags(),
   ]);
   const defaults = defaultPlanConfig();
@@ -273,7 +279,7 @@ export function connectedSorterLimitForPlan(plan: string | undefined): number {
 }
 
 export async function loadPlanForOrg(
-  tx: Transaction,
+  tx: Transaction | typeof db,
   orgId: string,
 ): Promise<string | undefined> {
   const previewPlan = currentPreviewPlan();
@@ -308,7 +314,7 @@ export async function orgConnectedSorterLimit(
 }
 
 export async function orgHasFeature(
-  tx: Transaction,
+  tx: Transaction | typeof db,
   orgId: string,
   feature: PlanFeatureKey,
 ): Promise<boolean> {

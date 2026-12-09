@@ -6,7 +6,7 @@
   "matchValidationProgress": {
     "label": "Fortschritt der Community-Prüfung",
     "valueText": "{{done}} von {{total}} Prüfungen erledigt",
-    "percent": "{{percent}} %",
+    "percent": "{{percent}} % erledigt",
     "description": "Prüfe, ob die Scans anderer die richtige Karte erkannt haben. Jede Prüfung verbessert die Kartenerkennung für alle.",
     "start": "Mit dem Prüfen beginnen"
   },
@@ -19,7 +19,8 @@
     "calibrate": "Sortierer einrichten",
     "settings": "Einstellungen",
     "organization": "Org",
-    "cart": "Shop",
+    "cart": "Mault-Shop",
+    "cartAriaLabel": "Mault-Shop, öffnet in einem neuen Tab",
     "comingSoon": "Demnächst verfügbar",
     "admin": "Admin",
     "github": "GitHub",
@@ -156,6 +157,7 @@
     "chooseFile": "Datei wählen"
   },
   "unsavedChanges": {
+    "short": "Nicht gespeichert",
     "message": "Du hast ungespeicherte Änderungen",
     "discard": "Verwerfen",
     "save": "Speichern",
@@ -204,6 +206,7 @@
   "publicNav": {
     "pagesAria": "Seiten der Website",
     "pages": {
+      "features": "Funktionen",
       "build": "Bauanleitung",
       "pricing": "Preise",
       "selfHost": "Selbst hosten",
@@ -255,7 +258,8 @@
       "intake": "Wareneingang",
       "matchValidation": "Treffer prüfen",
       "foilLabeling": "Foil-Kennzeichnung",
-      "pickWalk": "Pickvorgang"
+      "pickWalk": "Pickvorgang",
+      "trades": "Tausch"
     },
     "actions": {
       "showShortcuts": "Tastenkürzel anzeigen",
@@ -266,6 +270,7 @@
       "dismissToasts": "Alle Benachrichtigungen schließen",
       "save": "Änderungen speichern",
       "clearSelection": "Auswahl aufheben",
+      "selectAll": "Alle Karten auswählen, die zu den aktuellen Filtern passen",
       "goScanner": "Zum Sortieren",
       "goCollections": "Zu den Sammlungen",
       "goStorage": "Zu den Lagerboxen",
@@ -280,12 +285,13 @@
       "scanToggleAutoFeed": "Automatische Zuführung umschalten",
       "scanCycleFoil": "Foil-Typ wechseln",
       "scanClearDevice": "Gerät leeren",
+      "scanStopSession": "Scan-Sitzung des Sortierers beenden",
       "scanPickSet": "Set-Vorgabe wählen",
       "cardPrevious": "Vorherige Karte",
       "cardNext": "Nächste Karte",
       "cardCorrect": "Karte korrigieren (Pfeiltasten wählen ein Ergebnis, Enter übernimmt, Umschalt Enter bleibt beim Prüfen auf der Karte)",
       "cardMarkCorrect": "Treffer als richtig markieren, wenn es ähnliche Treffer gibt",
-      "cardToggleFoil": "Foil umschalten (erste Foil-Art oder zurück zu Nicht-Foil)",
+      "cardToggleFoil": "Foil der geöffneten Karte umschalten oder die ausgewählten Karten als Foil markieren",
       "cardConditionNM": "Zustand auf NM setzen",
       "cardConditionLP": "Zustand auf LP setzen",
       "cardConditionMP": "Zustand auf MP setzen",
@@ -310,7 +316,10 @@
       "scanFlatbedCard": "Karte auf dem Flachbett scannen",
       "pickNext": "Beim Picken: nächste Karte",
       "pickPrevious": "Beim Picken: vorherige Karte",
-      "pickToggle": "Beim Picken: Karte als gepickt markieren"
+      "pickToggle": "Beim Picken: Karte als gepickt markieren",
+      "pickMissing": "Beim Picken: Karte als nicht gefunden markieren",
+      "tradeAccept": "Bei einem Tauschangebot: annehmen",
+      "tradeDecline": "Bei einem Tauschangebot: ablehnen"
     }
   },
   "mobileMenu": {
@@ -318,16 +327,20 @@
     "theme": "Design",
     "about": "Info",
     "privacyPolicy": "Datenschutzerklärung",
-    "termsOfUse": "Nutzungsbedingungen"
+    "termsOfUse": "Nutzungsbedingungen",
+    "setupGuide": "Einrichtungshilfe",
+    "setupGuideDescription": "Die ersten Schritte noch einmal durchgehen"
   },
   "firmwareGate": {
     "requires": "Benötigt Firmware {{version}} oder neuer. Aktualisiere die Firmware deines Sortierers, um das zu nutzen."
   },
   "mobileTabs": {
+    "search": "Suche",
+    "menu": "Menü",
+    "openMenu": "Menü öffnen",
     "home": "Start",
     "scan": "Scannen",
     "library": "Bibliothek",
-    "more": "Mehr",
     "business": "An- & Verkauf"
   },
   "pagination": {
@@ -406,6 +419,7 @@
     "shortLinkCodeReserved": "Dieser Code ist reserviert. Wähle einen anderen.",
     "profileHandleInvalid": "Verwende {{min}} bis {{max}} Kleinbuchstaben, Ziffern und Bindestriche, mit einem Buchstaben oder einer Ziffer am Anfang und Ende.",
     "profileHandleReserved": "Dieser Handle ist reserviert. Wähle einen anderen.",
+    "lookingForTooManyCards": "Liste höchstens {{max}} Karten auf.",
     "shortLinkTargetInvalid": "Gib eine vollständige http://- oder https://-URL ein.",
     "orderBinCatchAll": "Das letzte Fach nimmt alle übrigen Karten auf, wähle ein anderes.",
     "catalogSourcesRequired": "Wähle mindestens eine Sammlung oder einen Lagerort.",
@@ -414,6 +428,7 @@
     "jsonObjectInvalid": "Gib ein einzelnes JSON-Objekt ein, etwa {\"neutral\": true}.",
     "statsSyncKeyInvalid": "Füge den ganzen Schlüssel ein. Er beginnt mit mvstats_.",
     "expiryDaysInvalid": "Gib ganze Tage von 1 bis {{max}} ein, durch Kommas getrennt.",
+    "expiryHoursInvalid": "Gib ganze Stunden von 1 bis {{max}} ein, durch Kommas getrennt.",
     "expiryDaysTooMany": "Gib höchstens {{max}} Laufzeiten ein.",
     "organizationIdInvalid": "Gib eine Organisations-ID ein (Buchstaben, Ziffern, - oder _, mindestens 8 Zeichen).",
     "piPairingCodeInvalid": "Gib den 8-stelligen Code ein, den der Pi anzeigt.",
@@ -427,6 +442,14 @@
     "switchOrganization": "Zu einer anderen Organisation wechseln",
     "tryAgain": "Erneut versuchen",
     "signOut": "Abmelden"
+  },
+  "organizationMembershipLock": {
+    "title": "Diese Organisation ist für dich gesperrt",
+    "description_one": "Du kannst in {{count}} Organisation außerhalb des Business-Tarifs sein, Business-Organisationen haben kein Limit. {{name}} ist nicht im Business-Tarif und du bist ihr nach deiner anderen Organisation beigetreten, deshalb bleibt sie für dich gesperrt.",
+    "description_other": "Du kannst in {{count}} Organisationen außerhalb des Business-Tarifs sein, Business-Organisationen haben kein Limit. {{name}} ist nicht im Business-Tarif und du bist ihr nach deinen anderen Organisationen beigetreten, deshalb bleibt sie für dich gesperrt.",
+    "ownerHint": "Stelle {{name}} auf den Business-Tarif um, um sie zu entsperren, oder verlasse deine andere Organisation, die nicht im Business-Tarif ist.",
+    "memberHint": "Bitte einen Inhaber von {{name}}, sie auf den Business-Tarif umzustellen, oder verlasse deine andere Organisation, die nicht im Business-Tarif ist.",
+    "seePlans": "Tarife ansehen"
   },
   "planLock": {
     "link": "Tarife ansehen"
@@ -478,7 +501,8 @@
       "danger": "Fehler:"
     },
     "adminNavigation": "Admin-Navigation",
-    "noPrice": "Kein Preis"
+    "noPrice": "Kein Preis",
+    "loadingResults": "Ergebnisse werden geladen"
   },
   "shareLink": {
     "triggerWithCount_one": "{{label}} ({{count}} aktiver Link)",
@@ -492,6 +516,7 @@
     "durationDays_other": "{{count}} Tage",
     "tradeLengthNote": "Tausch-Links gelten {{duration}}.",
     "monitorShortLengthNote": "In deinem Tarif gelten Monitor-Links {{duration}}. Mit Enthusiast und Business bis zu {{longestDuration}}.",
+    "monitorShortLengthChoicesNote": "In deinem Tarif gelten Monitor-Links bis zu {{duration}}. Mit Enthusiast und Business bis zu {{longestDuration}}.",
     "create": "Link erstellen",
     "linkLabel": "Link",
     "copy": "Link kopieren",
@@ -499,6 +524,8 @@
     "copyFailed": "Der Link konnte nicht kopiert werden. Markiere ihn und kopiere ihn manuell.",
     "expiresAt": "Läuft ab am {{date}}",
     "createFailed": "Der Freigabelink konnte nicht erstellt werden.",
+    "limitReached": "Hier gibt es bereits {{max}} aktive Freigabelinks. Widerrufe einen, um einen neuen zu erstellen.",
+    "creationRateLimited": "Hier können pro Stunde bis zu {{max}} Freigabelinks erstellt werden. Versuche es später erneut.",
     "revokeAll": "Alle Links widerrufen",
     "revokeAllConfirmTitle": "Alle Links widerrufen?",
     "revokeAllConfirmDescription": "Alle mit einem dieser Links verlieren sofort den Zugriff. Das kann nicht rückgängig gemacht werden.",
@@ -528,9 +555,24 @@
     "copyDisplay": "Link zur TV-Anzeige kopieren",
     "openDisplay": "Anzeige öffnen",
     "showScans": "Gescannte Fotos zeigen",
-    "showScansDescription": "Ausschalten, um nur das Referenzbild der Karte zu zeigen, nie deine Fotos der Karten."
+    "showScansDescription": "Ausschalten, um nur das Referenzbild der Karte zu zeigen, nie deine Fotos der Karten.",
+    "labelLabel": "Bezeichnung (optional)",
+    "labelPlaceholder": "Zum Beispiel: Discord-Tauschabend",
+    "labelDescription": "Nur du und dein Team seht das, um Links auseinanderzuhalten."
   },
   "tradeOffers": {
+    "lookingFor": {
+      "offeredTitle_one": "Dieses Angebot enthält {{count}} Karte von deiner Suchliste",
+      "offeredTitle_other": "Dieses Angebot enthält {{count}} Karten von deiner Suchliste",
+      "receivedTitle_one": "Dieser Tausch hat {{count}} Karte von deiner Suchliste gebracht",
+      "receivedTitle_other": "Dieser Tausch hat {{count}} Karten von deiner Suchliste gebracht",
+      "remove": "Von der Liste entfernen",
+      "removed_one": "{{count}} Karte von deiner Suchliste entfernt",
+      "removed_other": "{{count}} Karten von deiner Suchliste entfernt",
+      "undo": "Rückgängig",
+      "updateFailed": "Die Suchliste konnte nicht aktualisiert werden.",
+      "managersOnly": "Nur Inhaber und Admins können die Liste ändern."
+    },
     "declined": "Tauschangebot abgelehnt",
     "respondFailed": "Antwort auf das Tauschangebot fehlgeschlagen.",
     "reviewTitle": "Tauschangebot von {{name}}",
@@ -592,7 +634,14 @@
       },
       "picking_one": "Wird gepickt, noch {{count}}",
       "picking_other": "Wird gepickt, noch {{count}}",
-      "inPerson": "Vor Ort"
+      "inPerson": "Vor Ort",
+      "summary": {
+        "open_one": "{{count, compact}} offen",
+        "open_other": "{{count, compact}} offen",
+        "offered": "{{value}} angeboten",
+        "picking_one": "{{count, compact}} wird gepickt",
+        "picking_other": "{{count, compact}} werden gepickt"
+      }
     },
     "cardList": {
       "cardCount_one": "{{count}} Karte",
@@ -615,7 +664,6 @@
       "showAll": "Alle {{count}} anzeigen",
       "showLess": "Weniger anzeigen",
       "unitPrice": "je {{price}}",
-      "foil": "Foil",
       "placementStorage": "{{location}} · #{{positions}}",
       "placementStorageNoPosition": "{{location}}",
       "placementBin_one": "{{collection}}, Fach {{bins}}",
@@ -709,7 +757,9 @@
       "sourcePlaceholder": "Sammlung oder Lagerort wählen",
       "collections": "Sammlungen",
       "storageLocations": "Lagerorte",
-      "continue": "Weiter"
+      "continue": "Weiter",
+      "noSources": "Lege zuerst eine Sammlung oder einen Lagerort an. Ein Tausch-Link teilt die Karten darin.",
+      "goToCollections": "Zu den Sammlungen"
     },
     "inPerson": {
       "title": "Tausch vor Ort",
@@ -768,6 +818,18 @@
       "noResults": "Keine Karten gefunden",
       "editCardHint": "Anzahl, Zustand oder Foil ändern",
       "remove": "Entfernen"
+    },
+    "received": {
+      "title_one": "Erhaltene Karte hinzufügen",
+      "title_other": "Die {{count}} erhaltenen Karten hinzufügen",
+      "description": "Lege die Karten aus diesem Tausch in eine Sammlung, damit sie zum Bestand zählen. Das geht nur einmal.",
+      "collection": "Sammlung",
+      "add_one": "{{count}} Karte hinzufügen",
+      "add_other": "{{count}} Karten hinzufügen",
+      "added_one": "{{count}} Karte hinzugefügt",
+      "added_other": "{{count}} Karten hinzugefügt",
+      "failed": "Karten konnten nicht hinzugefügt werden",
+      "noCollection": "Lege zuerst eine Sammlung für dieses Spiel an und füge die Karten dann hier hinzu."
     }
   },
   "labelSheets": {
@@ -775,8 +837,17 @@
     "startPosition": "Bei Etikett beginnen",
     "startPositionHint": "Überspringe Etiketten, die auf einem angebrochenen Bogen schon verwendet wurden. Gezählt wird von links nach rechts, von oben nach unten.",
     "print": "Drucken",
+    "printTips": "Drucktipps",
+    "setupTitle": "Etiketten",
+    "previewTitle": "Vorschau",
     "printTip": "Drucke mit 100 % Skalierung (tatsächliche Größe) und ohne Ränder, damit die Etiketten auf den Etikettenbogen passen.",
     "rollPrintTip": "Wähle im Druckdialog deinen Etikettendrucker und stell unter Weitere Einstellungen das Papierformat auf 40 x 30 mm, die Ränder auf Keine und die Skalierung auf 100 %. Schalte außerdem Kopf- und Fußzeilen aus. Die meisten Browser merken sich das pro Drucker, du stellst es also nur einmal ein. Jedes Etikett wird als eigene Seite gedruckt.",
+    "preview": {
+      "sheet": "Bogen {{page}} von {{count}}",
+      "rollLabels": "Etiketten {{from}} bis {{to}} von {{total}}",
+      "printsAllSheets": "Beim Drucken werden alle {{total}} Bögen gedruckt.",
+      "printsAllLabels": "Beim Drucken werden alle {{total}} Etiketten gedruckt."
+    },
     "templates": {
       "avery-5160": "Avery 5160 (30 pro Bogen, 2,625 x 1 Zoll)",
       "avery-5163": "Avery 5163 (10 pro Bogen, 4 x 2 Zoll)",
@@ -925,5 +996,105 @@
       "unblockLabel": "{{name}} freigeben",
       "loadFailed": "Blockierte Personen konnten nicht geladen werden."
     }
+  },
+  "bulkJobs": {
+    "stopped": "Angehalten",
+    "stoppedHint": "Vor dem Abschluss angehalten. Öffne es, um es erneut zu versuchen.",
+    "failedTitle": "Angehalten: {{task}}",
+    "failed": "{{processed}} von {{total}} Karten waren fertig, bevor es angehalten wurde. Versuche es erneut, um den Rest abzuschließen. Fertige Karten bleiben fertig.",
+    "retry": "Erneut versuchen",
+    "retryFailed": "Konnte nicht neu gestartet werden. Versuche es noch einmal.",
+    "started": "Läuft im Hintergrund",
+    "startedDescription_one": "{{count}} Karte. Du bekommst eine Nachricht, wenn es fertig ist.",
+    "startedDescription_other": "{{count}} Karten. Du bekommst eine Nachricht, wenn es fertig ist.",
+    "finishedDescription_one": "{{count}} Karte fertig.",
+    "finishedDescription_other": "{{count}} Karten fertig.",
+    "failedToastDescription": "Fertige Karten bleiben fertig. Versuche es erneut, um den Rest abzuschließen.",
+    "open": "Öffnen",
+    "progressLabel": "Fortschritt der Hintergrundaktualisierung",
+    "counts": "{{processed}} von {{total}} Karten fertig",
+    "leaveHint": "Du kannst diese Seite verlassen. Du bekommst eine Nachricht, wenn es fertig ist.",
+    "task": {
+      "intakeAccept": "Wareneingang für {{name}} wird abgeschlossen",
+      "intakeTransfer": "Karten werden von {{name}} nach {{target}} verschoben",
+      "intakeCancel": "Wareneingang für {{name}} wird storniert",
+      "condition": "Zustand in {{name}} wird geändert",
+      "foil": "Ausführung in {{name}} wird geändert",
+      "tags": "Markierungen in {{name}} werden aktualisiert",
+      "move": "Karten werden von {{name}} nach {{target}} verschoben",
+      "acceptReview": "Prüfungen in {{name}} werden übernommen",
+      "remove": "Karten werden aus {{name}} entfernt",
+      "collectionToLocation": "{{target}} wird in {{name}} eingelagert",
+      "cardsToLocation": "Karten werden in {{name}} eingelagert"
+    },
+    "running": {
+      "intakeAccept": "Wareneingang für {{name}} wird abgeschlossen: {{percent}} %",
+      "intakeTransfer": "Karten werden von {{name}} nach {{target}} verschoben: {{percent}} %",
+      "intakeCancel": "Wareneingang für {{name}} wird storniert: {{percent}} %",
+      "condition": "Zustand in {{name}} wird geändert: {{percent}} %",
+      "foil": "Ausführung in {{name}} wird geändert: {{percent}} %",
+      "tags": "Markierungen in {{name}} werden aktualisiert: {{percent}} %",
+      "move": "Karten werden von {{name}} nach {{target}} verschoben: {{percent}} %",
+      "acceptReview": "Prüfungen in {{name}} werden übernommen: {{percent}} %",
+      "remove": "Karten werden aus {{name}} entfernt: {{percent}} %",
+      "collectionToLocation": "{{target}} wird in {{name}} eingelagert: {{percent}} %",
+      "cardsToLocation": "Karten werden in {{name}} eingelagert: {{percent}} %"
+    },
+    "status": {
+      "intakeAccept": "Wird abgeschlossen: {{percent}} %",
+      "intakeTransfer": "Wird verschoben: {{percent}} %",
+      "intakeCancel": "Wird storniert: {{percent}} %",
+      "condition": "Wird aktualisiert: {{percent}} %",
+      "foil": "Wird aktualisiert: {{percent}} %",
+      "tags": "Wird aktualisiert: {{percent}} %",
+      "move": "Wird verschoben: {{percent}} %",
+      "acceptReview": "Wird aktualisiert: {{percent}} %",
+      "remove": "Wird entfernt: {{percent}} %",
+      "collectionToLocation": "Wird eingelagert: {{percent}} %",
+      "cardsToLocation": "Wird eingelagert: {{percent}} %"
+    },
+    "steps": {
+      "intakeAccept": "Der Einkaufspreis jeder Karte wird gesetzt und die Karten kommen in den Bestand.",
+      "intakeTransfer": "Die Karten des Wareneingangs werden nach {{target}} verschoben.",
+      "intakeCancel": "Die Karten des Wareneingangs werden entfernt.",
+      "condition": "Der Zustand der ausgewählten Karten wird gesetzt.",
+      "foil": "Die Ausführung der ausgewählten Karten wird gesetzt.",
+      "tags": "Die Markierungen der ausgewählten Karten werden aktualisiert.",
+      "move": "Die ausgewählten Karten werden nach {{target}} verschoben.",
+      "acceptReview": "Die ausgewählten Karten werden als geprüft markiert.",
+      "remove": "Die ausgewählten Karten werden entfernt.",
+      "collectionToLocation": "Alle Karten aus {{target}} kommen in Scan-Reihenfolge nach {{name}}.",
+      "cardsToLocation": "Die ausgewählten Karten kommen in Scan-Reihenfolge nach {{name}}."
+    },
+    "finished": {
+      "intakeAccept": "Wareneingang für {{name}} abgeschlossen",
+      "intakeTransfer": "Karten von {{name}} nach {{target}} verschoben",
+      "intakeCancel": "Wareneingang für {{name}} storniert",
+      "condition": "Zustand in {{name}} aktualisiert",
+      "foil": "Ausführung in {{name}} aktualisiert",
+      "tags": "Markierungen in {{name}} aktualisiert",
+      "move": "Karten von {{name}} nach {{target}} verschoben",
+      "acceptReview": "Prüfungen in {{name}} übernommen",
+      "remove": "Karten aus {{name}} entfernt",
+      "collectionToLocation": "{{target}} in {{name}} eingelagert",
+      "cardsToLocation": "Karten in {{name}} eingelagert"
+    }
+  },
+  "sorterModelVisibility": {
+    "label": "Anzeigen",
+    "everything": "Ganzer Sortierer",
+    "module": "Nur Modul {{module}}"
+  },
+  "seasonalThemes": {
+    "newYear": "Neujahr",
+    "lunarNewYear": "Mondneujahr",
+    "valentines": "Valentinstag",
+    "stPatricks": "St. Patrick's Day",
+    "easter": "Ostern",
+    "independenceDay": "Unabhängigkeitstag (USA)",
+    "birthday": "Geburtstag",
+    "halloween": "Halloween",
+    "thanksgiving": "Thanksgiving",
+    "christmas": "Weihnachten"
   }
 }

@@ -8,9 +8,12 @@ import type {
   EmptyBinOptions,
   PickListInput,
   FieldMeta,
+  OrderSortConfig,
+  OrderSortPass,
   PresetWorkflow,
   PresetWorkflowStep,
   RepackSlot,
+  RuleWarning,
 } from "@magic-vault/shared";
 
 export interface BinSaveInput {
@@ -38,10 +41,12 @@ export interface RepackConfigInput {
   repackUniqueBy: string | null;
   repackSiftRules: BinRuleGroup | null;
   repackMultiplePacks?: boolean;
+  repackAllowedDuplicates?: number;
 }
 
 export interface AlphabetConfigInput extends AlphabetStep {
   isAlphabetMode: boolean;
+  ignoredWords?: string[];
 }
 
 export interface ChaosConfigInput {
@@ -77,6 +82,25 @@ export interface AlphabetPassCardProps {
   bins: BinConfig[];
 }
 
+export interface OrderSortCardProps {
+  set: BinSet;
+  bins: BinConfig[];
+}
+
+export interface OrderSortStepActionsProps {
+  set: BinSet;
+  bins: BinConfig[];
+  pass: OrderSortPass;
+  disabled?: boolean;
+  onStepChanged?: () => void;
+}
+
+export interface OrderSortConfigUpdate {
+  isPending: boolean;
+  error: unknown;
+  update: (config: OrderSortConfig) => Promise<boolean>;
+}
+
 export interface RuleGroupEditorProps {
   group: BinRuleGroup;
   onChange: (group: BinRuleGroup) => void;
@@ -85,6 +109,21 @@ export interface RuleGroupEditorProps {
   fieldDefinitions: FieldMeta[];
   freeformOptions: boolean;
   disabled?: boolean;
+}
+
+export interface BinLandingPreviewProps {
+  binNumber: number;
+  bins: BinConfig[];
+  binSet: BinSet | undefined;
+  fieldDefinitions: FieldMeta[];
+  collectionGuid: string;
+}
+
+export interface RuleListSectionProps {
+  bins: BinConfig[];
+  fieldDefinitions: FieldMeta[];
+  warnings: RuleWarning[];
+  onOpenBin: (binNumber: number) => void;
 }
 
 export interface RulesData {
@@ -108,6 +147,7 @@ export interface ConditionSheetProps {
   isNew: boolean;
   fieldDefinitions: FieldMeta[];
   freeformOptions: boolean;
+  usesBuilder?: boolean;
   onSave: (condition: BinCondition) => void;
   onRemove?: () => void;
   onClose: () => void;
@@ -117,6 +157,7 @@ export interface ConditionRowProps {
   condition: BinCondition;
   fieldDefinitions: FieldMeta[];
   disabled?: boolean;
+  usesBuilder?: boolean;
   onPress: () => void;
 }
 
@@ -132,6 +173,8 @@ export interface BinRowProps {
   bins: BinConfig[];
   fieldDefinitions: FieldMeta[];
   summary?: string;
+  usesBuilder?: boolean;
+  warnings?: string[];
   onPress: () => void;
 }
 

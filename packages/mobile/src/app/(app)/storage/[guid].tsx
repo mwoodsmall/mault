@@ -14,6 +14,7 @@ import {
   type CardFilters,
   type ExportAdapter,
   formatStorageSlot,
+  priceChangeSinceScan,
 } from "@magic-vault/shared";
 import { CardRow } from "@/components/cards/card-row";
 import { CardTile } from "@/components/cards/card-tile";
@@ -45,6 +46,7 @@ import { useToast } from "@/components/ui/toast-provider";
 import { useCardSelection } from "@/features/cards/api/use-card-selection";
 import { CardBulkActionsSheet } from "@/features/cards/components/card-bulk-actions-sheet";
 import { CardSelectionBar } from "@/features/cards/components/card-selection-bar";
+import { CardQuickFilters } from "@/features/collections/components/card-quick-filters";
 import { CardToolbar } from "@/features/collections/components/card-toolbar";
 import { CollectionGridSkeleton } from "@/features/collections/components/collection-grid-skeleton";
 import { CardViewOptionsSheet } from "@/features/collections/components/card-view-options-sheet";
@@ -78,6 +80,8 @@ import { cardArtSources } from "@/lib/card-art";
 import { useMarketplaceListingsEnabled } from "@/features/business/api/use-marketplace-listings-enabled";
 import { listedMarketplaceNames } from "@/features/cards/lib/marketplace-listings";
 import { absoluteUrl } from "@/lib/url";
+import { BulkJobSections } from "@/features/bulk-jobs/components/bulk-job-section";
+import { errorMessageWithReason } from "@/lib/error-reason";
 
 export default function StorageLocationScreen() {
   const { guid } = useLocalSearchParams<{ guid: string }>();
@@ -89,6 +93,7 @@ export default function StorageLocationScreen() {
   const [tab, setTab] = useState<StorageLocationTab>("cards");
   const orgId = useActiveOrgId();
   const { data: billing } = useQuery(billingQueryOptions(orgId));
+  const showsPriceChangeSinceScan = billing?.featureFlags?.gridPriceChange === true;
   const isStorageLocked = billing?.storage === false;
   const locationQuery = useQuery({
     ...storageLocationQueryOptions(guid),
@@ -125,7 +130,7 @@ export default function StorageLocationScreen() {
     () => (summary.data && summary.data.stats.totalCount > 0 ? toStatsBreakdown(summary.data.stats) : null),
     [summary.data],
   );
-  const sortOptions = cardSortOptions(summary.data?.sortableFields ?? [], t("storage.positionOrder"), sort, pricing.source, t);
+  const sortOptions = cardSortOptions(summary.data?.sortableFields ?? [], t("storage.positionOrder"), sort, pricing.source, t, showsPriceChangeSinceScan);
   const activeSortAndFilterCount = countActiveCardFilters(filters) + (sort ? 1 : 0);
   const isQueryActive = !!debouncedSearch || activeSortAndFilterCount > 0 || filters.needsAttention;
   const items = useMemo(() => cards.data?.pages.flatMap((page) => page.cards) ?? [], [cards.data]);
@@ -136,7 +141,7 @@ export default function StorageLocationScreen() {
     mutationFn: () => loadStorageLocationCardReferences(guid, cardsQuery),
     onSuccess: (references) =>
       selection.replace(references.map(({ scanId, collectionGuid }) => ({ scanId, collectionGuid }))),
-    onError: () => showToast({ message: t("cardBulk.selectAllFailed"), tone: "destructive" }),
+    onError: (error) => showToast({ message: errorMessageWithReason(t("cardBulk.selectAllFailed"), error, t), tone: "destructive" }),
   });
   const totalMatchingCards = cards.data?.pages[0]?.total ?? 0;
   const allSelected = totalMatchingCards > 0 && selection.selectedCount >= totalMatchingCards;
@@ -278,6 +283,13 @@ export default function StorageLocationScreen() {
               activeSortAndFilterCount={activeSortAndFilterCount}
               onOpenViewOptions={() => setViewOptionsOpen(true)}
             />
+            <CardQuickFilters
+              filters={filters}
+              onChange={setFilters}
+              activeFilterCount={countActiveCardFilters(filters)}
+              onClear={() => setFilters(EMPTY_CARD_FILTERS)}
+              breakdown={breakdown}
+            />
             {selection.isSelecting ? (
               <CardSelectionBar
                 selectedCount={selection.selectedCount}
@@ -310,6 +322,7 @@ export default function StorageLocationScreen() {
           }
           ListHeaderComponent={
             <View style={{ gap: SPACING.lg, paddingHorizontal: SPACING.sm, paddingBottom: SPACING.lg }}>
+              <BulkJobSections subjectGuid={guid} />
               {remove.isError ? (
                 <Callout
                   tone="destructive"
@@ -336,6 +349,7 @@ export default function StorageLocationScreen() {
                       label={t("recovery.retry")}
                       loading={cards.isRefetching}
                       onPress={() => void cards.refetch()}
+                  error={cards.error}
                     />
                   }
                 />
@@ -375,6 +389,10 @@ export default function StorageLocationScreen() {
               { isFoil: entry.isFoil, foilType: entry.foilType },
               entry.condition,
             );
+            const valueAtScan = showsPriceChangeSinceScan
+              ? pricing.priceAtScanOf(entry.card, { isFoil: entry.isFoil, foilType: entry.foilType }, entry.condition)
+              : null;
+            const changeSinceScan = priceChangeSinceScan(valueAtScan, value);
             const isEntrySelected = selection.isSelected([entry.scanId]);
             const openEntry = () =>
               selection.isSelecting
@@ -389,8 +407,21 @@ export default function StorageLocationScreen() {
                   <CardTile
                     name={entry.card.name}
                     caption={[t("storage.position", { position: formatStorageSlot(entry.position, location?.batchSize) }), ...(value != null ? [pricing.format(value)] : [])].join(" · ")}
+                    captionHighlight={
+                      changeSinceScan && valueAtScan != null
+                        ? {
+                            text: changeSinceScan.percentLabel,
+                            tone: changeSinceScan.direction === "up" ? "success" : "destructive",
+                            accessibilityText: t("priceTable.priceChangeSinceScan", {
+                              change: changeSinceScan.percentLabel,
+                              price: pricing.format(valueAtScan),
+                            }),
+                          }
+                        : null
+                    }
                     {...cardArtSources(entry.card.image)}
                     isFoil={entry.isFoil}
+                    foilType={entry.foilType}
                     listedMarketplaceNames={listedMarketplaceNames(canListOnMarketplaces ? entry.marketplaceListings : null)}
                     isReadyToList={canListOnMarketplaces && entry.isReadyToList}
                     reviewStatus={cardReviewStatus({

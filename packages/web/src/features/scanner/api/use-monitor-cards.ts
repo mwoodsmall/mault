@@ -9,19 +9,18 @@ import {
 import { toScanStats } from "@/features/scanner/lib/compute-stats";
 import { ALL_CARDS_QUERY } from "@/lib/constants/card-filters";
 import { useCardFiltersSearchParams } from "@/hooks/use-card-filters-search-params";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import {
   MONITOR_NEEDS_REVIEW_CARDS_QUERY,
   MONITOR_OPEN_CARD_PARAM,
 } from "@/lib/constants/scanner";
-import { SEARCH_DEBOUNCE_MS } from "@/lib/constants/timing";
 import type {
   MonitorCardsSource,
   MonitorCardsState,
   SessionMonitorState,
 } from "@/lib/interfaces/scanner";
-import { useQuery } from "@tanstack/react-query";
-import { setPageSize, usePageSize } from "@/lib/page-size-store";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { usePageSize } from "@/lib/page-size-store";
+import { combineMonitorCardPages } from "@/features/scanner/lib/monitor-card-pages";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -49,10 +48,7 @@ export function useMonitorCards(
     handleGroupDuplicatesChange,
   } = useCardViewPreferences();
 
-  const debouncedSearch = useDebouncedValue(
-    queryState.searchQuery,
-    SEARCH_DEBOUNCE_MS,
-  );
+  const debouncedSearch = queryState.searchQuery;
   const cardsQuery = useMemo(
     () => ({
       search: debouncedSearch.toLowerCase().trim(),
@@ -63,19 +59,27 @@ export function useMonitorCards(
     [debouncedSearch, queryState.sortKey, queryState.filters, groupDuplicates],
   );
 
-  const [page, setPage] = useState(0);
-  const preferredPageSize = usePageSize();
-  const changePageSize = useCallback((nextPageSize: number) => {
-    setPageSize(nextPageSize);
-    setPage(0);
-  }, []);
+  const [loadedPageCount, setLoadedPageCount] = useState(1);
+  const pageSize = usePageSize();
   useEffect(() => {
-    setPage(0);
-  }, [cardsQuery, cardsSource.collectionGuid]);
+    setLoadedPageCount(1);
+  }, [cardsQuery, cardsSource.collectionGuid, pageSize]);
 
-  const { data: pageData, isPending: pagePending } = useQuery(
-    monitorCardsPageQueryOptions(cardsSource, cardsQuery, page, preferredPageSize),
-  );
+  const { entries, firstPage, isFirstPagePending, isLoadingMoreCards } =
+    useQueries({
+      queries: Array.from({ length: loadedPageCount }, (_, page) =>
+        monitorCardsPageQueryOptions(cardsSource, cardsQuery, page, pageSize),
+      ),
+      combine: combineMonitorCardPages,
+    });
+  const pageCount = firstPage
+    ? Math.max(1, Math.ceil(firstPage.totalEntries / firstPage.pageSize))
+    : 1;
+  const hasMoreCards = loadedPageCount < pageCount;
+  const loadMoreCards = useCallback(() => {
+    if (isLoadingMoreCards || !hasMoreCards) return;
+    setLoadedPageCount((count) => count + 1);
+  }, [hasMoreCards, isLoadingMoreCards]);
   const { data: summary } = useQuery(
     monitorCardsSummaryQueryOptions(cardsSource, ALL_CARDS_QUERY),
   );
@@ -89,14 +93,6 @@ export function useMonitorCards(
   });
 
   useLiveCollectionCardCaches(cardsSource.collectionGuid, session);
-
-  const pageCount = pageData
-    ? Math.max(1, Math.ceil(pageData.totalEntries / pageData.pageSize))
-    : 1;
-  const clampedPage = Math.min(page, pageCount - 1);
-  useEffect(() => {
-    if (page !== clampedPage) setPage(clampedPage);
-  }, [page, clampedPage]);
 
   const stats = useMemo(
     () => (summary ? toScanStats(summary.all, collection?.game?.key) : null),
@@ -130,17 +126,14 @@ export function useMonitorCards(
     setViewMode: handleViewModeChange,
     groupDuplicates,
     setGroupDuplicates: handleGroupDuplicatesChange,
-    entries: pageData?.items ?? [],
-    isLoading: pagePending,
-    page: clampedPage,
-    pageSize: pageData?.pageSize ?? 0,
-    preferredPageSize,
-    setPageSize: changePageSize,
-    pageCount,
-    setPage,
+    entries,
+    isLoading: isFirstPagePending,
+    hasMoreCards,
+    isLoadingMoreCards,
+    loadMoreCards,
     stats,
     cardCount: summary?.all.totalCount ?? collection?.cardCount ?? 0,
-    matchingCount: pageData?.totalEntries ?? 0,
+    matchingCount: firstPage?.totalEntries ?? 0,
     needsReviewCount: reviewCount?.totalCount ?? 0,
     openScanId,
     setOpenScanId,

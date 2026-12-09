@@ -9,6 +9,8 @@ import {
   tradeOfferAcceptRequestSchema,
   type CreatedInPersonTrade,
   tradeOfferPickedRequestSchema,
+  tradeOfferReceiveOfferedRequestSchema,
+  type AddedTradeOfferOfferedCards,
   type ClaimOutgoingTradeOffersResult,
   type TradeOffer,
   type TradeOfferPickResult,
@@ -29,13 +31,16 @@ import {
   IN_PERSON_TRADE_RECEIVED_NOT_FOUND_MESSAGE,
   TRADE_OFFER_CLAIM_RATE_LIMITED_MESSAGE,
   TRADE_OFFER_CLAIM_RATE_LIMIT_REQUESTS,
-  TRADE_OFFER_CLAIM_RATE_LIMIT_SWEEP_SIZE,
+  TRADE_OFFER_CLAIM_RATE_LIMIT_MAX_ENTRIES,
   TRADE_OFFER_CLAIM_RATE_LIMIT_WINDOW_MS,
   TRADE_OFFER_GUEST_KEY_MESSAGE,
   TRADE_OFFER_INVALID_ACCEPT_MESSAGE,
   TRADE_OFFER_INVALID_PICKED_MESSAGE,
   TRADE_OFFER_NOTHING_TO_PICK_MESSAGE,
   TRADE_OFFER_NOT_FOUND_MESSAGE,
+  TRADE_OFFER_RECEIVE_INVALID_MESSAGE,
+  TRADE_OFFER_RECEIVE_UNAVAILABLE_MESSAGE,
+  TRADE_OFFER_RECEIVE_WRONG_GAME_MESSAGE,
   TRADE_OFFER_NOT_PENDING_MESSAGE,
   TRADE_OFFER_WANTED_CARDS_HELD_MESSAGE,
   OWNER_TRADE_OFFERS_CACHE_MAX_ENTRIES,
@@ -62,7 +67,10 @@ import {
   pickTradeOfferCards,
   respondToTradeOffer,
 } from "../../lib/trade-offers";
+import { isFeatureEnabled } from "../../lib/feature-flags";
+import { addTradeOfferOfferedCards } from "../../lib/trade-offer-received-cards";
 import {
+  isPlatformStaff,
   markRequestAsReadOnly,
   rejectWhileImpersonating,
   requireAuth,
@@ -73,7 +81,7 @@ import {
 const consumeClaimRateLimit = createRateLimiter({
   requests: TRADE_OFFER_CLAIM_RATE_LIMIT_REQUESTS,
   windowMs: TRADE_OFFER_CLAIM_RATE_LIMIT_WINDOW_MS,
-  sweepSize: TRADE_OFFER_CLAIM_RATE_LIMIT_SWEEP_SIZE,
+  maxEntries: TRADE_OFFER_CLAIM_RATE_LIMIT_MAX_ENTRIES,
 });
 
 const ownerTradeOffersCache = createOrgReadCache<TradeOffer[]>(
@@ -126,6 +134,14 @@ async function respond(
   }
   publishTradeOfferChanges(orgId, result.response);
   return c.json({ success: true, data: { removedCount: result.response.removedCards.length } });
+}
+
+function withoutOfferedCardsAddedField(offers: TradeOffer[]): TradeOffer[] {
+  return offers.map((offer) => {
+    const withoutField = { ...offer };
+    delete withoutField.offeredCardsAddedAt;
+    return withoutField;
+  });
 }
 
 function moderateTradeOfferGuest(c: Context<AppEnv>, action: GuestModerationAction) {
@@ -203,7 +219,13 @@ export const tradeOffersRouter = new Hono<AppEnv>()
       JSON.stringify([status ?? "all", page?.limit ?? null, page?.offset ?? null]),
       () => authQuery(jwtClaims, (tx) => listOwnerTradeOffers(tx, orgId, status, page)),
     );
-    const data = (await isGuestModerationEnabled(c)) ? offers : withoutGuestBlockedField(offers);
+    const moderated = (await isGuestModerationEnabled(c)) ? offers : withoutGuestBlockedField(offers);
+    const data = isFeatureEnabled("tradeReceivedCards", {
+      orgId,
+      isStaff: await isPlatformStaff(c.get("userId")),
+    })
+      ? moderated
+      : withoutOfferedCardsAddedField(moderated);
     return c.json({ success: true, data });
   })
   .post("/in-person/quote", requireAuth, requireOrg, markRequestAsReadOnly, async (c) => {
@@ -237,6 +259,43 @@ export const tradeOffersRouter = new Hono<AppEnv>()
           emitCollectionCardsChanged(orgId, result.receiveCollectionGuid);
         }
         const data: CreatedInPersonTrade = { guid: result.guid };
+        return c.json({ success: true, data });
+      }
+    }
+  })
+  .post("/:guid/receive-offered", requireAuth, requireOrg, async (c) => {
+    const orgId = c.get("orgId");
+    const isEnabled = isFeatureEnabled("tradeReceivedCards", {
+      orgId,
+      isStaff: await isPlatformStaff(c.get("userId")),
+    });
+    if (!isEnabled) return c.json({ success: false, message: TRADE_OFFER_NOT_FOUND_MESSAGE }, 404);
+    const input = tradeOfferReceiveOfferedRequestSchema.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    if (!input.success) {
+      return c.json({ success: false, message: TRADE_OFFER_RECEIVE_INVALID_MESSAGE }, 400);
+    }
+    const result = await auditedQuery(c, (tx, audit) =>
+      addTradeOfferOfferedCards(tx, audit, {
+        orgId,
+        userId: c.get("userId"),
+        tradeOfferGuid: c.req.param("guid") ?? "",
+        collectionGuid: input.data.collectionGuid,
+      }),
+    );
+    switch (result.status) {
+      case "collection-not-found":
+        return c.json({ success: false, message: IN_PERSON_TRADE_COLLECTION_NOT_FOUND_MESSAGE }, 404);
+      case "unavailable":
+        return c.json({ success: false, message: TRADE_OFFER_RECEIVE_UNAVAILABLE_MESSAGE }, 409);
+      case "wrong-game":
+        return c.json({ success: false, message: TRADE_OFFER_RECEIVE_WRONG_GAME_MESSAGE }, 400);
+      case "added": {
+        emitCollectionCardsChanged(orgId, result.collectionGuid);
+        const changed: TradeOffersChangedEvent = { createdOffer: null };
+        emitToOrg(orgId, TRADE_OFFERS_CHANGED_EVENT, changed);
+        const data: AddedTradeOfferOfferedCards = { addedCount: result.addedCount };
         return c.json({ success: true, data });
       }
     }

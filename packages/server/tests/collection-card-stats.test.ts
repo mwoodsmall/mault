@@ -4,6 +4,7 @@ import { EMPTY_CARD_FILTERS } from "@magic-vault/shared";
 import {
   STORED_SNAPSHOT_MAX_AGE_MS,
   STORED_SNAPSHOT_MINIMUM_MS_BETWEEN_REFRESHES,
+  STORED_SNAPSHOT_STALE_WAIT_MS,
 } from "../src/lib/constants/stored-snapshots";
 import type {
   StoredSnapshot,
@@ -134,9 +135,78 @@ test("stored stats: a failed refresh marks the snapshot dirty again and keeps se
     },
   );
   const read = await readStoredSnapshot(source);
-  assert.deepEqual(read, { payload: "stored", version: stored.computeStartedAt, isRefreshing: true });
+  assert.deepEqual(read, { payload: "stored", version: stored.computeStartedAt, isRefreshing: false });
   assert.equal(calls.markDirty, 1);
   assert.equal(calls.store, 0);
+});
+
+test("stored stats: a failed refresh is not retried by the next read", async () => {
+  const { source, calls } = sourceFor(
+    "dirty-failing-retry",
+    { ...stored, isDirty: true },
+    {
+      compute: async () => {
+        calls.compute += 1;
+        throw new Error("compute failed");
+      },
+    },
+  );
+  await readStoredSnapshot(source);
+  const second = await readStoredSnapshot(source);
+  assert.equal(second.isRefreshing, false);
+  assert.equal(calls.compute, 1);
+});
+
+test("stored stats: a failed repricing is not retried by the next read and serves the pending payload", async () => {
+  const { source, calls } = sourceFor("repriced-failing", null, {
+    compute: async () => {
+      calls.compute += 1;
+      throw new Error("compute failed");
+    },
+    pendingPayload: async () => "pending",
+  });
+  await readStoredSnapshot(source);
+  const second = await readStoredSnapshot(source);
+  assert.equal(second.payload, "pending");
+  assert.equal(second.isRefreshing, false);
+  assert.equal(calls.compute, 1);
+});
+
+test("stored stats: reads during one repricing share a single pending payload", async () => {
+  let pendingLoads = 0;
+  const { source } = sourceFor("repriced-pending-shared", null, {
+    compute: async () => {
+      throw new Error("compute failed");
+    },
+    pendingPayload: async () => {
+      pendingLoads += 1;
+      return "pending";
+    },
+  });
+  await readStoredSnapshot(source);
+  await readStoredSnapshot(source);
+  const third = await readStoredSnapshot(source);
+  assert.equal(third.payload, "pending");
+  assert.equal(pendingLoads, 1);
+});
+
+test("stored stats: a stale snapshot waiting for its refresh spacing is not reported as refreshing", async () => {
+  const { source, calls } = sourceFor("dirty-spaced", { ...stored, isDirty: true });
+  await readStoredSnapshot(source);
+  const second = await readStoredSnapshot(source);
+  assert.deepEqual(second, { payload: "stored", version: stored.computeStartedAt, isRefreshing: false });
+  assert.equal(calls.compute, 1);
+});
+
+test("stored stats: a stored refresh is announced once", async () => {
+  let announcements = 0;
+  const { source } = sourceFor("announced", null, {
+    onStored: () => {
+      announcements += 1;
+    },
+  });
+  await readStoredSnapshot(source);
+  assert.equal(announcements, 1);
 });
 
 test("stored stats: stats are still returned, unstored, when dirty marks cannot be cleared", async () => {
@@ -186,6 +256,18 @@ test("stored stats: a quick repricing is returned instead of the pending payload
 
 test("stored stats: a stale snapshot is served at once when the source does not wait", async () => {
   const { source, calls } = sourceFor("dirty-no-wait", { ...stored, isDirty: true }, { servesStaleWithoutWaiting: true });
+  const read = await readStoredSnapshot(source);
+  assert.deepEqual(read, { payload: "stored", version: stored.computeStartedAt, isRefreshing: true });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(calls.compute, 1);
+});
+
+test("stored stats: a stale snapshot whose last compute outlasted the wait is served at once", async () => {
+  const { source, calls } = sourceFor("dirty-known-slow", {
+    ...stored,
+    isDirty: true,
+    computeDurationMs: STORED_SNAPSHOT_STALE_WAIT_MS,
+  });
   const read = await readStoredSnapshot(source);
   assert.deepEqual(read, { payload: "stored", version: stored.computeStartedAt, isRefreshing: true });
   await new Promise((resolve) => setImmediate(resolve));

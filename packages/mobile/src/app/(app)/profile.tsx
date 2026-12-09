@@ -24,6 +24,7 @@ import { accountDeletionPlanQueryOptions } from "@/features/account/api/account-
 import { SignInMethodsSection } from "@/features/account/components/sign-in-methods-section";
 import { DiscordAccountSection } from "@/features/account/components/discord-account-section";
 import { describeUserAgent } from "@/features/account/lib/user-agent";
+import { SeasonalDecorSection } from "@/features/seasonal/components/seasonal-decor-section";
 import { SettingsPage } from "@/features/settings/components/settings-page";
 import { SettingsSection } from "@/features/settings/components/settings-section";
 import { getSessionToken, refreshOrganizations, signOut, useSession } from "@/lib/auth/session";
@@ -181,6 +182,7 @@ export default function ProfileScreen() {
                 tone="destructive"
                 title={t("account.profile.sessions.loadFailed")}
                 action={<Button size="sm" variant="secondary" label={t("recovery.retry")} onPress={() => void sessions.refetch()} />}
+                error={sessions.error}
               />
             ) : null}
             {sessions.isPending ? (
@@ -223,6 +225,8 @@ export default function ProfileScreen() {
       )}
 
       <DiscordAccountSection onMessage={setMessage} />
+
+      <SeasonalDecorSection />
 
       {accountDeletionPlan.data ? (
         <ListGroup>

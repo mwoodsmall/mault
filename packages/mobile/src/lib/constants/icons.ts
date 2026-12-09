@@ -53,6 +53,7 @@ import IconCamera from "@tabler/icons-react-native/IconCamera";
 import IconChartBar from "@tabler/icons-react-native/IconChartBar";
 import IconCheck from "@tabler/icons-react-native/IconCheck";
 import IconChecks from "@tabler/icons-react-native/IconChecks";
+import IconListCheck from "@tabler/icons-react-native/IconListCheck";
 import IconChevronDown from "@tabler/icons-react-native/IconChevronDown";
 import IconChevronLeft from "@tabler/icons-react-native/IconChevronLeft";
 import IconChevronRight from "@tabler/icons-react-native/IconChevronRight";
@@ -71,6 +72,8 @@ import IconHelpCircle from "@tabler/icons-react-native/IconHelpCircle";
 import IconQrcode from "@tabler/icons-react-native/IconQrcode";
 import IconInfoCircle from "@tabler/icons-react-native/IconInfoCircle";
 import IconLayoutGrid from "@tabler/icons-react-native/IconLayoutGrid";
+import IconZoomIn from "@tabler/icons-react-native/IconZoomIn";
+import IconZoomOut from "@tabler/icons-react-native/IconZoomOut";
 import IconCards from "@tabler/icons-react-native/IconCards";
 import IconLogout from "@tabler/icons-react-native/IconLogout";
 import IconPencil from "@tabler/icons-react-native/IconPencil";
@@ -84,6 +87,7 @@ import IconFilter from "@tabler/icons-react-native/IconFilter";
 import IconSearch from "@tabler/icons-react-native/IconSearch";
 import IconShieldCheck from "@tabler/icons-react-native/IconShieldCheck";
 import IconSparkles from "@tabler/icons-react-native/IconSparkles";
+import IconSpray from "@tabler/icons-react-native/IconSpray";
 import IconGift from "@tabler/icons-react-native/IconGift";
 import IconTestPipe from "@tabler/icons-react-native/IconTestPipe";
 import IconTransfer from "@tabler/icons-react-native/IconTransfer";
@@ -102,6 +106,8 @@ export const ICONS = {
   adjust: IconAdjustments,
   connection: IconPlugConnected,
   layout: IconLayoutGrid,
+  zoomIn: IconZoomIn,
+  zoomOut: IconZoomOut,
   multiCard: IconCards,
   test: IconTestPipe,
   arrowDown: IconArrowDown,
@@ -133,6 +139,7 @@ export const ICONS = {
   torchOff: IconBoltOff,
   check: IconCheck,
   checkAll: IconChecks,
+  pickList: IconListCheck,
   chevron: IconChevronRight,
   selector: IconSelector,
   close: IconCircleX,
@@ -164,6 +171,7 @@ export const ICONS = {
   filter: IconFilter,
   condition: IconShieldCheck,
   sparkles: IconSparkles,
+  spray: IconSpray,
   gift: IconGift,
   stamp: IconStar,
   selfTest: IconChecks,

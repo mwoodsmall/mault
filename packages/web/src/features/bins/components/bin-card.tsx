@@ -8,6 +8,9 @@ import {
   isPickListBin as isPickListConfig,
   isRuleGroup,
 } from "@magic-vault/shared";
+import { useFeatureFlag } from "@/features/feature-flags/api/use-feature-flag";
+import { SORTING_RULES_BUILDER_FLAG } from "@/lib/constants/bins";
+import { IconAlertTriangle } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 
@@ -31,15 +34,23 @@ export function BinCard({
   isScanOnly,
   isScanOnlyTarget,
   isChaosMode,
-  alphabetLetter,
+  passLabel,
+  passDescription,
   repackPriority,
   showOverflow,
   overflowSources = [],
   disabled,
+  hasUnsavedChanges,
+  warningCount = 0,
+  recentCardCount = null,
   onClick,
   className,
 }: BinCardProps) {
   const { t } = useTranslation("bins");
+  const usesRuleBuilder = useFeatureFlag(SORTING_RULES_BUILDER_FLAG);
+  const catchAllLabel = usesRuleBuilder
+    ? t("ruleBuilder.everythingElse")
+    : t("catchAll");
   const isEmpty = config.rules.conditions.length === 0;
   const lowMatchPercent = config.isCatchAll
     ? (config.lowMatchPercent ?? null)
@@ -69,7 +80,16 @@ export function BinCard({
         <p className="font-medium text-sm max-md:text-base!">
           {t("binLabel", { number: config.binNumber })}
         </p>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center justify-end gap-1">
+          {hasUnsavedChanges && (
+            <Badge variant="outline">{t("ruleBuilder.unsaved")}</Badge>
+          )}
+          {warningCount > 0 && (
+            <Badge variant="outline">
+              <IconAlertTriangle aria-hidden />
+              {t("ruleBuilder.warnings.badge")}
+            </Badge>
+          )}
           {isPickListBin ? (
             <>
               {isDisabled && (
@@ -90,7 +110,7 @@ export function BinCard({
               {!isDisabled &&
                 !isChaosMode &&
                 !config.isCatchAll &&
-                alphabetLetter === undefined &&
+                passLabel === undefined &&
                 config.maxCopies != null && (
                   <Badge variant="outline">
                     {t("binCard.maxCopies", { count: config.maxCopies })}
@@ -109,7 +129,7 @@ export function BinCard({
               {(config.isCatchAll || config.isOverride) &&
                 !isDisabled &&
                 !isChaosMode &&
-                alphabetLetter === undefined &&
+                passLabel === undefined &&
                 !isEmpty &&
                 config.overridePriority != null && (
                   <Badge variant="outline">
@@ -117,12 +137,12 @@ export function BinCard({
                   </Badge>
                 )}
               {config.isCatchAll ? (
-                <Badge variant="default">{t("catchAll")}</Badge>
+                <Badge variant="default">{catchAllLabel}</Badge>
               ) : isDisabled || isChaosMode ? null : isOverflow ? (
                 <Badge variant="outline">{t("binCard.overflow")}</Badge>
-              ) : alphabetLetter !== undefined ? (
-                alphabetLetter && (
-                  <Badge variant="secondary">{alphabetLetter}</Badge>
+              ) : passLabel !== undefined ? (
+                passLabel && (
+                  <Badge variant="secondary">{passLabel}</Badge>
                 )
               ) : config.isOverride ? (
                 <Badge variant="outline">{t("binCard.override")}</Badge>
@@ -165,7 +185,7 @@ export function BinCard({
                 {t("binCard.lowMatch", { percent: lowMatchPercent })}
               </p>
             )}
-            {!isEmpty && !isChaosMode && alphabetLetter === undefined && (
+            {!isEmpty && !isChaosMode && passLabel === undefined && (
               <>
                 <p className="text-xs">{t("binCard.catchAllOverride")}</p>
                 <RuleSummary rules={config.rules} />
@@ -185,11 +205,9 @@ export function BinCard({
           </p>
         ) : isChaosMode ? (
           <p className="text-xs">{t("binCard.chaosFill")}</p>
-        ) : alphabetLetter !== undefined ? (
+        ) : passLabel !== undefined ? (
           <p className="text-xs">
-            {alphabetLetter
-              ? t("binCard.alphabetLetter", { letter: alphabetLetter })
-              : t("alphabetPanel.unusedBin")}
+            {passLabel ? passDescription : t("alphabetPanel.unusedBin")}
           </p>
         ) : isEmpty ? (
           <p className="text-xs">
@@ -201,6 +219,11 @@ export function BinCard({
           </p>
         ) : (
           <RuleSummary rules={config.rules} />
+        )}
+        {recentCardCount != null && !isDisabled && (
+          <p className="text-xs text-foreground/70">
+            {t("ruleBuilder.preview.tileCount", { count: recentCardCount })}
+          </p>
         )}
         {overflowTo != null && (
           <p className="text-xs text-foreground/70">

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { SETTINGS_SECTION_GROUPS } from "@/lib/constants/settings";
 import type { IconName } from "@/lib/interfaces/ui";
 import type { Control } from "react-hook-form";
 import { type OrgSettingsDraftFormValues } from "@magic-vault/shared";
@@ -18,12 +19,6 @@ export interface OrgSettingsDraft {
   discard: () => void;
 }
 
-export interface ThemeColorOption {
-  name: string;
-  value: string;
-  fg: string;
-}
-
 export interface SettingsSectionLink {
   path:
     | "/settings/general"
@@ -38,10 +33,14 @@ export interface SettingsSectionLink {
     | "/settings/webhooks"
     | "/settings/integrations"
     | "/settings/business"
-    | "/settings/profile-page";
+    | "/settings/profile-page"
+    | "/settings/looking-for";
   key: string;
   icon: IconName;
+  group: SettingsSectionGroup;
 }
+
+export type SettingsSectionGroup = (typeof SETTINGS_SECTION_GROUPS)[number];
 
 export interface SettingsSectionProps {
   title: string;

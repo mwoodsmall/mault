@@ -1,5 +1,12 @@
 import { memo } from "react";
-import { cardReviewStatus } from "@magic-vault/shared";
+import {
+  cardReviewStatus,
+  hasAlternativeMatches,
+  isUnexpectedScanRoute,
+  priceChangeSinceScan,
+  scanRouteReasonMessage,
+} from "@magic-vault/shared";
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { CardTile } from "@/components/cards/card-tile";
 import { cardArtSources } from "@/lib/card-art";
@@ -14,13 +21,23 @@ export const CollectionCardTile = memo(function CollectionCardTile({
   onPrefetch,
   onShowActions,
   showsListingState = false,
+  showsRouteReasons = false,
+  showsPriceChangeSinceScan = false,
   isSelecting = false,
   isSelected = false,
   onToggleSelected,
 }: CollectionCardTileProps) {
-  const price = pricing.priceOf(item.card, { isFoil: item.isFoil, foilType: item.foilType }, item.condition);
+  const { t } = useTranslation();
+  const reroutedMessage =
+    showsRouteReasons && !item.isBinEmptied && isUnexpectedScanRoute(item.routeReason) && item.routeReason
+      ? scanRouteReasonMessage(item.routeReason, item.binNumber)
+      : null;
+  const finish = { isFoil: item.isFoil, foilType: item.foilType };
+  const price = pricing.priceOf(item.card, finish, item.condition);
+  const priceAtScan = showsPriceChangeSinceScan ? pricing.priceAtScanOf(item.card, finish, item.condition) : null;
+  const changeSinceScan = priceChangeSinceScan(priceAtScan, price);
   const reviewStatus = cardReviewStatus({
-    hasAlternatives: !!item.alternativeMatches?.length,
+    hasAlternatives: hasAlternativeMatches(item),
     lowConfidenceMatch: !!item.lowConfidenceMatch,
     wasCorrected: !!item.corrected,
     isReviewed: !!item.reviewed,
@@ -30,11 +47,26 @@ export const CollectionCardTile = memo(function CollectionCardTile({
       <CardTile
         name={item.card.name}
         caption={price != null ? pricing.format(price) : `${item.card.set.toUpperCase()} #${item.card.collectorNumber}`}
+        captionHighlight={
+          changeSinceScan && priceAtScan != null
+            ? {
+                text: changeSinceScan.percentLabel,
+                tone: changeSinceScan.direction === "up" ? "success" : "destructive",
+                accessibilityText: t("priceTable.priceChangeSinceScan", {
+                  change: changeSinceScan.percentLabel,
+                  price: pricing.format(priceAtScan),
+                }),
+              }
+            : null
+        }
         {...cardArtSources(item.card.image)}
+        isFoil={item.isFoil}
+        foilType={item.foilType}
         quantity={item.quantity}
         listedMarketplaceNames={listedMarketplaceNames(showsListingState ? item.marketplaceListings : null)}
         isReadyToList={showsListingState && item.isReadyToList}
         reviewStatus={reviewStatus}
+        reroutedLabel={reroutedMessage ? t(`cards.routeReason.${reroutedMessage.key}`, reroutedMessage.values) : null}
         selected={isSelected}
         onPress={() => (isSelecting ? onToggleSelected?.(item) : onOpen(item.scanId))}
         onPressIn={isSelecting ? undefined : () => onPrefetch(item.scanId)}

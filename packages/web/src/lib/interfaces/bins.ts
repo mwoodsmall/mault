@@ -1,15 +1,23 @@
 import type { Control } from "react-hook-form";
-import type { PresetWorkflowStagesFormValues } from "@/schemas/sort-bins.schema";
+import type {
+  PresetWorkflowStagesFormValues,
+} from "@/schemas/sort-bins.schema";
 import type {
   AlphabetStep,
   BinCondition,
   BinConfig,
   BinRuleGroup,
   BinSet,
+  CheckFirstMoveDirection,
   DefaultBinInit,
+  OrderSortConfig,
+  OrderSortList,
+  OrderSortPass,
+  OrderSortSection,
   EmptyAllBinsOptions,
   EmptyBinOptions,
   FieldMeta,
+  FieldOption,
   PickList,
   PickListInput,
   PlayingCard,
@@ -42,6 +50,36 @@ export interface BinConfigSaveInput {
   repackPriority?: number | null;
 }
 
+export interface OrderSortPassState {
+  isActive: boolean;
+  list: OrderSortList | null;
+  sections: OrderSortSection[];
+  conditions: string[];
+  pass: OrderSortPass | null;
+  nextSiblingPath: number[] | null;
+  passForPath: (path: number[]) => OrderSortPass | null;
+  goToPath: (path: number[]) => Promise<boolean>;
+  setConditions: (conditions: string[]) => Promise<boolean>;
+  importFile: (file: File) => Promise<boolean>;
+}
+
+export interface OrderSortStepActionsProps {
+  pass: OrderSortPass;
+  nextSiblingPath: number[] | null;
+  disabled: boolean;
+  onChoose: (path: number[]) => void;
+}
+
+export interface OrderSortStepDialogProps {
+  pendingPath: number[] | null;
+  onClose: () => void;
+}
+
+export interface BinPassLabel {
+  label: string;
+  description: string;
+}
+
 export interface BinModeDraft {
   autoAssignField: string | null;
   scanOnly: boolean;
@@ -49,6 +87,8 @@ export interface BinModeDraft {
   scanOnlyUnmatchedBin: number | null;
   isRepackMode: boolean;
   isAlphabetMode: boolean;
+  alphabetIgnoredWordsText: string;
+  isOrderSortMode: boolean;
   isChaosMode: boolean;
   chaosBinSize: number | null;
   skipSaving: boolean;
@@ -71,6 +111,7 @@ export interface AlphabetConfig {
   isAlphabetMode: boolean;
   alphabetPass: number;
   alphabetPrefix?: string;
+  alphabetIgnoredWords?: string[];
 }
 
 export interface AlphabetPassState {
@@ -92,6 +133,33 @@ export interface AlphabetPassState {
 export interface PresetWorkflowStepMove {
   workflow: PresetWorkflow;
   step: PresetWorkflowStep;
+}
+
+export interface SortingPasses {
+  isEnabled: boolean;
+  workflow: PresetWorkflow | null;
+  steps: PresetWorkflowStep[];
+  shownStep: PresetWorkflowStep | null;
+  shownNumber: number;
+  runningStep: PresetWorkflowStep | null;
+}
+
+export interface AddPassDialogProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+export interface RemovePassDialogProps {
+  step: PresetWorkflowStep;
+  number: number;
+  open: boolean;
+  onClose: () => void;
+}
+
+export interface ManagePassesDialogProps {
+  workflow: PresetWorkflow;
+  open: boolean;
+  onClose: () => void;
 }
 
 export interface PresetStageMoveDialogProps {
@@ -146,6 +214,8 @@ export interface BinRuleTransferDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+export type SortTestView = "search" | "result";
+
 export interface SortTestButtonProps {
   disabled: boolean;
 }
@@ -155,6 +225,7 @@ export interface SortTestResultProps {
   isFoil: boolean;
   foilType?: string | null;
   scannedBinNumber?: number;
+  unsavedRules?: Pick<RulePreview, "binSet" | "configs">;
 }
 
 export interface CardSortTestButtonProps {
@@ -202,6 +273,13 @@ export interface BinConfigsContextValue {
     binNumbers: number[],
     options?: EmptyAllBinsOptions,
   ) => Promise<boolean>;
+  usesRuleBuilder: boolean;
+  keepsBinDrafts: boolean;
+  binDrafts: BinDrafts;
+  draftConfigs: BinConfig[];
+  setBinDraft: (binNumber: number, values: BinConfigFormValues | null) => void;
+  clearBinDrafts: () => void;
+  saveAsync: (input: BinConfigSaveInput) => Promise<boolean>;
   activateSet: (guid: string) => Promise<boolean>;
   createSet: (name: string) => Promise<void>;
   importSet: (name: string, bins: DefaultBinInit[]) => Promise<boolean>;
@@ -213,6 +291,7 @@ export interface BinConfigsContextValue {
   setScanOnly: (config: ScanOnlyConfig) => Promise<void>;
   setRepackConfig: (config: RepackConfigPatch) => Promise<boolean>;
   setAlphabetPass: (step: AlphabetStep) => Promise<void>;
+  setOrderSortConfig: (config: OrderSortConfig) => Promise<boolean>;
   effectiveMode: BinModeDraft;
   isModeDirty: boolean;
   isSavingMode: boolean;
@@ -239,11 +318,15 @@ export interface BinCardProps {
   isScanOnly?: boolean;
   isScanOnlyTarget?: boolean;
   isChaosMode?: boolean;
-  alphabetLetter?: string | null;
+  passLabel?: string | null;
+  passDescription?: string;
   repackPriority?: number | null;
   showOverflow?: boolean;
   overflowSources?: number[];
   disabled?: boolean;
+  hasUnsavedChanges?: boolean;
+  warningCount?: number;
+  recentCardCount?: number | null;
   onClick: () => void;
   className?: string;
 }
@@ -338,6 +421,58 @@ export interface BinListProps {
 
 export interface BinConfigPanelProps {
   showTitle?: boolean;
+  hidesRules?: boolean;
+}
+
+export interface BinBoardProps {
+  onOpenBin: (binNumber: number) => void;
+}
+
+export interface ConditionOperatorSelectProps {
+  condition: BinCondition;
+  fieldMeta: FieldMeta;
+  onChange: (condition: BinCondition) => void;
+  className?: string;
+}
+
+export interface ConditionChipProps {
+  condition: BinCondition;
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+  onChange: (condition: BinCondition) => void;
+  onRemove: () => void;
+}
+
+export interface AddConditionMenuProps {
+  label: string;
+  ariaLabel: string;
+  variant?: "outline" | "ghost";
+  disabled?: boolean;
+  onPick: (fieldMeta: FieldMeta) => void;
+}
+
+export interface LogicDiagramProps {
+  group: BinRuleGroup;
+  depth?: number;
+  openConditionId: string | null;
+  onOpenConditionChange: (conditionId: string | null) => void;
+  onChange: (group: BinRuleGroup) => void;
+  onAddCondition: (fieldMeta: FieldMeta) => BinCondition;
+}
+
+export interface FlowEditor {
+  updateBin: (
+    binNumber: number,
+    update: (values: BinConfigFormValues) => BinConfigFormValues,
+  ) => void;
+  updateRules: (
+    binNumber: number,
+    update: (rules: BinRuleGroup) => BinRuleGroup | null,
+  ) => void;
+  createCondition: (fieldMeta: FieldMeta) => BinCondition;
+  panelSeed: number;
+  openConditionId: string | null;
+  setOpenConditionId: (conditionId: string | null) => void;
 }
 
 export interface RenameSetInput {
@@ -397,4 +532,55 @@ export interface AddStorageLocationsDialogProps {
   onOpenChange: (open: boolean) => void;
   locations: StorageLocation[];
   onAdd: (locationGuids: string[]) => void;
+}
+
+export type BinDrafts = Record<number, BinConfigFormValues>;
+
+export interface BinSaveContext {
+  rulesLocked: boolean;
+  autoAssignField: string | null;
+  isClaimedOverflow: boolean;
+}
+
+export interface ConditionValueInputProps {
+  condition: BinCondition;
+  fieldMeta: FieldMeta;
+  isFreeformOptions: boolean;
+  onChange: (value: string | number | string[]) => void;
+  usesSearchableValues?: boolean;
+}
+
+export interface MultiValueComboboxProps {
+  options: FieldOption[];
+  value: string[];
+  onChange: (value: string[]) => void;
+}
+
+export interface RulePreviewCard {
+  scanId: string;
+  name: string;
+  image: PlayingCard["image"];
+  binNumber: number | null;
+  card: PlayingCard;
+  isFoil: boolean;
+  foilType: string | null;
+}
+
+export interface RulePreview {
+  cards: RulePreviewCard[];
+  countByBin: Map<number, number>;
+  binSet: BinSet | null;
+  configs: BinConfig[];
+  isLoading: boolean;
+  isError: boolean;
+}
+
+export interface BinMatchPreviewProps {
+  binNumber: number;
+}
+
+export interface CheckFirstOrderControlProps {
+  position: number;
+  count: number;
+  onMove: (direction: CheckFirstMoveDirection) => void;
 }

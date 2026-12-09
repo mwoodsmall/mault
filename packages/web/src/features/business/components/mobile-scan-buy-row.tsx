@@ -1,10 +1,10 @@
+import { MobileListRow } from "@/components/mobile-list-row";
 import { useBusinessAccess } from "@/features/business/api/use-business";
 import { MobileScannerBuy } from "@/features/business/components/mobile-scanner-buy";
 import { usePriceSource } from "@/hooks/use-price-source";
-import { MOBILE_SCAN_TEXT_ROW_CLASS } from "@/lib/constants/scanner";
 import type { MobileScanBuyRowProps } from "@/lib/interfaces/business";
-import { cn } from "@/lib/utils";
-import { IconChevronRight, IconCoins, IconPlus } from "@tabler/icons-react";
+import { bulkJobLabel, bulkJobPercent } from "@magic-vault/shared";
+import { IconCoins, IconPlus } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 
 export function MobileScanBuyRow({
@@ -20,8 +20,28 @@ export function MobileScanBuyRow({
   return (
     <MobileScannerBuy
       collectionGuid={collectionGuid}
-      renderTrigger={({ openBuy, canStartBuy, openSheet, requestStart }) => {
+      renderTrigger={({ openBuy, acceptingBuy, canStartBuy, openSheet, requestStart }) => {
         if (isRemoveModeActive) return null;
+        if (acceptingBuy?.bulkJob) {
+          return (
+            <MobileListRow
+              icon={<IconCoins />}
+              label={
+                acceptingBuy.bulkJob.hasFailed
+                  ? t("common:bulkJobs.failedTitle", {
+                      task: t(`common:bulkJobs.task.${bulkJobLabel(acceptingBuy.bulkJob)}`, {
+                        name: acceptingBuy.customerName,
+                      }),
+                    })
+                  : t(`common:bulkJobs.running.${bulkJobLabel(acceptingBuy.bulkJob)}`, {
+                      name: acceptingBuy.customerName,
+                      percent: bulkJobPercent(acceptingBuy.bulkJob),
+                    })
+              }
+              onClick={openSheet}
+            />
+          );
+        }
         if (openBuy) {
           const label =
             openBuy.sourceType === "opened"
@@ -38,28 +58,21 @@ export function MobileScanBuyRow({
                     name: openBuy.customerName,
                   });
           return (
-            <button
-              type="button"
+            <MobileListRow
+              icon={<IconCoins />}
+              label={label}
               disabled={isRunning}
               onClick={openSheet}
-              className={cn(MOBILE_SCAN_TEXT_ROW_CLASS, "text-xs font-medium")}
-            >
-              <IconCoins aria-hidden className="size-3.5" />
-              <span className="truncate">{label}</span>
-              {!isRunning && <IconChevronRight aria-hidden className="size-3" />}
-            </button>
+            />
           );
         }
         if (!canStartBuy || isRunning) return null;
         return (
-          <button
-            type="button"
+          <MobileListRow
+            icon={<IconPlus />}
+            label={t("intake.newTitle")}
             onClick={requestStart}
-            className={cn(MOBILE_SCAN_TEXT_ROW_CLASS, "text-xs font-medium")}
-          >
-            <IconPlus aria-hidden className="size-3.5" />
-            <span className="truncate">{t("intake.newTitle")}</span>
-          </button>
+          />
         );
       }}
     />

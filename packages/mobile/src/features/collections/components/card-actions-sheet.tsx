@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AccessibilityInfo } from "react-native";
-import { CARD_CONDITIONS, DEFAULT_CARD_CONDITION, type CardCondition } from "@magic-vault/shared";
+import { CARD_CONDITIONS, DEFAULT_CARD_CONDITION, hasAlternativeMatches, type CardCondition } from "@magic-vault/shared";
 import { ListGroup } from "@/components/ui/list-group";
 import { ListRow } from "@/components/ui/list-row";
 import { OptionSheet } from "@/components/ui/option-sheet";
@@ -22,6 +22,7 @@ import { useActiveOrgId } from "@/hooks/use-org";
 import { TOAST_UNDO_DURATION_MS } from "@/lib/constants/ui";
 import type { CardActionsLocationMove, CardActionsSheetProps, CardActionsUpdate } from "@/lib/interfaces/collections";
 import type { CardCachePatchContext } from "@/lib/interfaces/undo";
+import { errorMessageWithReason } from "@/lib/error-reason";
 
 export function CardActionsSheet({ entry, collectionGuid, foilOptions, onClose }: CardActionsSheetProps) {
   const { t } = useTranslation();
@@ -34,7 +35,7 @@ export function CardActionsSheet({ entry, collectionGuid, foilOptions, onClose }
   const locations = useQuery(storageLocationsQueryOptions(activeOrgId, canMoveToLocation));
   const moveTargets = locations.data ?? [];
   const scanIds = entry?.scanIds?.length ? entry.scanIds : entry ? [entry.scanId] : [];
-  const flagged = !!entry && (!!entry.lowConfidenceMatch || !!entry.alternativeMatches?.length) && !entry.corrected;
+  const flagged = !!entry && (!!entry.lowConfidenceMatch || hasAlternativeMatches(entry)) && !entry.corrected;
 
   const update = useMutation({
     mutationFn: ({ scanIds: updatedScanIds, body }: CardActionsUpdate) =>
@@ -91,7 +92,7 @@ export function CardActionsSheet({ entry, collectionGuid, foilOptions, onClose }
         ? moveCardsToStorageLocation(previousLocationGuid, movedScanIds)
         : removeCardsFromStorageLocations(movedScanIds).then(() => undefined),
     onSuccess: () => AccessibilityInfo.announceForAccessibility(t("recovery.restored")),
-    onError: () => showToast({ message: t("recovery.undoFailed"), tone: "destructive" }),
+    onError: (error) => showToast({ message: errorMessageWithReason(t("recovery.undoFailed"), error, t), tone: "destructive" }),
     onSettled: refreshAfterLocationChange,
   });
 

@@ -1,6 +1,6 @@
 {
   "name": "@magic-vault/shortener",
-  "version": "1.0.222",
+  "version": "1.0.230",
   "private": true,
   "scripts": {
     "dev": "tsx watch --env-file ../../.env src/index.ts",
@@ -11,8 +11,7 @@
     "@hono/node-server": "^1.19.17",
     "@magic-vault/shared": "workspace:*",
     "hono": "^4.12.2",
-    "pg": "^8.16.3",
-    "zod": "^4.6.5"
+    "pg": "^8.16.3"
   },
   "devDependencies": {
     "@types/node": "^26",

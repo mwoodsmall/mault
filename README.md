@@ -101,6 +101,8 @@ Mault needs Postgres with pgvector and an identity provider, picked with `AUTH_P
 - **`neon`** (default, recommended for self-hosting): a hosted [Neon](https://neon.com) project. The free tier is enough. You get point-in-time restore instead of managing Postgres backups, plus email verification, password editing and social sign-in through Neon Auth.
 - **`local`**: fully self-hosted, with no outside services; you back up Postgres yourself. `docker-compose.yml` runs Postgres, the API, the web app and the API docs. A Raspberry Pi can host the same local-auth app from a prebuilt SD image or release bundle ([Raspberry Pi](#Raspberry-Pi-and-Orange-Pi-Zero-4)).
 
+`MAULT_HOSTING` / `VITE_MAULT_HOSTING` say whose instance it is, separately from the identity provider: `self` for your own install, `hosted` only for mault.xyz (billing, pricing pages, linked Pis, match validation and the stats-sync receiver). Unset means `hosted` with `neon` and `self` with `local`, so **set `MAULT_HOSTING=self` when self-hosting with Neon**. In Docker the web container also picks up `MAULT_HOSTING`, so one variable is enough there.
+
 Both read one `.env` in the repo root:
 
 ```bash
@@ -112,7 +114,7 @@ cp .env.docker.example .env    # local
 
 1. Create a project at [console.neon.tech](https://console.neon.tech) and run `CREATE EXTENSION IF NOT EXISTS vector;`.
 2. Enable **Neon Auth** (Dashboard > Auth) **before** migrating: the RLS policies use its `authenticated` role and `auth.user_id()`.
-3. Set `DATABASE_URL` (pooled), `NEON_AUTH_URL` and `VITE_NEON_AUTH_URL` (same URL) and `VITE_NEON_DATA_API_URL`. Delete account needs no extra settings: the apps delete the sign-in identity through Neon Auth's own `delete-user` endpoint, so account deletion must stay enabled in the Neon Auth settings.
+3. Set `DATABASE_URL` (pooled), `NEON_AUTH_URL` and `VITE_NEON_AUTH_URL` (same URL) and `VITE_NEON_DATA_API_URL`. For Delete account, also set `NEON_API_KEY`, `NEON_PROJECT_ID` and `NEON_BRANCH_ID` (the API deletes the sign-in identity through Neon's management API, which also ends the user's sessions); without them the option stays hidden.
 4. Migrate and run:
    ```bash
    pnpm install
@@ -128,7 +130,7 @@ cp .env.docker.example .env    # local
 
 The `server` container runs every migration and `packages/server/src/db/bootstrap-local.sql` on start (`pnpm db:migrate-local`, idempotent). Postgres listens only on `127.0.0.1:5433`. Email verification, profile/password editing, multi-session management and social sign-in are Neon-only.
 
-Optional: `API_URL` (public API base for `next_page` links), `SORTER_LINK_URL` (see [Wi-Fi remote](#wi-fi-remote)), `WEBHOOK_ALLOW_INSECURE_URLS=true` (webhooks to `http://` and LAN addresses; keep it off on public servers).
+Optional: `API_URL` (public API base for `next_page` links), `SORTER_LINK_URL` (see [Wi-Fi remote](#wi-fi-remote)), `WEBHOOK_ALLOW_INSECURE_URLS=true` (webhooks to `http://` and LAN addresses; keep it off on public servers), `LOCAL_AUTH_INVITE_ONLY_SIGN_UP=true` (after the first account, sign-up only works for an email with a pending invitation; off by default, turn it on for servers reachable from the internet).
 
 To make another user platform admin (no UI yet):
 
@@ -258,6 +260,10 @@ pnpm --filter @magic-vault/server db:studio
 
 These target whatever `DATABASE_URL` points at. Read `CONTRIBUTING.md` before shipping a migration; Drizzle orders migrations by journal timestamp, so check them after merging branches.
 
+## Deleted items
+
+Deleting a collection, preset, sorter, storage location or similar item only hides it, so it can be restored. `node packages/server/dist/scripts/purge-deleted-items.js` permanently removes items deleted more than 7 days ago, including a deleted collection's cards and scan images. Nothing runs it automatically; schedule it daily if you want deleted items cleaned up. `--dry-run` only prints what would be removed.
+
 ## Prices
 
 `node packages/server/dist/scripts/sync-prices.js` pulls TCGplayer prices and SKU ids for the TCGplayer CSV export (via TCGTracking), Cardmarket and Card Kingdom, downloading only what changed. Nothing runs it automatically.
@@ -330,7 +336,7 @@ The API then registers each link's code with the shortener and re-registers ever
 4. Deploy. The API migrates before starting. To update, redeploy: Coolify fetches the latest compose file and pulls the current images.
 5. Under **Scheduled Tasks**, add the price sync: command `node packages/server/dist/scripts/sync-prices.js`, container `server`, frequency `0 4 * * *`.
 
-- **Neon (recommended):** also set `AUTH_PROVIDER` / `VITE_AUTH_PROVIDER` to `neon`, `DATABASE_SSL=true` and the Neon values, and run the migrations from a checkout before each deploy. Neon handles backups, so the `mault-postgres` volume then holds nothing you need.
+- **Neon (recommended):** also set `AUTH_PROVIDER` / `VITE_AUTH_PROVIDER` to `neon`, `MAULT_HOSTING=self`, `DATABASE_SSL=true` and the Neon values, and run the migrations from a checkout before each deploy. Neon handles backups, so the `mault-postgres` volume then holds nothing you need.
 - **Short links:** route a short domain to the **shortener** service on port 3003 and set `SHORT_LINK_BASE_URL`, `SHORT_LINK_TARGET_ORIGIN` and `SHORTENER_API_SECRET` (see [Link shortener](#link-shortener)); without them the shortener idles.
 - **Sorter size:** `SORTER_MAX_MODULES` (API, default and maximum 10) caps how many modules a sorter can be configured with. Past 5 modules a sorter needs a second PCA9685 at I2C address `0x41` and firmware 2.15.0+ (Pi controller pi-0.4.0); see `firmware/PROTOCOL.md`.
 - **Discord:** set `DISCORD_BOT_TOKEN`, `DISCORD_CLIENT_ID` and `BOT_API_SECRET` and redeploy; without them the bot idles.

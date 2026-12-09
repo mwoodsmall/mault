@@ -65,6 +65,7 @@ import {
 } from "@magic-vault/shared";
 import { useFeederConfig } from "@/features/calibration/api/use-feeder-config";
 import { IconEye } from "@tabler/icons-react";
+import { useStationAttentionLabel } from "@/features/scanner/api/use-station-attention-label";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useResetToNeutral } from "@/features/scanner/api/use-reset-to-neutral";
 import { createPortal } from "react-dom";
@@ -84,6 +85,7 @@ import {
 } from "@/features/scanner/lib/hand-scan";
 import { isWebBluetoothSupported } from "@/lib/web-bluetooth";
 import { PausedTabHiddenToastBody } from "@/features/scanner/components/paused-tab-hidden-toast-body";
+import { useCameraTorch } from "@/features/scanner/api/use-camera-torch";
 
 export function CardScanner({
   className,
@@ -141,6 +143,7 @@ export function CardScanner({
       (level) => level.binNumber === binLimitReached?.binNumber,
     )?.capacity ?? null;
   const { station, isActive } = useStation();
+  const attentionLabel = useStationAttentionLabel();
   useLinkedPiScanTarget(piScanMode, isActive);
   const {
     setActiveStation,
@@ -243,6 +246,7 @@ export function CardScanner({
     captureCard,
     captureArrivedCard,
     handleForceScan,
+    handleForceAddDuplicate,
     handlePause,
     handleResume,
     handleRetryError,
@@ -267,6 +271,7 @@ export function CardScanner({
       details,
       capturedBackImageUrl,
       earlyRoute,
+      timing,
     ) => {
       if (cards.length > 0) {
         recordScanOutcome(true);
@@ -278,6 +283,7 @@ export function CardScanner({
           details,
           capturedBackImageUrl,
           earlyRoute,
+          timing,
         );
         archiveDocumentScan(placement, {
           cardName: cards[0].name,
@@ -291,6 +297,7 @@ export function CardScanner({
       vectorizedOn,
       details,
       capturedBackImageUrl,
+      timing,
     ) => {
       recordScanOutcome(false);
       const placement = addUnmatchedCard(
@@ -298,6 +305,7 @@ export function CardScanner({
         vectorizedOn,
         details,
         capturedBackImageUrl,
+        timing,
       );
       archiveDocumentScan(placement, {
         cardName: null,
@@ -318,6 +326,7 @@ export function CardScanner({
     autoCapture: handScanActive,
     skipDuplicateCheck: isRemoveModeActive,
   });
+  const torch = useCameraTorch(videoRef, isBrowserCameraActive);
   const isCameraActive = piRemote ? piScan.cameraReady : isBrowserCameraActive;
   const piScanLive =
     piScan.state.phase === "running" || piScan.state.phase === "paused";
@@ -487,7 +496,12 @@ export function CardScanner({
     return deviceNeutralRef.current;
   }, [isReady, resetToNeutral]);
 
+  const handleFeedRef = useRef<() => Promise<void>>(async () => {});
   const handleFeed = useCallback(async () => {
+    const retryFeedAction = {
+      label: t("cardScanner.retryFeed"),
+      onClick: () => void handleFeedRef.current(),
+    };
     if (piRemote) return;
     if (!isReady) return;
     setIsFeeding(true);
@@ -501,6 +515,7 @@ export function CardScanner({
       if (!sent) {
         toast.error(t("cardScanner.feedFailed.title"), {
           description: t("feederCommandFailedDescription"),
+          action: retryFeedAction,
         });
         void reportSerialEvent({
           command: "feeder",
@@ -514,6 +529,7 @@ export function CardScanner({
       if (!response) {
         toast.error(t("cardScanner.feedTimeout.title"), {
           description: t("feederTimeoutDescription"),
+          action: retryFeedAction,
         });
         void reportSerialEvent({
           command: "feeder",
@@ -542,9 +558,14 @@ export function CardScanner({
           });
         } else if (parsed.error) {
           toast.error(t("feederError.title"), {
-            description: String(parsed.error),
+            description: parsed.moduleOneLoaded
+              ? t("feederErrorReasons.moduleOneLoaded")
+              : parsed.error === "busy"
+                ? t("feederErrorReasons.busy")
+                : t("feederErrorReasons.other", { error: String(parsed.error) }),
             duration: Infinity,
             dismissible: true,
+            action: retryFeedAction,
           });
           void reportSerialEvent({
             command: "feeder",
@@ -597,6 +618,7 @@ export function CardScanner({
     activeCollection?.guid,
     device?.guid,
   ]);
+  handleFeedRef.current = handleFeed;
 
   const handleClearDevice = useCallback(async () => {
     if (!isReady) return;
@@ -867,6 +889,7 @@ export function CardScanner({
       }
       isClearingDevice={isClearingDevice}
       onForceScan={handleForceScanClick}
+      onAddAgain={piRemote ? undefined : handleForceAddDuplicate}
       onPause={piScan.cameraReady ? () => void piScan.pause() : pause}
       onResume={handleResumeScanning}
       onFeed={
@@ -1065,6 +1088,7 @@ export function CardScanner({
           onHandScanChange: setHandScan,
           handScanBins,
           onHandScanBinsChange: setHandScanBins,
+          torch,
         })}
         {dialogs}
       </div>
@@ -1072,8 +1096,16 @@ export function CardScanner({
   }
 
   const showStatusStrip = !isSideControls;
+  const attentionFix = attention ? STATION_ATTENTION_FIXES[attention.kind] : null;
   const overlayProps: ScannerOverlayProps = {
     status: displayStatus,
+    pauseReason: attention ? attentionLabel(attention) : undefined,
+    pauseFix:
+      attention?.kind === "jam"
+        ? { label: t("scannerOverlay.showJamOptions"), onClick: reopenAttention }
+        : attentionFix === "emptyBin"
+          ? { label: t("stations.attention.fixes.emptyBin"), onClick: reopenAttention }
+          : undefined,
     errorMessage,
     isCameraActive,
     isConnected,

@@ -74,9 +74,16 @@ export default function FinishBuyScreen() {
         payoutMethod: isCustomerBuy ? values.payoutMethod : "cash",
         totalOverride: values.totalOverride,
       }),
-    onSuccess: () => {
-      router.back();
-      announce(t("business.intake.accepted"), "success");
+    onSuccess: (result) => {
+      if (!result?.queuedJob && lot?.ownsCollection) {
+        router.replace({ pathname: "/business/intake-transfer", params: { guid, afterFinish: "1" } });
+      } else {
+        router.back();
+      }
+      announce(
+        t(result?.queuedJob ? "bulkJobs.started" : "business.intake.accepted"),
+        "success",
+      );
     },
     onSettled: () => void refresh(),
   });
@@ -125,6 +132,7 @@ export default function FinishBuyScreen() {
         ) : !lot ? (
           <QueryErrorState
             title={t("business.buy.loadFailed")}
+            error={lotQuery.error}
             onRetry={() => void lotQuery.refetch()}
             isRetrying={lotQuery.isFetching}
           />
@@ -141,6 +149,7 @@ export default function FinishBuyScreen() {
           <Callout
             tone="destructive"
             title={finish.error instanceof Error ? finish.error.message : t("business.actionFailed")}
+            error={finish.error}
           />
         ) : null}
         {isCustomerBuy ? (

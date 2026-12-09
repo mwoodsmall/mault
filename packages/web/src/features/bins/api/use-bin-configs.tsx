@@ -12,11 +12,14 @@ import type {
   AlphabetConfig,
   BinConfigSaveInput,
   BinConfigsContextValue,
+  BinDrafts,
   BinModeDraft,
   ChaosConfig,
   PresetsMutationOptions,
 } from "@/lib/interfaces/bins";
 import {
+  alphabetIgnoredWordsFromText,
+  alphabetIgnoredWordsText,
   type AlphabetStep,
   BinConfig,
   BinSet,
@@ -25,12 +28,15 @@ import {
   type DefaultBinInit,
   type EmptyAllBinsOptions,
   type EmptyBinOptions,
+  type OrderSortConfig,
+  type OrderSortSaveResult,
   type RepackConfigPatch,
   SCAN_ONLY_DEFAULT_BIN,
   type Result,
   type ScanOnlyConfig,
   presetMatchGameKeys,
   presetMatchedGameOptions,
+  withCollectionCopyRuleFields,
   withScanRuleFields,
 } from "@magic-vault/shared";
 
@@ -48,6 +54,7 @@ import {
   setAutoAssignField as setAutoAssignFieldAction,
   setAlphabetConfig as setAlphabetConfigAction,
   setChaosMode as setChaosModeAction,
+  setOrderSortConfig as setOrderSortConfigAction,
   setRepackConfig as setRepackConfigAction,
   setScanOnly as setScanOnlyAction,
   setSkipSaving as setSkipSavingAction,
@@ -73,6 +80,14 @@ import { useTranslation } from "react-i18next";
 import { presetWorkflowsQueryKey } from "@/features/bins/api/preset-workflows";
 import { gamesQueryOptions } from "@/features/games/api/games";
 import { emptyRuleGroup } from "@/lib/rule-groups";
+import { applyBinDrafts } from "@/features/bins/lib/bin-drafts";
+import { useFeatureFlag } from "@/features/feature-flags/api/use-feature-flag";
+import { useIsMobile } from "@/hooks/use-is-mobile";
+import {
+  COLLECTION_COPY_RULES_FLAG,
+  SORTING_RULES_BUILDER_FLAG,
+} from "@/lib/constants/bins";
+import type { BinConfigFormValues } from "@/schemas/sort-bins.schema";
 import { useStationToast } from "@/features/scanner/api/use-station-toast";
 
 function createEmptyConfig(binNumber: number): BinConfig {
@@ -118,6 +133,11 @@ export function BinConfigsProvider({
   const [selectedBin, setSelectedBinState] = useState(1);
   const [isBinFormDirty, setBinFormDirty] = useState(false);
   const [pendingBinNumber, setPendingBinNumber] = useState<number | null>(null);
+  const usesRuleBuilder = useFeatureFlag(SORTING_RULES_BUILDER_FLAG);
+  const usesCollectionCopyRules = useFeatureFlag(COLLECTION_COPY_RULES_FLAG);
+  const isMobile = useIsMobile();
+  const keepsBinDrafts = usesRuleBuilder && !isMobile;
+  const [binDrafts, setBinDrafts] = useState<BinDrafts>({});
 
   const presetsMutationHandlers = (
     failedKey: string,
@@ -178,38 +198,69 @@ export function BinConfigsProvider({
     () => presetMatchedGameOptions(selectedSet, allGames),
     [selectedSet, allGames],
   );
-  const ruleFieldDefinitions = useMemo(
-    () =>
-      withScanRuleFields(
-        fieldDefinitions,
-        foilTypes ?? [],
-        gameKey,
-        {
-          foil: t("scanRuleFields.foil"),
-          foilType: t("scanRuleFields.foilType"),
-          matchPercent: t("scanRuleFields.matchPercent"),
-          marketValueUsd: t("scanRuleFields.marketValueUsd"),
-          marketValueEur: t("scanRuleFields.marketValueEur"),
-          collectorNumber: t("scanRuleFields.collectorNumber"),
-          foilOption: t("scanRuleFields.foilOption"),
-          nonFoilOption: t("scanRuleFields.nonFoilOption"),
-          game: t("scanRuleFields.game"),
-          stamp: t("scanRuleFields.stamp"),
-        },
-        matchedGameOptions,
-      ),
-    [fieldDefinitions, foilTypes, gameKey, matchedGameOptions, t],
-  );
+  const ruleFieldDefinitions = useMemo(() => {
+    const labels = {
+      foil: t("scanRuleFields.foil"),
+      foilType: t("scanRuleFields.foilType"),
+      matchPercent: t("scanRuleFields.matchPercent"),
+      marketValueUsd: t("scanRuleFields.marketValueUsd"),
+      marketValueEur: t("scanRuleFields.marketValueEur"),
+      collectorNumber: t("scanRuleFields.collectorNumber"),
+      foilOption: t("scanRuleFields.foilOption"),
+      nonFoilOption: t("scanRuleFields.nonFoilOption"),
+      game: t("scanRuleFields.game"),
+      stamp: t("scanRuleFields.stamp"),
+      collectionPrintingCopies: t("scanRuleFields.collectionPrintingCopies"),
+      collectionNameCopies: t("scanRuleFields.collectionNameCopies"),
+    };
+    const scanRuleFields = withScanRuleFields(
+      fieldDefinitions,
+      foilTypes ?? [],
+      gameKey,
+      labels,
+      matchedGameOptions,
+    );
+    return usesCollectionCopyRules
+      ? withCollectionCopyRuleFields(scanRuleFields, labels)
+      : scanRuleFields;
+  }, [
+    fieldDefinitions,
+    foilTypes,
+    gameKey,
+    matchedGameOptions,
+    usesCollectionCopyRules,
+    t,
+  ]);
 
   const configs = useMemo(
     () => configsFromSet(selectedSet, computeBinCount(moduleCount)),
     [selectedSet, moduleCount],
   );
 
-  const hasCatchAll = useMemo(
-    () => configs.some((c) => c.isCatchAll),
-    [configs],
+  const draftConfigs = useMemo(
+    () => applyBinDrafts(configs, binDrafts),
+    [configs, binDrafts],
   );
+
+  const hasCatchAll = useMemo(
+    () => draftConfigs.some((c) => c.isCatchAll),
+    [draftConfigs],
+  );
+
+  const setBinDraft = useCallback(
+    (binNumber: number, values: BinConfigFormValues | null) =>
+      setBinDrafts((current) => {
+        if (!values) {
+          if (!(binNumber in current)) return current;
+          const { [binNumber]: _removed, ...rest } = current;
+          return rest;
+        }
+        return { ...current, [binNumber]: values };
+      }),
+    [],
+  );
+
+  const clearBinDrafts = useCallback(() => setBinDrafts({}), []);
 
   const selectedConfig =
     configs.find((c) => c.binNumber === selectedBin) ?? configs[0];
@@ -219,6 +270,7 @@ export function BinConfigsProvider({
 
   useEffect(() => {
     setModeDraft(null);
+    setBinDrafts({});
   }, [selectedSet?.guid]);
 
   const modeBaseline: BinModeDraft = {
@@ -234,14 +286,24 @@ export function BinConfigsProvider({
       : null,
     isRepackMode: selectedSet?.isRepackMode ?? false,
     isAlphabetMode: selectedSet?.isAlphabetMode ?? false,
+    alphabetIgnoredWordsText: alphabetIgnoredWordsText(
+      selectedSet?.alphabetIgnoredWords ?? [],
+    ),
     isChaosMode: selectedSet?.isChaosMode ?? false,
     chaosBinSize: selectedSet?.chaosBinSize ?? null,
+    isOrderSortMode: selectedSet?.isOrderSortMode ?? false,
     skipSaving: selectedSet?.skipSaving ?? false,
     isResortMode: selectedSet?.isResortMode ?? false,
     matchGameKeys: presetMatchGameKeys(selectedSet),
     fillStorageLocationGuids: selectedSet?.fillStorageLocationGuids ?? [],
   };
   const effectiveMode = modeDraft ?? modeBaseline;
+  const draftAlphabetIgnoredWords = alphabetIgnoredWordsFromText(
+    effectiveMode.alphabetIgnoredWordsText,
+  );
+  const alphabetIgnoredWordsChanged =
+    draftAlphabetIgnoredWords.join("\n") !==
+    (selectedSet?.alphabetIgnoredWords ?? []).join("\n");
   const isModeDirty =
     modeDraft !== null &&
     (modeDraft.autoAssignField !== modeBaseline.autoAssignField ||
@@ -250,8 +312,10 @@ export function BinConfigsProvider({
       modeDraft.scanOnlyUnmatchedBin !== modeBaseline.scanOnlyUnmatchedBin ||
       modeDraft.isRepackMode !== modeBaseline.isRepackMode ||
       modeDraft.isAlphabetMode !== modeBaseline.isAlphabetMode ||
+      (modeDraft.isAlphabetMode && alphabetIgnoredWordsChanged) ||
       modeDraft.isChaosMode !== modeBaseline.isChaosMode ||
       modeDraft.chaosBinSize !== modeBaseline.chaosBinSize ||
+      modeDraft.isOrderSortMode !== modeBaseline.isOrderSortMode ||
       modeDraft.skipSaving !== modeBaseline.skipSaving ||
       modeDraft.isResortMode !== modeBaseline.isResortMode ||
       modeDraft.matchGameKeys.join() !== modeBaseline.matchGameKeys.join() ||
@@ -602,6 +666,25 @@ export function BinConfigsProvider({
     ...presetsMutationHandlers("useBinConfigs.toasts.alphabetFailed"),
   });
 
+  const setOrderSortConfigMutation = useMutation({
+    mutationFn: ({ guid, config }: { guid: string; config: OrderSortConfig }) =>
+      setOrderSortConfigAction(guid, config),
+    onSuccess: (result: OrderSortSaveResult) => {
+      if (result.success && result.data) {
+        queryClient.setQueryData(binsQueryOptions.queryKey, result.data);
+        return;
+      }
+      toast.error(
+        t(
+          result.errorCode
+            ? `useBinConfigs.toasts.orderSortErrors.${result.errorCode}`
+            : "useBinConfigs.toasts.orderSortFailed",
+        ),
+      );
+    },
+    onError: () => toast.error(t("useBinConfigs.toasts.orderSortFailed")),
+  });
+
   const isPending = saveBinMutation.isPending;
   const isActivating = activateSetMutation.isPending;
   const isPresetMutating =
@@ -615,6 +698,7 @@ export function BinConfigsProvider({
     setScanOnlyMutation.isPending ||
     setRepackConfigMutation.isPending ||
     setAlphabetConfigMutation.isPending ||
+    setOrderSortConfigMutation.isPending ||
     setChaosModeMutation.isPending ||
     setSkipSavingMutation.isPending ||
     setMatchGamesMutation.isPending ||
@@ -628,6 +712,20 @@ export function BinConfigsProvider({
         gameGuid: activeGameGuid,
         presetGuid: selectedSet?.guid,
       });
+    },
+    [saveBinMutation, activeGameGuid, selectedSet?.guid],
+  );
+
+  const saveAsync = useCallback(
+    async (input: BinConfigSaveInput) => {
+      const result = await saveBinMutation
+        .mutateAsync({
+          ...input,
+          gameGuid: activeGameGuid,
+          presetGuid: selectedSet?.guid,
+        })
+        .catch(() => null);
+      return !!result?.success;
     },
     [saveBinMutation, activeGameGuid, selectedSet?.guid],
   );
@@ -745,6 +843,18 @@ export function BinConfigsProvider({
     [setAlphabetConfigMutation, selectedSet],
   );
 
+  const setOrderSortConfigFn = useCallback(
+    async (config: OrderSortConfig) => {
+      if (!selectedSet) return false;
+      const result = await setOrderSortConfigMutation.mutateAsync({
+        guid: selectedSet.guid,
+        config,
+      });
+      return !!(result.success && result.data);
+    },
+    [setOrderSortConfigMutation, selectedSet],
+  );
+
   const setAlphabetPassFn = useCallback(
     ({ pass, prefix }: AlphabetStep) =>
       setAlphabetConfigFn({
@@ -856,13 +966,23 @@ export function BinConfigsProvider({
           storageLocationGuids: modeDraft.fillStorageLocationGuids,
         });
       }
-      if (modeDraft.isAlphabetMode !== modeBaseline.isAlphabetMode) {
+      if (
+        modeDraft.isAlphabetMode !== modeBaseline.isAlphabetMode ||
+        (modeDraft.isAlphabetMode && alphabetIgnoredWordsChanged)
+      ) {
         await setAlphabetConfigFn({
           isAlphabetMode: modeDraft.isAlphabetMode,
           alphabetPass: 0,
           alphabetPrefix: "",
+          ...(modeDraft.isAlphabetMode
+            ? { alphabetIgnoredWords: draftAlphabetIgnoredWords }
+            : {}),
         });
         if (modeDraft.isAlphabetMode) ensureCatchAll();
+      }
+      if (modeDraft.isOrderSortMode !== modeBaseline.isOrderSortMode) {
+        await setOrderSortConfigFn({ isOrderSortMode: modeDraft.isOrderSortMode });
+        if (modeDraft.isOrderSortMode) ensureCatchAll();
       }
       setModeDraft(null);
     } finally {
@@ -873,13 +993,13 @@ export function BinConfigsProvider({
   const requestSelectBin = useCallback(
     (bin: number) => {
       if (bin === selectedBin) return;
-      if (isBinFormDirty) {
+      if (isBinFormDirty && !keepsBinDrafts) {
         setPendingBinNumber(bin);
         return;
       }
       setSelectedBinState(bin);
     },
-    [selectedBin, isBinFormDirty],
+    [selectedBin, isBinFormDirty, keepsBinDrafts],
   );
 
   const confirmBinSwitch = useCallback(() => {
@@ -911,6 +1031,13 @@ export function BinConfigsProvider({
         selectedConfig,
         selectedSet,
         save,
+        saveAsync,
+        usesRuleBuilder,
+        keepsBinDrafts,
+        binDrafts,
+        draftConfigs,
+        setBinDraft,
+        clearBinDrafts,
         emptyBin,
         emptyAllBins,
         activateSet: activateSetFn,
@@ -924,6 +1051,7 @@ export function BinConfigsProvider({
         setScanOnly: setScanOnlyFn,
         setRepackConfig: setRepackConfigFn,
         setAlphabetPass: setAlphabetPassFn,
+        setOrderSortConfig: setOrderSortConfigFn,
         effectiveMode,
         isModeDirty,
         isSavingMode,

@@ -7,22 +7,28 @@ import {
 } from "@tanstack/react-query";
 import {
   COLLECTION_CARDS_INCLUDE_UNMATCHED_PARAM,
+  COLLECTION_CARDS_RAW_CARD_DATA_MAIN_ONLY,
   COLLECTION_CARDS_RAW_CARD_DATA_NONE,
   COLLECTION_CARDS_RAW_CARD_DATA_PARAM,
   COLLECTION_CARDS_SUMMARY_REFRESHING_POLL_MS,
   EMPTY_CARD_FILTERS,
+  RULE_PREVIEW_STALE_MS,
   SCAN_SAVE_CARD_LISTS_REFRESH_MS,
   cardsPageWithScannedCard,
   cardsQueryListsNewestScansFirst,
   cardsSummaryWithScannedCards,
   createKeyedRefreshThrottle,
+  SHARE_LINKS_PER_SUBJECT_MAX,
+  throwIfShareLinkLimitReached,
   type SetCardTagsRequest,
   type CardCondition,
   type CollectionCsvExportRequest,
   type CardScanOrigin,
+  type CardLanguagePrintingAvailability,
   type CollectionCardPosition,
   type CollectionCardsQuery,
   type MonitorLink,
+  type ShareLinkCreateResult,
   type ShareLinkPurpose,
   type CollectionCardsPage,
   type CollectionCardsSummary,
@@ -30,6 +36,8 @@ import {
   type ScannedCard,
   type ScanTimelineBuckets,
   type ScanTimelineGrouping,
+  COLLECTION_CARDS_ALTERNATIVES_COUNT_ONLY,
+  COLLECTION_CARDS_ALTERNATIVES_PARAM,
 } from "@magic-vault/shared";
 import { apiDelete, apiGet, apiPost, apiPostText, apiPut, unwrap, unwrapOr } from "@/lib/api/client";
 import { UNFILTERED_CARDS_QUERY } from "@/lib/constants/collections";
@@ -37,12 +45,14 @@ import { CARD_EDIT_REFRESH_DELAY_MS, SCAN_IMAGE_STALE_MS } from "@/lib/constants
 import type { CardUpdateBody } from "@/lib/interfaces/cards";
 import type { ScanImageResponse } from "@/lib/interfaces/collections";
 import { collectionCardDetailKeys, loadThroughCardDetails } from "@/features/collections/api/card-details";
+import { withQueuedBulkJob } from "@/features/bulk-jobs/lib/queued-bulk-jobs";
 
 function cardsParams(search: string, page?: number, review = false): string {
   const params = new URLSearchParams({
     grouped: review ? "0" : "1",
     filters: JSON.stringify(review ? { ...EMPTY_CARD_FILTERS, needsAttention: true } : EMPTY_CARD_FILTERS),
     [COLLECTION_CARDS_RAW_CARD_DATA_PARAM]: COLLECTION_CARDS_RAW_CARD_DATA_NONE,
+    [COLLECTION_CARDS_ALTERNATIVES_PARAM]: COLLECTION_CARDS_ALTERNATIVES_COUNT_ONLY,
   });
   if (review) params.set("unreviewed", "1");
   if (page != null) params.set("page", String(page));
@@ -55,6 +65,7 @@ export function collectionCardsQueryParams(query: CollectionCardsQuery, page: nu
     filters: JSON.stringify(query.filters),
     page: String(page),
     [COLLECTION_CARDS_RAW_CARD_DATA_PARAM]: COLLECTION_CARDS_RAW_CARD_DATA_NONE,
+    [COLLECTION_CARDS_ALTERNATIVES_PARAM]: COLLECTION_CARDS_ALTERNATIVES_COUNT_ONLY,
   });
   if (query.grouped) params.set("grouped", "1");
   if (query.search) params.set("search", query.search);
@@ -147,20 +158,32 @@ export function cachedCollectionCardPosition(
   return undefined;
 }
 
+export function loadCardLanguagePrintingAvailability(
+  guid: string,
+  scanId: string,
+  language: string,
+): Promise<Result<CardLanguagePrintingAvailability>> {
+  return apiGet<Result<CardLanguagePrintingAvailability>>(
+    `/api/collections/${guid}/cards/${scanId}/language-printings/${encodeURIComponent(language)}`,
+  );
+}
+
 export function updateCollectionCard(guid: string, scanId: string, body: CardUpdateBody): Promise<unknown> {
   return unwrap(apiPut<Result<unknown>>(`/api/collections/${guid}/cards/${scanId}`, body));
 }
 
 export function setCollectionCardTags(guid: string, request: SetCardTagsRequest): Promise<unknown> {
-  return unwrap(apiPost<Result<unknown>>(`/api/collections/${guid}/cards/tags`, request));
+  return unwrap(withQueuedBulkJob(apiPost<Result<unknown>>(`/api/collections/${guid}/cards/tags`, request)));
 }
 
 export function setCollectionCardsFoilType(guid: string, scanIds: string[], foilType: string | null): Promise<unknown> {
-  return unwrap(apiPost<Result<unknown>>(`/api/collections/${guid}/cards/foil`, { scanIds, foilType }));
+  return unwrap(withQueuedBulkJob(apiPost<Result<unknown>>(`/api/collections/${guid}/cards/foil`, { scanIds, foilType })));
 }
 
 export function setCollectionCardsCondition(guid: string, scanIds: string[], condition: CardCondition): Promise<unknown> {
-  return unwrap(apiPost<Result<unknown>>(`/api/collections/${guid}/cards/condition`, { scanIds, condition }));
+  return unwrap(
+    withQueuedBulkJob(apiPost<Result<unknown>>(`/api/collections/${guid}/cards/condition`, { scanIds, condition })),
+  );
 }
 
 export function markCollectionCardsDownloaded(guid: string, scanIds: string[]): Promise<unknown> {
@@ -261,7 +284,7 @@ export function removeCollectionCard(guid: string, scanId: string): Promise<unkn
 }
 
 export function removeCollectionCards(guid: string, scanIds: string[]): Promise<unknown> {
-  return unwrap(apiPost<Result<unknown>>(`/api/collections/${guid}/cards/remove-bulk`, { scanIds }));
+  return unwrap(withQueuedBulkJob(apiPost<Result<unknown>>(`/api/collections/${guid}/cards/remove-bulk`, { scanIds })));
 }
 
 export function moveCollectionCardsToCollection(
@@ -270,7 +293,9 @@ export function moveCollectionCardsToCollection(
   targetCollectionGuid: string,
 ): Promise<unknown> {
   return unwrap(
-    apiPost<Result<unknown>>(`/api/collections/${guid}/cards/move-to-collection`, { scanIds, targetCollectionGuid }),
+    withQueuedBulkJob(
+      apiPost<Result<unknown>>(`/api/collections/${guid}/cards/move-to-collection`, { scanIds, targetCollectionGuid }),
+    ),
   );
 }
 
@@ -279,7 +304,7 @@ export function fetchCollectionCardCopies(guid: string, cardIds: string[]): Prom
   return unwrap(apiGet<Result<ScannedCard[]>>(`/api/collections/${guid}/cards/copies?${params.toString()}`));
 }
 
-export function createMonitorLink(
+export async function createMonitorLink(
   guid: string,
   expiresInDays: number,
   showPrices: boolean,
@@ -287,20 +312,38 @@ export function createMonitorLink(
   requireGuestContact: boolean,
   requireGuestAccount: boolean,
   showsScans: boolean,
+  expiresInHours: number,
 ): Promise<MonitorLink> {
-  return unwrap(
-    apiPost<Result<MonitorLink>>(`/api/collections/${guid}/monitor-link`, {
-      expiresInDays,
-      showPrices,
-      purpose,
-      requireGuestContact,
-      requireGuestAccount,
-      showsScans,
-    }),
-  );
+  const result = await apiPost<ShareLinkCreateResult<MonitorLink>>(`/api/collections/${guid}/monitor-link`, {
+    expiresInDays,
+    expiresInHours,
+    showPrices,
+    purpose,
+    requireGuestContact,
+    requireGuestAccount,
+    showsScans,
+  });
+  throwIfShareLinkLimitReached(result, SHARE_LINKS_PER_SUBJECT_MAX.collection);
+  return unwrap(Promise.resolve(result));
 }
 
 export function revokeMonitorLinks(guid: string): Promise<unknown> {
   return unwrap(apiPost<Result<unknown>>(`/api/collections/${guid}/monitor-link/revoke`));
 }
 
+export const rulePreviewCardsQueryOptions = (guid: string) =>
+  queryOptions({
+    queryKey: ["collection-cards", guid, "rule-preview"] as const,
+    queryFn: () =>
+      unwrap(
+        apiGet<Result<CollectionCardsPage>>(
+          `/api/collections/${guid}/cards?${new URLSearchParams({
+            filters: JSON.stringify(EMPTY_CARD_FILTERS),
+            page: "0",
+            [COLLECTION_CARDS_RAW_CARD_DATA_PARAM]: COLLECTION_CARDS_RAW_CARD_DATA_MAIN_ONLY,
+            [COLLECTION_CARDS_ALTERNATIVES_PARAM]: COLLECTION_CARDS_ALTERNATIVES_COUNT_ONLY,
+          })}`,
+        ),
+      ),
+    staleTime: RULE_PREVIEW_STALE_MS,
+  });

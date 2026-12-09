@@ -1,6 +1,7 @@
-import "./lib/disable-onnx-telemetry";
 import "./lib/console-timestamps";
 import "./lib/redact-console-errors";
+import "./lib/disable-onnx-telemetry";
+import { scanTimingsRouter } from "./routes/scan-timings";
 
 import { serve } from "@hono/node-server";
 import { createNodeWebSocket } from "@hono/node-ws";
@@ -52,6 +53,7 @@ import { syncApiRouter } from "./routes/sync-api";
 import { billingRouter } from "./routes/billing";
 import { featureFlagsRouter } from "./routes/feature-flags";
 import { businessRouter } from "./routes/business";
+import { bulkJobsRouter } from "./routes/bulk-jobs";
 import { cardHoldsRouter } from "./routes/card-holds";
 import { tradeOffersRouter } from "./routes/trade-offers";
 import { cardReservationsRouter } from "./routes/card-reservations";
@@ -71,6 +73,7 @@ import {
   selfHostedStatsSyncRouter,
 } from "./routes/stats-sync";
 import { matchValidationsRouter } from "./routes/match-validations";
+import { isHostedInstance } from "./lib/hosting";
 import { devicesRouter } from "./routes/devices";
 import { machinesRouter } from "./routes/machines";
 import { startPiHostMachineStatusPublisher } from "./lib/pi-scan/machine-status";
@@ -81,6 +84,7 @@ import { meRouter } from "./routes/me";
 import { notificationsRouter } from "./routes/notifications";
 import { orgSettingsRouter } from "./routes/org-settings";
 import { orgProfileRouter } from "./routes/org-profile";
+import { lookingForListRouter } from "./routes/looking-for-list";
 import { publicRouter } from "./routes/public";
 import { integrationsRouter } from "./routes/integrations";
 import { soundsRouter } from "./routes/sounds";
@@ -168,7 +172,7 @@ app.route("/collections", collectionsRouter);
 app.route("/overview", overviewRouter);
 app.route("/stats", statsRouter);
 app.route("/leaderboard", leaderboardRouter);
-if (process.env.AUTH_PROVIDER !== "local") {
+if (isHostedInstance()) {
   app.route("/match-validations", matchValidationsRouter);
   app.route("/stats-sync", hostedStatsSyncRouter);
 } else {
@@ -181,7 +185,9 @@ app.route("/announcements", announcementsRouter);
 app.route(FEATURE_HIGHLIGHTS_PATH, featureHighlightsRouter);
 app.route("/notifications", notificationsRouter);
 app.route("/org-settings", orgSettingsRouter);
+app.route("/scan-timings", scanTimingsRouter);
 app.route("/org-profile", orgProfileRouter);
+app.route("/looking-for-list", lookingForListRouter);
 app.route("/sounds", soundsRouter);
 app.route("/led-rules", ledRulesRouter);
 app.route("/storage-locations", storageLocationsRouter);
@@ -191,6 +197,7 @@ app.route("/webhooks", webhooksRouter);
 app.route("/billing", billingRouter);
 app.route("/feature-flags", featureFlagsRouter);
 app.route("/business", businessRouter);
+app.route("/bulk-jobs", bulkJobsRouter);
 app.route("/card-holds", cardHoldsRouter);
 app.route("/trade-offers", tradeOffersRouter);
 app.route(BLOCKED_GUESTS_PATH, blockedGuestsRouter);

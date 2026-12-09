@@ -25,6 +25,7 @@ export const EMPTY_CARD_FILTERS: CardFilters = {
 };
 export const COLLECTION_CARDS_SUMMARY_REFRESHING_POLL_MS = 5_000;
 export const STORED_STATS_REFRESHING_POLL_MS = 5_000;
+export const ORG_CARD_STATS_REFRESHED_EVENT = "org_card_stats_refreshed";
 export const RECENT_SCANNED_CARDS_COUNT = 5;
 export const SCAN_SAVE_CARD_LISTS_REFRESH_MS = 15_000;
 export const SCAN_SAVE_COLLECTIONS_REFRESH_MS = 30_000;
@@ -48,6 +49,10 @@ export const UNMATCHED_BULK_REMOVE_CONCURRENCY = 4;
 export const COLLECTION_PREVIEW_IMAGE_COUNT = 3;
 
 export const COLLECTION_CARDS_RAW_CARD_DATA_PARAM = "rawCardData";
+
+export const COLLECTION_CARDS_ALTERNATIVES_PARAM = "alternatives";
+
+export const COLLECTION_CARDS_ALTERNATIVES_COUNT_ONLY = "count";
 
 export const COLLECTION_CARDS_RAW_CARD_DATA_ALL = "all";
 

@@ -1,15 +1,17 @@
 import { CompactCount } from "@/components/compact-value";
+import { DeferredSearchInput } from "@/components/deferred-search-input";
+import { CARD_LIST_SEARCH_DEBOUNCE_MS } from "@/lib/constants/timing";
 import {
   type GroupedScannedCard,
   EMPTY_CARD_FILTERS,
 } from "@magic-vault/shared";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MobileCardActionsDrawer } from "@/features/scanner/components/mobile-card-actions-drawer";
 import { EmptyState } from "@/components/empty-state";
 import { Callout } from "@/components/callout";
-import { ListPagination } from "@/components/list-pagination";
+import { useInView } from "@/hooks/use-in-view";
+import { MOBILE_CARD_LIST_LOAD_AHEAD_MARGIN } from "@/lib/constants/scanner";
 import { Button } from "@/components/ui/button";
-import { MobileSearchInput } from "@/components/mobile-search-input";
 import {
   MOBILE_FILTER_CHIP_ACTIVE_CLASS,
   MOBILE_FILTER_CHIP_CLASS,
@@ -21,6 +23,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CardViewOptionsDrawer } from "@/features/cards/components/card-view-options-drawer";
 import { ClearCardQueryButton } from "@/features/cards/components/clear-card-query-button";
 import { MobileCardTile } from "@/features/scanner/components/mobile-card-tile";
+import { MobileCardQuickFilterChips } from "@/features/collections/components/mobile-card-quick-filter-chips";
 import type { MobileMonitorCardsProps } from "@/lib/interfaces/scanner";
 import {
   IconCards,
@@ -55,12 +58,9 @@ export function MobileMonitorCards({
     setGroupDuplicates,
     entries,
     isLoading,
-    page,
-    pageSize,
-    preferredPageSize,
-    setPageSize,
-    pageCount,
-    setPage,
+    hasMoreCards,
+    isLoadingMoreCards,
+    loadMoreCards,
     stats,
     cardCount,
     matchingCount,
@@ -72,13 +72,13 @@ export function MobileMonitorCards({
     canEditCards && (needsReviewCount > 0 || filters.needsAttention);
   const showUnmatchedChip = unmatchedCount > 0 && !!onOpenUnmatched;
 
-  const paginationRef = useRef<HTMLDivElement>(null);
-  const goToPage = (next: number) => {
-    setPage(next);
-    paginationRef.current
-      ?.closest("[data-scroll-root]")
-      ?.scrollTo({ top: 0 });
-  };
+  const loadMoreSentinelRef = useRef<HTMLDivElement>(null);
+  const isNearListEnd = useInView(loadMoreSentinelRef, {
+    rootMargin: MOBILE_CARD_LIST_LOAD_AHEAD_MARGIN,
+  });
+  useEffect(() => {
+    if (isNearListEnd && hasMoreCards) loadMoreCards();
+  }, [isNearListEnd, hasMoreCards, loadMoreCards, entries.length]);
 
   const [actionsEntry, setActionsEntry] = useState<GroupedScannedCard | null>(
     null,
@@ -88,10 +88,12 @@ export function MobileMonitorCards({
     <>
       <div className="sticky top-0 z-10 flex flex-col gap-3 md:gap-2 bg-background/85 px-4 pt-4 pb-3 backdrop-blur-xl">
         <div className="flex gap-1.5">
-          <MobileSearchInput
-            placeholder={t("mobileMonitor.searchPlaceholder")}
+          <DeferredSearchInput
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onValueChange={setSearchQuery}
+            placeholder={t("mobileMonitor.searchPlaceholder")}
+            delayMs={CARD_LIST_SEARCH_DEBOUNCE_MS}
+            variant="mobile"
           />
           {(!!searchQuery.trim() || activeFilterCount > 0) && (
             <ClearCardQueryButton
@@ -120,8 +122,7 @@ export function MobileMonitorCards({
             triggerClassName={MOBILE_ICON_BUTTON_CLASS}
           />
         </div>
-        {(showReviewChip || showUnmatchedChip) && (
-          <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4">
+        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4">
             {canEditCards && needsReviewCount > 0 && onStartReview && (
               <Button
                 className={MOBILE_FILTER_CHIP_CLASS}
@@ -165,8 +166,37 @@ export function MobileMonitorCards({
               </span>
             </Button>
             )}
+            {(["foil", "nonfoil"] as const).map((finish) => (
+              <Button
+                key={finish}
+                variant="ghost"
+                aria-pressed={filters.finish === finish}
+                className={cn(
+                  MOBILE_FILTER_CHIP_CLASS,
+                  filters.finish === finish
+                    ? MOBILE_FILTER_CHIP_ACTIVE_CLASS
+                    : MOBILE_FILTER_CHIP_IDLE_CLASS,
+                )}
+                onClick={() =>
+                  setFilters({
+                    ...filters,
+                    finish:
+                      filters.finish === finish
+                        ? EMPTY_CARD_FILTERS.finish
+                        : finish,
+                  })
+                }
+              >
+                {t(`mobileMonitor.finishes.${finish}`)}
+              </Button>
+            ))}
+            <MobileCardQuickFilterChips
+              filters={filters}
+              onFiltersChange={setFilters}
+              sets={stats?.sets ?? []}
+              rarities={stats?.rarities ?? []}
+            />
           </div>
-        )}
       </div>
 
       {status === "error" && (
@@ -175,20 +205,6 @@ export function MobileMonitorCards({
         </Callout>
       )}
 
-      <ListPagination
-        alignsEnd
-        className="px-4 pt-2"
-        pagination={{
-          page: page + 1,
-          pageCount,
-          setPage: (nextPage) => goToPage(nextPage - 1),
-          from: page * pageSize + 1,
-          to: page * pageSize + entries.length,
-          total: matchingCount,
-        }}
-        pageSize={preferredPageSize}
-        onPageSizeChange={setPageSize}
-      />
       {isLoading && entries.length === 0 ? (
         <div
           role="status"
@@ -231,21 +247,12 @@ export function MobileMonitorCards({
         </div>
       )}
 
-      <div ref={paginationRef}>
-        <ListPagination
-          alignsEnd
-          className="px-4 pb-8"
-          pagination={{
-            page: page + 1,
-            pageCount,
-            setPage: (nextPage) => goToPage(nextPage - 1),
-            from: page * pageSize + 1,
-            to: page * pageSize + entries.length,
-            total: matchingCount,
-          }}
-          pageSize={preferredPageSize}
-          onPageSizeChange={setPageSize}
-        />
+      <div ref={loadMoreSentinelRef} className="px-4 pb-8">
+        {isLoadingMoreCards && (
+          <p role="status" className="text-center text-xs text-foreground/70">
+            {t("mobileMonitor.loadingMore")}
+          </p>
+        )}
       </div>
       {canEditCards && (
         <MobileCardActionsDrawer

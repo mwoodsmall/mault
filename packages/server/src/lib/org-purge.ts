@@ -24,6 +24,7 @@ import {
   tradeOffers,
   shareLinks,
   intakeLots,
+  bulkJobs,
   moduleConfigs,
   apiKeyUsageDaily,
   orgApiKeys,
@@ -31,6 +32,7 @@ import {
   orgInventorySnapshots,
   collectionValueSnapshots,
   orgSettings,
+  organizationMembershipGrants,
   selfHostedDailyScanStats,
   statsSyncConnections,
   statsSyncKeys,
@@ -114,11 +116,15 @@ export async function purgeOrgData(
   await tx.delete(collectionCards).where(eq(collectionCards.orgId, orgId));
   await tx.delete(accuracyChecks).where(eq(accuracyChecks.orgId, orgId));
   await tx.delete(intakeLots).where(eq(intakeLots.orgId, orgId));
+  await tx.delete(bulkJobs).where(eq(bulkJobs.orgId, orgId));
   await tx.delete(cardSales).where(eq(cardSales.orgId, orgId));
   await tx.delete(fulfilmentOrders).where(eq(fulfilmentOrders.orgId, orgId));
   await tx.delete(tradeOffers).where(eq(tradeOffers.orgId, orgId));
   await tx.delete(cardReservations).where(eq(cardReservations.orgId, orgId));
   await tx.delete(blockedGuests).where(eq(blockedGuests.orgId, orgId));
+  await tx
+    .delete(organizationMembershipGrants)
+    .where(eq(organizationMembershipGrants.orgId, orgId));
   const purgedShareLinks = await tx
     .delete(shareLinks)
     .where(eq(shareLinks.orgId, orgId))
@@ -136,8 +142,8 @@ export async function purgeOrgData(
     .where(eq(orgProfiles.orgId, orgId))
     .returning({ handle: orgProfiles.handle, isPublished: orgProfiles.isPublished });
   await deleteShortLinks([
-    ...[...purgedShareLinks, ...purgedCatalogs, ...purgedStorageLabels].map(
-      (row) => row.shortCode,
+    ...[...purgedShareLinks, ...purgedCatalogs, ...purgedStorageLabels].flatMap((row) =>
+      row.shortCode ? [row.shortCode] : [],
     ),
     ...purgedProfiles.filter((row) => row.isPublished).map((row) => row.handle),
   ]);

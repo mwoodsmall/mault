@@ -48,7 +48,8 @@ For every change (feature, fix, copy, setting, API):
 5. Keep server and API changes compatible with mobile app versions already in the stores: missing new request fields keep old behavior; old endpoints stay.
 6. Meet WCAG 2.2 AA on every surface (see Accessibility).
 7. Put new user-facing features behind a feature flag (see Feature flags) and say which flag.
-8. End with a per-surface summary: changed, unaffected, or not done.
+8. Keep the public `/features` guides in step with the app. A notable new feature gets a guide: a `FEATURE_GUIDE_GROUPS` entry (`planFeature`/`planLimit` when plan-locked) and `features:guides.<key>` in every locale, added when its flag goes on for everyone. A change to an existing feature's behaviour, labels, steps, limits or plan updates its guide in the same task.
+9. End with a per-surface summary: changed, unaffected, or not done, plus whether `/features` was updated.
 
 ## Code style
 
@@ -84,7 +85,8 @@ pnpm + Turborepo, one root `.env`:
 
 ### Auth and roles
 
-- `AUTH_PROVIDER` is `neon` (default) or `local` (`auth/index.ts`); route code never branches on it. Bearer tokens, never cookies. The active org lives in localStorage for both providers.
+- `AUTH_PROVIDER` is `neon` (default) or `local` (`auth/index.ts`); route code never branches on it.
+- Hosted-only features (billing, pricing, linked Pis, match validation, stats-sync receiver vs pusher) check `MAULT_HOSTING` (`hosted`/`self`, server `isHostedInstance()`, web `IS_HOSTED_INSTANCE`, Expo `IS_HOSTED_INSTANCE`), never `AUTH_PROVIDER`: self-hosters can run Neon. Unset falls back to `self` for `local`, `hosted` for `neon` (shared `resolveMaultHosting`). Bearer tokens, never cookies. The active org lives in localStorage for both providers.
 - Org routes: `requireAuth` -> `requireOrg` (`X-Org-Id` adds `org_id` to claims) -> `requireRole`/`requireOrgRole`. SSE (`routes/stream.ts`) rebuilds the same claims; without `org_id` every `orgRls` table reads empty.
 - Staff routes: `requireRole(...PLATFORM_STAFF_ROLES)`; card sync, card database tools, plans and developer stay `requireRole("admin")`. Web gates with `useRole().isStaff`, `AdminGuard`, `adminOnly`.
 - `ORG_SETTINGS_MANAGER_ONLY_KEYS` are owner/admin only: `PUT /org-settings` refuses a member only when one actually changes (clients resend whole drafts).
@@ -100,6 +102,7 @@ pnpm + Turborepo, one root `.env`:
 - User-scoped access goes through `authQuery(jwtClaims, tx => ...)`, which switches to role `authenticated` (the app role has BYPASSRLS). Plain `db` is only for intentional bypass (sync, webhooks, bootstrap, stats), so org filters stay in every query.
 - New user/org tables use `.enableRLS()` + `crudPolicy` and need grants in `db/bootstrap-local.sql`.
 - Hosted must run `auth.user_id()` in the same statement before `set_config('request.jwt.claims', ...)`: `pg_session_jwt` loading inside the membership check wipes the claims.
+- Under RLS only leakproof operators become index conditions: compare a `timestamp` column to a `timestamp`, never a `date`. Reads of `collection_cards` by collection also state `cc.org_id` as a literal; the `collection_cards_collection_org_dependency` statistic (created in a migration, not in `schema.ts`) keeps the policy's `org_id` clause from collapsing row estimates.
 - Never spread a request body into `.set()`/`.values()`: list fields explicitly (`pickCalibrationValues`).
 - A request holds at most one pooled connection: run cached aggregates before or after its transaction, never in parallel. Single statements issued while a transaction may be open use `singleStatementDb`, never `db`.
 - Neon scales to zero after ~5 idle minutes, so nothing may poll the DB on a timer. `/public/health` only runs `select 1` while the pool already holds connections; uptime monitors use `/public/version` and monitored endpoints never touch the database.
@@ -113,7 +116,8 @@ pnpm + Turborepo, one root `.env`:
 
 - Hard-deleted only: `collection_cards`, unmatched scan photos, `cards`, `webhook_endpoints`, whole-org purges, closed trade offers and reservations, `blocked_guests` (unblock). Everything else sets `is_deleted`.
 - Every read, count, limit check and lookup filters `is_deleted = false` (including `with:` blocks and raw SQL). Uniqueness uses partial indexes on live rows; upserts set `isDeleted: false`.
-- A new soft-deletable table needs the column, filtered reads, `DELETED_ITEM_TYPES` and `routes/admin/deleted-items-sources.ts`.
+- A new soft-deletable table needs the column, filtered reads, `DELETED_ITEM_TYPES` and `routes/admin/deleted-items-sources.ts`. An org-owned one also needs `deleted_at` with the `stamp_soft_delete_time` trigger (deletes rarely touch `updated_at`) and an entry in `lib/deleted-items-purge.ts` (`deleted-items-purge.test.ts` checks).
+- Org-owned soft-deleted rows are hard-deleted `DELETED_ITEM_RETENTION_DAYS` after `deleted_at` by `scripts/purge-deleted-items.ts` (hosted: daily `deleted-items-purge.yml`, self-hosted by hand; `--dry-run` only counts). Platform tables (games, announcements, feature highlights) are never purged, and intake lots or storage locations that cards still reference are kept.
 - Staff restore deleted items per organization: the web admin Organizations page (path `users`) lists organizations with a Users drawer (impersonation) and a Deleted items drawer (`GET /admin/deleted?orgId=`, `platform` for items with no organization); without `orgId` the endpoint still lists everything for the Expo admin screen.
 ### Auditing
 
@@ -131,14 +135,17 @@ pnpm + Turborepo, one root `.env`:
 - `requireOrg` bumps the org data generation after every non-GET unless `markRequestAsReadOnly`; writers outside `requireOrg` call `invalidateOrgReadCaches`.
 - `invalidateOrgCardReadCaches` spares `isUnaffectedByCardWrites` caches; a new cache is card-dependent unless no card save can change it.
 - `emitToOrg` flushes the org's read caches unless the event is in `ORG_EVENTS_WITHOUT_DATA_CHANGES`: status-only events (machine status, Pi state) belong there.
+- Stored snapshots (`lib/stored-snapshots.ts`) compute on their own `storedSnapshotPool`; `isRefreshing` means a compute is running (a stale read waiting out its spacing is not refreshing) and failed computes back off like slow ones. Home reads the single `home-snapshot` org variant and refetches on `ORG_CARD_STATS_REFRESHED_EVENT`, never by polling. Everything Home derives from `collection_cards` (values, picks, recent cards, 14-day counts by `scanned_at`) lives in that snapshot, so `/overview` requests only fetch the picked rows by guid: a new Home figure joins the snapshot and bumps `ORG_HOME_SNAPSHOT_PAYLOAD_VERSION`. Snapshot SQL reaches cards through live collections (`collection_id` index conditions, `OFFSET 0` laterals), never an org-wide or platform-wide index scan, since deleted collections keep their cards. The Home and stats snapshot computes (and Home's pending read) run with `ORG_CARD_SNAPSHOT_TRANSACTION_SETTINGS` (nested loops and bitmap scans off, so the plan never depends on row estimates): every table read in that SQL is a lateral, since a plain join to a table there scans the whole table. The pending payload is loaded once per refresh, not per request, and a stale snapshot whose last compute outlasted `STORED_SNAPSHOT_STALE_WAIT_MS` is served without waiting.
+- The stats report is one stored snapshot per scope (org or collection) holding every range's figures and a year of daily activity; `statsReportForRange` derives the requested range, so a new range-dependent figure is stored per range, never as a snapshot per range. Its per-card pass (and Home's) is an index-only scan of `collection_cards_inventory_group_idx`: a new per-card input joins that index after the grouping columns, and only the top cards read table rows.
 - `GET /collections` takes card counts from `collection_card_stats` only for collections with no dirty mark (`loadStoredCollectionCardCounts`) and counts the rest exactly.
 
 ### Plans and billing
 
-- A plan feature or limit is a `shared` key (`PLAN_FEATURE_KEYS`/`PLAN_LIMIT_KEYS`) plus its check, applied on create/enable only. Exceptions: `membersPerOrg` is checked on every request (402 `member_seat_limit`, never 403); `organizations` is client-side.
+- A plan feature or limit is a `shared` key (`PLAN_FEATURE_KEYS`/`PLAN_LIMIT_KEYS`) plus its check, applied on create/enable only. Exceptions, both checked on every request in `requireOrg` and the stream (402, never 403): `membersPerOrg` (`member_seat_limit`) and `organizations` (`organization_membership_limit`, flag `organizationMembershipLimit`), which counts a user's memberships in orgs whose plan has a limit in join order (Business is unlimited). Memberships seen while their org had no limit or the flag was off are stored in `organization_membership_grants` and stay unlocked; billing routes use `requireOrgWhileMembershipLocked` so owners can still upgrade.
+- The landing pricing section (`features/landing`) lists every plan key: a new or widened plan feature or limit updates its `landing:pricing` copy (all locales, `plan-bullets.test.ts` checks) in the same change. One still behind a feature flag goes in shared `PLAN_KEY_RELEASE_FLAGS`, which keeps it off the page until that flag is on for everyone.
 - `businessTools` is "Buy and sell" in copy.
 - Admins preview tiers with `X-Plan-Preview`, so plan checks go through `plan-config`, never `org_billing.plan`.
-- Read prices via `findPlanPriceId`, never env vars. The webhook derives the plan from the price ID. `org_billing` is written only by `syncOrgBillingFromStripe`.
+- Read prices via `findPlanPriceId`, never env vars. The webhook derives the plan from the price ID. `org_billing` is written only by `syncOrgBillingFromStripe`. The one exception is the demo seeder (`scripts/seed-demo-org.ts`), which gives its own org `business` with no Stripe ids.
 - The API overwrites the portal's default config per process, so dashboard portal settings don't stick.
 
 ### Public API and webhooks
@@ -212,17 +219,20 @@ pnpm + Turborepo, one root `.env`:
 - Grids never sort by a game's own price fields: `cardSortableFields` adds `$price.usd`/`$price.eur`.
 - `scripts/sync-prices.ts` is scheduled only (hosted: `price-sync.yml`). TCGplayer prices come from TCGTracking per set, refetched only when its modified markers change.
 - `card_price_history` (cents, one row per card and UTC day, only changed rows) is written only by `refreshCardPrices`; clients fill gaps with `cardPriceHistorySeries`.
+- `refreshCardPrices` reads `cards.data` through the adapter's `priceRefreshDataSql` when set (Scryfall drops `SCRYFALL_KEYS_UNUSED_BY_PRICING`, ~74% of the bytes): pricing that starts reading one of those raw keys must take it off the list.
 
 ## Scanning
 
 Scan decisions live in `shared` (`runScanWorkflow`, `runScanDisposition`, scan plans, identify helpers), never only in a React hook or a separate Pi algorithm. Camera, inference, serial/GPIO, HTTP and UI effects stay in adapters; new host state goes through org-scoped session snapshots/events. Checklist: `CONTRIBUTING.md#shared-scanning-features-and-pi-host`.
+
+Scan timing diagnostics are opt-in and org-scoped, retain at most 500 records in server memory until restart/cache clear, and must never change scan ordering or invalidate inventory caches. Native app instrumentation is not implemented; the report UI is desktop web/Electron and Pi mobile web.
 
 ### Card matching
 
 - Matching is in-memory (`lib/card-match-index.ts`, brute-force cosine per game and lang, never SQL). `cardDistanceSql` only scores an explicit id list; a new SQL nearest-neighbour query needs its own index and `hnsw.iterative_scan`.
 - Segments hold int8 embeddings and interned text: read rows via `cardIdOfRow`/`nameOfRow`/`setCodeOfRow`/`collectorNumberOfRow`.
 - Identify's nearest-face search runs in `worker_threads` (`lib/card-match-search-pool.ts`, `CARD_MATCH_SEARCH_WORKERS`, 0 keeps it on the main thread). The arrays in `CARD_MATCH_ARRAYS_SHARED_WITH_WORKERS` must stay `SharedArrayBuffer`-backed or the search falls back to the main thread; `card-match-worker.ts` is its own tsup entry and imports only `card-match-nearest.ts`.
-- Loading uses `backgroundLoadDb` (own pool, intentional RLS bypass). A 60 s signature check reloads changed games; `refreshStoredData` sets `updated_at` so other processes notice.
+- Loading uses `backgroundLoadDb` (own pool, intentional RLS bypass). A 60 s signature check reloads changed games once their signature has been stable for `CARD_MATCH_INDEX_RELOAD_QUIET_MS` (at most `CARD_MATCH_INDEX_RELOAD_MAX_DELAY_MS` late), since runner-side syncs and printing-mark batches change it every minute and each reload pulls the whole segment; `refreshStoredData` sets `updated_at` so other processes notice.
 - Snapshots (`lib/card-match-snapshots.ts`): bump `CARD_MATCH_SNAPSHOT_FORMAT_VERSION` when segment fields, quantization or interning change.
 - Adapter match flags are stored on `cards` and refilled in the background when stale; sync never writes them, so every write to `data`, `set_code` or `card_id` must set `updated_at`.
 - Regular printings beat promos and list reprints (`rarePrintingSql`, `regular-printing-preference.ts`): a promo never wins on image alone. A confident printing mark or explicit preferred set still wins.
@@ -380,6 +390,7 @@ Install, updates and privileges:
 - The UI calls a `bin_sets` row a "preset", never a "set". Presets carry only their game's `guid`, `key` and `name`: read field definitions from the collection's game or `/games`.
 - Alphabet sort passes come from shared `planAlphabetPasses`.
 - Multi-stage presets are `preset_workflows` with ordered steps referencing ordinary presets; activating a preset directly deactivates the game's workflows.
+- RI order presets (`is_order_sort_mode`, flag `orderSort`) store the imported TCGplayer RI on `bin_sets.order_sort`; each line's game comes from its set name in `tcgplayer_products` (unknown sets take the previous line's game). They are sort-only, match scans to lines by name, then number, then set name in shared `order-sort.ts`, and count a pass's progress only from bin contents scanned after `order_sort_step_started_at`, so every surface keeps bin contents through `tracksScanBinContents`.
 
 ### Share links and public pages
 
@@ -406,6 +417,12 @@ Install, updates and privileges:
 
 - One `org_profiles` row per org (every plan), public at `/@handle`; unpublishing hides it (no soft delete). Showcased cards are stored as `collection_card_id`s in owner order and served through `orgProfileScope` (`ordersByCollectionCardIds`).
 - `PUT /org-profile` answers 200 with an `errorCode`, never 403; owner/admin only via `canManageOrgSettings`.
+
+### Looking for list
+
+- One list per org (flag `lookingForList`, every plan): catalog card references (`gameKey`, `lang`, `cardId`) in owner order in `org_settings.looking_for_cards`, written only by `PUT /looking-for-list` (owner/admin, 200 with an `errorCode`, never 403), never by `PUT /org-settings`.
+- Guests read it only on trade links (`.../trade-offers/looking-for`) and shop catalogs (`/public/shop-catalog/looking-for`) through `loadPublicLookingForCards`, which answers an empty list while the flag is off for that org (staff rollout alone shows nothing publicly). Cards are `TradeOfferCardOption`s, so a guest adds one straight to an offer.
+- Owner trade screens (web `TradeLookingForUpdate`, Expo the same) match received cards to the list by exact printing through shared `lookingForCardsInTrade` and only ever remove them on the owner's press (with Undo), never automatically.
 
 ### Trades
 
@@ -440,7 +457,7 @@ Install, updates and privileges:
 
 ### Other hosted features
 
-- Match validation is hosted-only (not mounted with `AUTH_PROVIDER=local`).
+- Match validation is hosted-only (not mounted with `MAULT_HOSTING=self`).
 - Stats sync: self-hosted instances push only daily scan counts to hosted (`/stats-sync`). Synced counts never enter `scan_stats` or platform stats; leaderboards include them only with `includeSelfHosted=true`.
 - What's new merges shared `RELEASE_FEATURE_HIGHLIGHTS` with staff `feature_highlights` (`lib/feature-highlight-selection.ts`). Uploaded media is `storage:<key>`, presigned on read; videos stay under nginx's 32 MB limit. Highlight text is i18n keys, so search is on-device.
 
@@ -508,7 +525,7 @@ Product rules:
 - Hand-scan first: the app scans into a phone-local target and never calls `set-active`.
 - Queued scan saves carry the `userId` that made them and replay only while that account is signed in; a replayed save's 403 never signs out.
 - Sorters connect over BLE or the Wi-Fi relay, never USB. Android needs `ensureBlePermissions` first.
-- The app creates accounts (sign-up screen and social sign-in), so the App Store requires in-app deletion: Delete account (flag `accountDeletion`, hosted only) must stay reachable from Account on the app and the web. It works like Neon's own account page: clients delete or leave each organization from `GET /me/account-deletion`, `DELETE /me/account` removes app rows, then the client calls Neon Auth `delete-user` (password when one is linked, else a session under a day old, else sign in again: shared `accountDeletionReauthentication`).
+- The app creates accounts (sign-up screen and social sign-in), so the App Store requires in-app deletion: Delete account (flag `accountDeletion`, hosted only, needs `NEON_API_KEY`/`NEON_PROJECT_ID`/`NEON_BRANCH_ID`) must stay reachable from Account on the app and the web. Clients first confirm a linked password by signing in again (else a session under a day old, else sign in again: shared `accountDeletionReauthentication`), then delete or leave each organization from `GET /me/account-deletion`, then `DELETE /me/account` removes app rows and the Neon Auth user through Neon's management API. Neon Auth's `/delete-user` endpoint isn't supported.
 - A signed-in user with no organization creates one from Home (`organization-new`); the sign-in screen never links to web sign-up.
 - App copy and server messages the app can show never say "upgrade" or point at the web to buy or manage a plan (App Store 3.1.1): say what the plan includes, at most "Higher plans include more".
 - Admin is native for staff; hardware, developer and impersonation stay web-only.
@@ -518,6 +535,7 @@ UI:
 - Native controls (Compose in base files, SwiftUI in `*.ios.tsx`), not the web look; radii from `theme.ts` by role.
 - Loading is skeletons or `LoadingLogo`, never `ActivityIndicator`. A failed load with no data renders `QueryErrorState`, never defaults or an empty list.
 - Settings pages render through `SettingsPage` (native sections, draft `SaveBar`).
+- iOS sliders are the SwiftUI `Slider` (`slider.ios.tsx`): a JS `PanResponder` can never win against the navigation back swipe or a sheet drag.
 - `SwitchRow` toggles from the whole row (an RN `Switch` inside a SwiftUI sheet can't be reached).
 - iOS buttons get their disabled look from SwiftUI alone (extra RN opacity makes labels unreadable).
 - `PageHeader` `options` must stay referentially stable (a new object loops `setOptions`).
@@ -525,6 +543,7 @@ UI:
 - Bottom sheets go through `Sheet`; iOS can't present a sheet while another animates away (`useQueuedSheetPresentation`). Drawer-like routes are native `formSheet`s (`SHEET_ROUTE_PATTERN`); Android form sheets can't host a pushed page.
 - iOS form sheets: `sheetOptions` adds `bottom: 0`, sheet screens keep their root `View` `collapsable={false}`, actions go in `PinnedActionsLayout`'s bottom bar, never a `KeyboardAvoidingView` root.
 - iOS widgets (`expo-widgets`): the `"widget"` layout runs in the extension and can reference only `@expo/ui` components, modifiers and `PlatformColor`, with pre-translated strings; shared layouts are imported by relative path. Keep system margins and flexible frames, never fixed heights.
+- iOS widgets get data only from the app (the extension never fetches): `useHomeWidgetSync` pushes while the app runs and once more as it goes to the background, and the `expo-background-task` task (`background-widget-refresh.ios.ts`, a `BGProcessingTask` the system schedules, 15 minutes at the soonest) refreshes them while it is closed through shared `buildHomeWidgetSnapshots`. The background task has no stream, so it never writes the scanner widget (`liveScanners: null`). Card of the day in the large size shows only its scope's first card, from the `normal` image (`WidgetCard.largeImageUri`); every other widget image is the `small` one.
 
 Camera and inference:
 

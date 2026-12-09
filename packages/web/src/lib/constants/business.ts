@@ -1,3 +1,4 @@
+import type { PageRequest } from "@/lib/interfaces/pagination";
 import type {
   SettingsSectionSkeletonProps,
   TableSkeletonColumn,
@@ -11,8 +12,12 @@ import type {
 import type { PickImportFormValues } from "@/schemas/business.schema";
 import type { PricingRuleFormValues } from "@/schemas/pricing-rule-form.schema";
 import {
+  type Icon,
   IconBookmark,
   IconCash,
+  IconCircleCheck,
+  IconCircleX,
+  IconClock,
   IconCoins,
   IconPackageExport,
   IconPencil,
@@ -30,6 +35,7 @@ import {
   SALES_REPORT_BUY_PARAM,
   type BuyStartFormValues,
   type CardCostFormValues,
+  type IntakeLotStatus,
   type SellPriceFormValues,
   type CsvImportField,
   type RepriceScope,
@@ -92,6 +98,7 @@ export const picksPath = (orderGuid?: string | null) =>
 
 export const INTAKE_LOT_PARAM = "lot";
 export const BUSINESS_STATUS_FILTER_ALL = "all";
+export const PICK_ASSIGNEE_UNASSIGNED_VALUE = "unassigned";
 export const BUSINESS_OVERVIEW_VIEW_PARAM = "view";
 export const BUSINESS_OVERVIEW_RANGE_PARAM = "range";
 export const BUSINESS_OVERVIEW_COLLECTION_PARAM = "collection";
@@ -105,18 +112,16 @@ export const BUSINESS_ATTENTION_ICONS = {
   toPull: IconTruckDelivery,
   openIntake: IconCash,
 } as const;
+export const ORDER_SHORT_LINE_SUBSTITUTE_BUTTONS = 3;
+export const REPRICE_UNDO_TOAST_DURATION_MS = 15_000;
+export const PICK_ALL_RESERVATIONS_BUSY_KEY = "pick-all-reservations";
+export const READY_PICKS_PATH = `${PICKS_PATH}?status=ready`;
+
 export const BUSINESS_SECTION_PATHS = {
   intake: INTAKE_PATH,
   picks: PICKS_PATH,
   reservations: RESERVATIONS_PATH,
 } as const;
-export const BUSINESS_INVENTORY_COLUMNS = [
-  "name",
-  "cardCount",
-  "totalValue",
-  "costBasis",
-  "margin",
-] as const;
 export const intakeLotPath = (lotGuid: string) => `${INTAKE_PATH}?${INTAKE_LOT_PARAM}=${lotGuid}`;
 export const BUSINESS_SECTION_VIEWS = [
   BUSINESS_INTAKE_VIEW,
@@ -127,21 +132,31 @@ export const BUSINESS_SECTION_VIEWS = [
   BUSINESS_LABELS_VIEW,
   BUSINESS_CATALOGS_VIEW,
 ] as const;
+export const BUSINESS_OVERVIEW_SECTION_HEADING_CLASS =
+  "font-heading text-base font-semibold text-foreground md:text-sm";
+export const BUSINESS_OVERVIEW_ROW_CLASS =
+  "flex w-full items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-foreground/6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:gap-2";
 export const BUSINESS_PAGE_VIEWS = [BUSINESS_OVERVIEW_MAIN_VIEW, ...BUSINESS_SECTION_VIEWS] as const;
+export const BUSINESS_MOBILE_PAGE_VIEWS = [
+  BUSINESS_OVERVIEW_MAIN_VIEW,
+  BUSINESS_INTAKE_VIEW,
+  BUSINESS_PICKS_VIEW,
+  BUSINESS_RESERVATIONS_VIEW,
+  BUSINESS_SALES_VIEW,
+  BUSINESS_PRICING_VIEW,
+  BUSINESS_CATALOGS_VIEW,
+] as const;
 export const BUSINESS_PAGE_VIEW_PATHS = {
   [BUSINESS_OVERVIEW_MAIN_VIEW]: ORDERS_PATH,
   ...BUSINESS_VIEW_PATHS,
 } as const;
 export const ORDER_PARAM = ORDER_PICK_SEARCH_PARAM;
 
-export const INTAKE_LIVE_REFETCH_MS = 4000;
-export const INTAKE_BANNER_REFETCH_MS = 10000;
 export const INTAKE_LOT_CARDS_PAGE_SIZE = 50;
 export const SCANNER_BUY_RECENT_CARDS_COUNT = 10;
 export const SCANNER_BUY_RECENT_CARDS_PAGE = 1;
 export const FLEET_REFETCH_MS = 15_000;
 export const BUSINESS_LIST_SKELETON_COUNT = 5;
-export const BUSINESS_LIST_SEARCH_DEBOUNCE_MS = 300;
 export const ACTIVITY_ALL_FILTER = "all";
 
 export const ORDER_PULL_SHEET_HEADERS = [
@@ -199,6 +214,11 @@ export const STATUS_BADGE_VARIANTS: Record<
   fulfilled: "success",
   completed: "success",
   cancelled: "secondary",
+};
+export const INTAKE_STATUS_ICONS: Record<IntakeLotStatus, Icon> = {
+  open: IconClock,
+  accepted: IconCircleCheck,
+  cancelled: IconCircleX,
 };
 export const INTAKE_CARD_PARAM = "card";
 export const INTAKE_REVIEW_PARAM = "review";
@@ -287,11 +307,9 @@ export const BUSINESS_DETAIL_SKELETON_ROWS = 8;
 export const PICK_SKELETON_ROWS = 4;
 export const FLEET_DEVICE_SKELETON_COUNT = 3;
 export const FLEET_ALERT_SKELETON_ROWS = 3;
-export const BUSINESS_OVERVIEW_CHART_SKELETON_COUNT = 2;
-export const BUSINESS_OVERVIEW_PERFORMANCE_SKELETON_TILES = 4;
+export const BUSINESS_OVERVIEW_SECTION_SKELETON_COUNT = 2;
+export const BUSINESS_OVERVIEW_SECTION_SKELETON_TILES = 2;
 export const BUSINESS_OVERVIEW_TODO_SKELETON_ROWS = 2;
-export const BUSINESS_OVERVIEW_LIST_SKELETON_ROWS = 3;
-export const BUSINESS_OVERVIEW_LIST_SKELETON_PANELS = 2;
 export const SCANNER_BUY_RECENT_CARDS_SKELETON_ROWS = 3;
 export const SHOP_CATALOG_SKELETON_ROWS = 2;
 export const SHOP_CATALOG_EDITOR_SKELETON_SECTIONS: readonly SettingsSectionSkeletonProps[] = [
@@ -312,11 +330,11 @@ export const PRICING_RULE_EXAMPLE_MARKET_PRICES = [0.5, 5, 25, 100] as const;
 export const BUSINESS_PRICING_CHANGES_TAB = "changes";
 export const BUSINESS_PRICING_TABS = ["market", "selling", "buying", BUSINESS_PRICING_CHANGES_TAB] as const;
 export const BUSINESS_PRICING_TAB_PARAM = "tab";
+export const BUSINESS_PRICING_DEFAULT_TAB = "selling";
 export const PRICING_RULES_HOW_IT_WORKS_STEPS = ["first", "second", "third"] as const;
 export const PRICING_RULE_EXTRA_OPTION = "extra";
 export const PRICING_SELLING_PATH = `${BUSINESS_PRICING_PATH}?${BUSINESS_PRICING_TAB_PARAM}=selling`;
 export const PRICING_CHANGES_PATH = `${BUSINESS_PRICING_PATH}?${BUSINESS_PRICING_TAB_PARAM}=${BUSINESS_PRICING_CHANGES_TAB}`;
-export const OVERVIEW_PRICE_CHANGES_LIMIT = 8;
 export const PRICING_RULE_PATH_PATTERN = `${BUSINESS_PRICING_PATH}/rules/:ruleId`;
 export const LEGACY_PRICING_RULE_PATH_PATTERN = "/app/settings/pricing/rules/:ruleId";
 
@@ -376,3 +394,5 @@ export const PRICING_RULE_TEMPLATES: readonly PricingRuleTemplate[] = [
   { key: "scratch", icon: IconPencil, values: {} },
 ];
 export const REPRICE_ALL_INVENTORY_SCOPE: RepriceScope = {};
+
+export const INTAKE_HISTORY_PAGE: PageRequest = { page: 1, selected: null };

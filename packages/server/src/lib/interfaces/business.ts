@@ -2,12 +2,14 @@ import type {
   AccuracySampleResult,
   ActivityAction,
   DeviceAlertType,
+  BulkJob,
 } from "@magic-vault/shared";
 
 export interface ActivityLogInput {
   action: ActivityAction;
   summary?: string | null;
   details?: Record<string, unknown> | null;
+  occurredAt?: Date;
 }
 
 export interface DeviceAlertInput {
@@ -42,6 +44,7 @@ export interface IntakeLotRow {
   closedByUserId: string | null;
   acceptedAt: Date | null;
   closedAt: Date | null;
+  bulkJob: BulkJob | null;
   createdAt: Date;
   collectionGuid: string | null;
   collectionName: string;
@@ -69,6 +72,8 @@ export interface PullSheetRow {
 export interface SoldCardRow {
   scan_id: string;
   card_id: string;
+  game_key: string | null;
+  lang: string | null;
   name: string;
   set_code: string | null;
   collector_number: string | null;
@@ -128,6 +133,10 @@ export interface OrderSubstituteCandidateRow {
 export interface SaleQueryRow {
   guid: string;
   sold_at: Date | string;
+  card_id: string;
+  game_key: string | null;
+  lang: string | null;
+  image_url: string | null;
   card_name: string;
   set_code: string | null;
   collector_number: string | null;
@@ -141,3 +150,4 @@ export interface SaleQueryRow {
   buy_guid: string | null;
   buy_name: string | null;
 }
+

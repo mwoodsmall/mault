@@ -1,3 +1,4 @@
+import type { ScanRouteReason } from "@magic-vault/shared";
 import type { useCardActions } from "@/features/cards/api/use-card-actions";
 import type {
   FetchQueryOptions,
@@ -5,9 +6,11 @@ import type {
   UseQueryOptions,
 } from "@tanstack/react-query";
 import type { HotkeyId } from "@/lib/interfaces/hotkeys";
-import type { CARD_DETAIL_VIEW_MODES } from "@/lib/constants/cards";
+import type { CARD_DETAIL_STATUS_TONE_CLASSES, CARD_DETAIL_VIEW_MODES } from "@/lib/constants/cards";
 import type {
   CardCondition,
+  CardFinish,
+  CatalogGame,
   CardMarketplaceListings,
   CardSortDirection,
   CardTag,
@@ -48,15 +51,19 @@ export interface CardSearchPickerProps {
   initialQuery?: string;
   disabled?: boolean;
   onSelect: (card: PlayingCard) => void;
+  onTopResultChange?: (card: PlayingCard | null) => void;
 }
 
 export interface CardTileCaptionProps {
   card: Pick<PlayingCard, "name" | "rarity" | "set" | "setName" | "collectorNumber" | "lang">;
+  language?: string | null;
   price?: number | null;
+  priceAtScan?: number | null;
   foilPrice?: number | null;
   nameAddon?: ReactNode;
   metaAddon?: ReactNode;
   isRarityDecorative?: boolean;
+  stacksPrices?: boolean;
   className?: string;
 }
 
@@ -69,6 +76,8 @@ export interface CardSearchResultTileProps {
   card: PlayingCard | PlayingCardWithDistance;
   disabled?: boolean;
   isSelected?: boolean;
+  selectedLabel?: string;
+  isCompact?: boolean;
   className?: string;
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
   onKeyDown?: (event: KeyboardEvent<HTMLButtonElement>) => void;
@@ -104,6 +113,7 @@ export interface CardSortOptionsProps {
 
 export interface CardDetailsListProps {
   card: PlayingCard;
+  showsName?: boolean;
 }
 
 export interface CardScanOriginListProps {
@@ -132,6 +142,72 @@ export interface CardDetailTitleProps {
   trailing?: ReactNode;
 }
 
+export interface CardAttributeBadgeOption {
+  value: string;
+  label: string;
+}
+
+export interface CardAttributeBadgeMenuProps {
+  label: string;
+  value: string;
+  options: CardAttributeBadgeOption[];
+  onChange: (value: string) => void;
+  icon?: ReactNode;
+  className?: string;
+}
+
+export interface CardPrintingsSectionProps {
+  card: PlayingCard;
+  game: CatalogGame;
+  finish: CardFinish;
+  condition?: CardCondition;
+  onSelectPrinting: (printing: PlayingCard) => void;
+}
+
+export interface CardPrintingSetGroup {
+  setCode: string;
+  setName: string;
+  printings: PlayingCard[];
+}
+
+export interface CardPrintingRowProps {
+  printing: PlayingCard;
+  isCurrent: boolean;
+  price: number | null;
+  onSelect: () => void;
+}
+
+export type CardDetailStatusTone = keyof typeof CARD_DETAIL_STATUS_TONE_CLASSES;
+
+export interface CardDetailStatus {
+  key: string;
+  icon: ReactNode;
+  label: string;
+  tone: CardDetailStatusTone;
+}
+
+export interface CardDetailStatusLineProps {
+  statuses: CardDetailStatus[];
+}
+
+export interface CardDetailMobileHeaderLocation {
+  icon: ReactNode;
+  label: string;
+}
+
+export interface CardDetailMobileHeaderProps {
+  card?: PlayingCard;
+  name: string;
+  typeLine?: string | null;
+  price?: number | null;
+  showsPrice: boolean;
+  location?: CardDetailMobileHeaderLocation | null;
+  statuses: CardDetailStatus[];
+  showsThumbnail: boolean;
+  onOpenImage?: () => void;
+  trailing?: ReactNode;
+}
+
 export interface CardDetailPrintingProps {
   card: Pick<PlayingCard, "set" | "setName" | "rarity" | "collectorNumber">;
 }
@@ -147,6 +223,7 @@ export interface CardDetailArtProps {
 
 export interface CardRulesSectionProps {
   card: PlayingCard;
+  showsName?: boolean;
 }
 
 export interface CardPricesSectionProps {
@@ -157,6 +234,8 @@ export interface CardPricesSectionProps {
   foilType?: string | null;
   stamp?: string | null;
   condition?: CardCondition | null;
+  leading?: ReactNode;
+  afterPriceDetails?: ReactNode;
   children?: ReactNode;
 }
 
@@ -209,6 +288,14 @@ export interface CardImageViewerProps {
   onShowOcrRegionsChange?: (show: boolean) => void;
   ocrRegions?: OcrOverlayRegion[];
   printingMarks?: PrintingMarkRegion[];
+  capturedSideFlip?: CardImageViewerFlip;
+  referenceBackImageUrl?: string | null;
+}
+
+export interface CardImageViewerFlip {
+  label: string;
+  isFlipped: boolean;
+  onFlip: () => void;
 }
 
 export interface PriceTableRow {
@@ -325,13 +412,14 @@ export interface AddCardButtonGroupProps {
 
 export interface CardToolbarProps {
   leading?: ReactNode;
-  extraActions?: ReactNode;
+  onShareLink?: () => void;
   onAddCard?: () => void;
   onQuickAdd?: () => void;
   onImportScans?: () => void;
   onImportCsv?: () => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
+  isLoadingCards?: boolean;
   sortKey: string | null;
   onSortChange: (key: string | null) => void;
   sortableFields: FieldMeta[];
@@ -410,6 +498,7 @@ export interface ScannedCardItemProps {
   isFoil?: boolean;
   foilType?: string;
   condition?: CardCondition;
+  language?: string | null;
   isDownloaded?: boolean;
   marketplaceListings?: CardMarketplaceListings;
   isReadyToList?: boolean;
@@ -417,6 +506,7 @@ export interface ScannedCardItemProps {
   showBinLocation?: boolean;
   storageLocation?: CardStorageLocation;
   scanIds?: readonly string[];
+  routeReason?: ScanRouteReason;
 }
 
 export interface ScannedCardTableRow {
@@ -459,6 +549,9 @@ export interface SelectionActionBarProps {
   selectedCount: number;
   selectionLabel?: string;
   onClear: () => void;
+  onSelectAll?: () => void;
+  selectAllLabel?: string;
+  isSelectingAll?: boolean;
   children: ReactNode;
   className?: string;
 }
@@ -610,6 +703,17 @@ export interface ScanDraftOptions {
   setCardAcquisitionCost: (scanId: string, cost: number | null) => void;
 }
 
+export interface LanguagePrintingCheckOptions {
+  collectionGuid: string | undefined;
+  scanId: string | undefined;
+  onLanguageAvailable: (language: string) => void;
+}
+
+export interface UnavailableLanguageChoice {
+  scanId: string;
+  language: string;
+}
+
 export interface CardDetailScope {
   collection: Collection | null;
   actions?: CardDetailActions;
@@ -642,7 +746,7 @@ export interface CardTagsMenuProps {
   isReviewed?: boolean;
   isAutoReviewed?: boolean;
   wasCorrected?: boolean;
-  useSheet: boolean;
+  showsAsListRow: boolean;
 }
 
 export interface CardDetailPanelProps {
@@ -651,6 +755,7 @@ export interface CardDetailPanelProps {
   onRemove?: () => void;
   currentCard?: PlayingCardWithDistance;
   alternativeMatches?: PlayingCardWithDistance[];
+  alternativeMatchCount?: number;
   lowConfidenceMatch?: boolean;
   wasCorrected?: boolean;
   isReviewed?: boolean;
@@ -664,6 +769,7 @@ export interface CardDetailPanelProps {
   condition?: CardCondition;
   language?: string;
   binNumber?: number;
+  routeReason?: ScanRouteReason;
   onPrev?: () => void;
   onNext?: () => void;
   hasPrev?: boolean;
@@ -830,6 +936,7 @@ export interface CardQueryStateOptions {
 export interface DebouncedSearchParamTextOptions {
   isPersistedInUrl?: boolean;
   paramNamesClearedOnChange?: readonly string[];
+  debounceMs?: number;
 }
 
 export interface CardThumbnailProps {
@@ -1167,4 +1274,39 @@ export interface PendingCardCorrection {
   currentCard: PlayingCard;
   correctedCard: PlayingCard;
   applyCorrection: () => void;
+}
+
+export interface ViewedCollectionBulkEdits {
+  confirmCard: (scanId: string) => void;
+  setCardsFoilType: (scanIds: string[], foilType: string | null) => void;
+  setCardsCondition: (scanIds: string[], condition: CardCondition) => void;
+  setCardsTags: (scanIds: string[], tags: CardTag[], enabled: boolean) => void;
+  removeCardsWithUndo: (scanIds: string[]) => void;
+}
+
+export interface RememberedCardView {
+  sortKey: string | null;
+  filters: CardFilters;
+}
+
+export interface RememberedCardViewOptions extends RememberedCardView {
+  collectionGuid: string | undefined;
+  activeFilterCount: number;
+  setSortKey: (sortKey: string | null) => void;
+  setFilters: (filters: CardFilters) => void;
+}
+
+export interface CardSearchInputProps {
+  value: string;
+  onChange: (query: string) => void;
+  isLoading: boolean;
+}
+
+export interface ScannedCardGridTileProps {
+  entry: GroupedScannedCard;
+  isSelected: boolean;
+  canListOnMarketplaces: boolean;
+  showsRouteReasons: boolean;
+  onOpenScan: (scanId: string) => void;
+  onSelectScan: (scanId: string, options: SelectToggleOptions) => void;
 }

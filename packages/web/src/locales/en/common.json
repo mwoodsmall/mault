@@ -6,7 +6,7 @@
   "matchValidationProgress": {
     "label": "Community scan validation progress",
     "valueText": "{{done}} of {{total}} reviews done",
-    "percent": "{{percent}}%",
+    "percent": "{{percent}}% done",
     "description": "Check whether other people's scans matched the right card. Every review makes card matching better for everyone.",
     "start": "Start validating"
   },
@@ -19,7 +19,8 @@
     "calibrate": "Sorter setup",
     "settings": "Settings",
     "organization": "Org",
-    "cart": "Shop",
+    "cart": "Mault store",
+    "cartAriaLabel": "Mault store, opens in a new tab",
     "comingSoon": "Coming soon",
     "admin": "Admin",
     "github": "GitHub",
@@ -38,7 +39,7 @@
     "stats": "Stats",
     "machines": "Machines",
     "sortingRules": "Sorting rules",
-    "intake": "Buy & sell",
+    "intake": "Buy and sell",
     "upgradeYourPlan": "Upgrade your plan",
     "upgradeShort": "Upgrade",
     "home": "Home",
@@ -156,6 +157,7 @@
     "chooseFile": "Choose file"
   },
   "unsavedChanges": {
+    "short": "Unsaved changes",
     "message": "You have unsaved changes",
     "discard": "Discard",
     "save": "Save",
@@ -204,6 +206,7 @@
   "publicNav": {
     "pagesAria": "Site pages",
     "pages": {
+      "features": "Features",
       "build": "Build",
       "pricing": "Pricing",
       "selfHost": "Self-host",
@@ -255,7 +258,8 @@
       "intake": "Intake",
       "matchValidation": "Validating matches",
       "foilLabeling": "Foil labelling",
-      "pickWalk": "Picking"
+      "pickWalk": "Picking",
+      "trades": "Trades"
     },
     "actions": {
       "showShortcuts": "Show keyboard shortcuts",
@@ -266,6 +270,7 @@
       "dismissToasts": "Clear all notifications",
       "save": "Save changes",
       "clearSelection": "Clear the selection",
+      "selectAll": "Select every card that matches the current filters",
       "goScanner": "Go to sorting",
       "goCollections": "Go to collections",
       "goStorage": "Go to storage",
@@ -280,12 +285,13 @@
       "scanToggleAutoFeed": "Toggle auto-feed",
       "scanCycleFoil": "Cycle foil type",
       "scanClearDevice": "Clear device",
+      "scanStopSession": "Stop the sorter's scan session",
       "scanPickSet": "Choose a set preference",
       "cardPrevious": "Previous card",
       "cardNext": "Next card",
       "cardCorrect": "Correct the card (arrows pick a result, Enter selects, Shift Enter stays while reviewing)",
       "cardMarkCorrect": "Mark the match as correct when there are close matches",
-      "cardToggleFoil": "Toggle foil (first foil type, or back to non-foil)",
+      "cardToggleFoil": "Toggle foil on the open card, or mark the selected cards foil",
       "cardConditionNM": "Set condition to NM",
       "cardConditionLP": "Set condition to LP",
       "cardConditionMP": "Set condition to MP",
@@ -310,7 +316,10 @@
       "scanFlatbedCard": "Scan the card on the flatbed",
       "pickNext": "While picking: next card",
       "pickPrevious": "While picking: previous card",
-      "pickToggle": "While picking: mark the card as picked"
+      "pickToggle": "While picking: mark the card as picked",
+      "pickMissing": "While picking: mark the card as not found",
+      "tradeAccept": "On a trade offer: accept",
+      "tradeDecline": "On a trade offer: decline"
     }
   },
   "mobileMenu": {
@@ -318,17 +327,21 @@
     "theme": "Theme",
     "about": "About",
     "privacyPolicy": "Privacy policy",
-    "termsOfUse": "Terms of use"
+    "termsOfUse": "Terms of use",
+    "setupGuide": "Setup guide",
+    "setupGuideDescription": "Go through the first steps again"
   },
   "firmwareGate": {
     "requires": "Requires firmware {{version}} or newer. Update your sorter's firmware to use this."
   },
   "mobileTabs": {
+    "search": "Search",
+    "menu": "Menu",
+    "openMenu": "Open menu",
     "home": "Home",
     "scan": "Scan",
     "library": "Library",
-    "more": "More",
-    "business": "Buy & sell"
+    "business": "Buy and sell"
   },
   "pagination": {
     "previous": "Previous",
@@ -406,6 +419,7 @@
     "shortLinkCodeReserved": "That code is reserved. Pick another.",
     "profileHandleInvalid": "Use {{min}} to {{max}} lowercase letters, numbers and hyphens, starting and ending with a letter or number.",
     "profileHandleReserved": "That handle is reserved. Pick another.",
+    "lookingForTooManyCards": "List up to {{max}} cards.",
     "shortLinkTargetInvalid": "Enter a full http:// or https:// URL.",
     "orderBinCatchAll": "The last bin catches every other card, so pick another one.",
     "catalogSourcesRequired": "Pick at least one collection or storage location.",
@@ -414,6 +428,7 @@
     "jsonObjectInvalid": "Enter a single JSON object, like {\"neutral\": true}.",
     "statsSyncKeyInvalid": "Paste the whole key. It starts with mvstats_.",
     "expiryDaysInvalid": "Enter whole numbers of days from 1 to {{max}}, separated by commas.",
+    "expiryHoursInvalid": "Enter whole numbers of hours from 1 to {{max}}, separated by commas.",
     "expiryDaysTooMany": "Enter no more than {{max}} lengths.",
     "organizationIdInvalid": "Enter an organization id (letters, numbers, - or _, at least 8 characters).",
     "piPairingCodeInvalid": "Enter the 8-character code shown on the Pi.",
@@ -427,6 +442,14 @@
     "switchOrganization": "Switch to another organization",
     "tryAgain": "Try again",
     "signOut": "Sign out"
+  },
+  "organizationMembershipLock": {
+    "title": "This organization is locked for you",
+    "description_one": "You can be in {{count}} organization outside the Business plan, and Business organizations have no limit. {{name}} isn't on Business and you joined it after your other organization, so it stays locked for you.",
+    "description_other": "You can be in {{count}} organizations outside the Business plan, and Business organizations have no limit. {{name}} isn't on Business and you joined it after your other organizations, so it stays locked for you.",
+    "ownerHint": "Move {{name}} to the Business plan to unlock it, or leave your other organization that isn't on Business.",
+    "memberHint": "Ask an owner of {{name}} to move it to the Business plan, or leave your other organization that isn't on Business.",
+    "seePlans": "See plans"
   },
   "planLock": {
     "link": "See plans"
@@ -478,7 +501,8 @@
       "danger": "Error:"
     },
     "adminNavigation": "Admin navigation",
-    "noPrice": "No price"
+    "noPrice": "No price",
+    "loadingResults": "Loading results"
   },
   "shareLink": {
     "triggerWithCount_one": "{{label}} ({{count}} active link)",
@@ -492,6 +516,7 @@
     "durationDays_other": "{{count}} days",
     "tradeLengthNote": "Trade links last {{duration}}.",
     "monitorShortLengthNote": "Your plan includes monitor links that last {{duration}}. Enthusiast and Business can share them for up to {{longestDuration}}.",
+    "monitorShortLengthChoicesNote": "Your plan includes monitor links that last up to {{duration}}. Enthusiast and Business can share them for up to {{longestDuration}}.",
     "create": "Create link",
     "linkLabel": "Link",
     "copy": "Copy link",
@@ -499,6 +524,8 @@
     "copyFailed": "Couldn't copy the link. Select it and copy it manually.",
     "expiresAt": "Expires {{date}}",
     "createFailed": "Couldn't create a share link.",
+    "limitReached": "There are already {{max}} active share links here. Revoke one to create another.",
+    "creationRateLimited": "Up to {{max}} share links can be created here per hour. Try again later.",
     "revokeAll": "Revoke all links",
     "revokeAllConfirmTitle": "Revoke all links?",
     "revokeAllConfirmDescription": "Everyone with one of these links loses access right away. This can't be undone.",
@@ -528,9 +555,24 @@
     "copyDisplay": "Copy TV display link",
     "openDisplay": "Open display",
     "showScans": "Show scanned photos",
-    "showScansDescription": "Turn off to show only the reference card image, never your photos of the cards."
+    "showScansDescription": "Turn off to show only the reference card image, never your photos of the cards.",
+    "labelLabel": "Label (optional)",
+    "labelPlaceholder": "For example: Discord trade night",
+    "labelDescription": "Only you and your team see this, to tell links apart."
   },
   "tradeOffers": {
+    "lookingFor": {
+      "offeredTitle_one": "This offer includes {{count}} card from your looking for list",
+      "offeredTitle_other": "This offer includes {{count}} cards from your looking for list",
+      "receivedTitle_one": "This trade brought in {{count}} card from your looking for list",
+      "receivedTitle_other": "This trade brought in {{count}} cards from your looking for list",
+      "remove": "Remove from list",
+      "removed_one": "{{count}} card removed from your looking for list",
+      "removed_other": "{{count}} cards removed from your looking for list",
+      "undo": "Undo",
+      "updateFailed": "Couldn't update the looking for list.",
+      "managersOnly": "Only owners and admins can update the list."
+    },
     "declined": "Trade offer declined",
     "respondFailed": "Couldn't answer the trade offer.",
     "reviewTitle": "Trade offer from {{name}}",
@@ -592,7 +634,14 @@
       },
       "picking_one": "Picking, {{count}} left",
       "picking_other": "Picking, {{count}} left",
-      "inPerson": "In person"
+      "inPerson": "In person",
+      "summary": {
+        "open_one": "{{count, compact}} open",
+        "open_other": "{{count, compact}} open",
+        "offered": "{{value}} offered",
+        "picking_one": "{{count, compact}} picking",
+        "picking_other": "{{count, compact}} picking"
+      }
     },
     "cardList": {
       "cardCount_one": "{{count}} card",
@@ -615,7 +664,6 @@
       "showAll": "Show all {{count}}",
       "showLess": "Show less",
       "unitPrice": "{{price}} each",
-      "foil": "Foil",
       "placementStorage": "{{location}} · #{{positions}}",
       "placementStorageNoPosition": "{{location}}",
       "placementBin_one": "{{collection}}, bin {{bins}}",
@@ -709,7 +757,9 @@
       "sourcePlaceholder": "Choose a collection or storage location",
       "collections": "Collections",
       "storageLocations": "Storage locations",
-      "continue": "Continue"
+      "continue": "Continue",
+      "noSources": "Make a collection or storage location first. A trade link shares the cards in one of them.",
+      "goToCollections": "Go to collections"
     },
     "inPerson": {
       "title": "In-person trade",
@@ -768,6 +818,18 @@
       "noResults": "No cards found",
       "editCardHint": "Change quantity, condition or foil",
       "remove": "Remove"
+    },
+    "received": {
+      "title_one": "Add the card you got",
+      "title_other": "Add the {{count}} cards you got",
+      "description": "Put the cards from this trade into a collection so they count as inventory. You can only do this once.",
+      "collection": "Collection",
+      "add_one": "Add {{count}} card",
+      "add_other": "Add {{count}} cards",
+      "added_one": "Added {{count}} card",
+      "added_other": "Added {{count}} cards",
+      "failed": "Couldn't add the cards",
+      "noCollection": "Make a collection for this game first, then come back to add these cards."
     }
   },
   "labelSheets": {
@@ -775,8 +837,17 @@
     "startPosition": "Start at label",
     "startPositionHint": "Skip labels already used on a partial sheet. Labels count left to right, top to bottom.",
     "print": "Print",
+    "printTips": "Printing tips",
+    "setupTitle": "Labels",
+    "previewTitle": "Preview",
     "printTip": "Print at 100% scale (actual size) with no margins so the labels line up with the sticker sheet.",
     "rollPrintTip": "In the print dialog, choose your label printer, then under More settings set Paper size to 40 x 30 mm, Margins to None and Scale to 100%, and turn off Headers and footers. Most browsers remember this per printer, so you only set it up once. Each label prints as its own page.",
+    "preview": {
+      "sheet": "Sheet {{page}} of {{count}}",
+      "rollLabels": "Labels {{from}} to {{to}} of {{total}}",
+      "printsAllSheets": "Printing includes all {{total}} sheets.",
+      "printsAllLabels": "Printing includes all {{total}} labels."
+    },
     "templates": {
       "avery-5160": "Avery 5160 (30 per sheet, 2.625 x 1 in)",
       "avery-5163": "Avery 5163 (10 per sheet, 4 x 2 in)",
@@ -925,5 +996,105 @@
       "unblockLabel": "Unblock {{name}}",
       "loadFailed": "Couldn't load blocked people."
     }
+  },
+  "bulkJobs": {
+    "stopped": "Stopped",
+    "stoppedHint": "Stopped before finishing. Open it to try again.",
+    "failedTitle": "Stopped: {{task}}",
+    "failed": "{{processed}} of {{total}} cards were done before it stopped. Try again to finish the rest. Cards already done stay done.",
+    "retry": "Try again",
+    "retryFailed": "Couldn't start it again. Try once more.",
+    "started": "Running in the background",
+    "startedDescription_one": "{{count}} card. You'll get a notice when it's finished.",
+    "startedDescription_other": "{{count}} cards. You'll get a notice when it's finished.",
+    "finishedDescription_one": "{{count}} card done.",
+    "finishedDescription_other": "{{count}} cards done.",
+    "failedToastDescription": "Cards already done stay done. Try again to finish the rest.",
+    "open": "Open",
+    "progressLabel": "Background update progress",
+    "counts": "{{processed}} of {{total}} cards done",
+    "leaveHint": "You can leave this page. You'll get a notice when it's finished.",
+    "task": {
+      "intakeAccept": "Finishing intake for {{name}}",
+      "intakeTransfer": "Moving cards from {{name}} to {{target}}",
+      "intakeCancel": "Cancelling intake for {{name}}",
+      "condition": "Changing condition in {{name}}",
+      "foil": "Changing finish in {{name}}",
+      "tags": "Updating tags in {{name}}",
+      "move": "Moving cards from {{name}} to {{target}}",
+      "acceptReview": "Accepting reviews in {{name}}",
+      "remove": "Removing cards from {{name}}",
+      "collectionToLocation": "Storing {{target}} in {{name}}",
+      "cardsToLocation": "Moving cards to {{name}}"
+    },
+    "running": {
+      "intakeAccept": "Finishing intake for {{name}}: {{percent}}%",
+      "intakeTransfer": "Moving cards from {{name}} to {{target}}: {{percent}}%",
+      "intakeCancel": "Cancelling intake for {{name}}: {{percent}}%",
+      "condition": "Changing condition in {{name}}: {{percent}}%",
+      "foil": "Changing finish in {{name}}: {{percent}}%",
+      "tags": "Updating tags in {{name}}: {{percent}}%",
+      "move": "Moving cards from {{name}} to {{target}}: {{percent}}%",
+      "acceptReview": "Accepting reviews in {{name}}: {{percent}}%",
+      "remove": "Removing cards from {{name}}: {{percent}}%",
+      "collectionToLocation": "Storing {{target}} in {{name}}: {{percent}}%",
+      "cardsToLocation": "Moving cards to {{name}}: {{percent}}%"
+    },
+    "status": {
+      "intakeAccept": "Finishing {{percent}}%",
+      "intakeTransfer": "Moving {{percent}}%",
+      "intakeCancel": "Cancelling {{percent}}%",
+      "condition": "Updating {{percent}}%",
+      "foil": "Updating {{percent}}%",
+      "tags": "Updating {{percent}}%",
+      "move": "Moving {{percent}}%",
+      "acceptReview": "Updating {{percent}}%",
+      "remove": "Removing {{percent}}%",
+      "collectionToLocation": "Storing {{percent}}%",
+      "cardsToLocation": "Storing {{percent}}%"
+    },
+    "steps": {
+      "intakeAccept": "Setting what each card cost and adding the cards to your stock.",
+      "intakeTransfer": "Moving the intake's cards into {{target}}.",
+      "intakeCancel": "Removing the intake's cards.",
+      "condition": "Setting the condition of the selected cards.",
+      "foil": "Setting the finish of the selected cards.",
+      "tags": "Updating the tags of the selected cards.",
+      "move": "Moving the selected cards to {{target}}.",
+      "acceptReview": "Marking the selected cards as reviewed.",
+      "remove": "Removing the selected cards.",
+      "collectionToLocation": "Putting every card from {{target}} into {{name}} in scan order.",
+      "cardsToLocation": "Putting the selected cards into {{name}} in scan order."
+    },
+    "finished": {
+      "intakeAccept": "Intake for {{name}} finished",
+      "intakeTransfer": "Cards from {{name}} moved to {{target}}",
+      "intakeCancel": "Intake for {{name}} cancelled",
+      "condition": "Condition updated in {{name}}",
+      "foil": "Finish updated in {{name}}",
+      "tags": "Tags updated in {{name}}",
+      "move": "Cards moved from {{name}} to {{target}}",
+      "acceptReview": "Reviews accepted in {{name}}",
+      "remove": "Cards removed from {{name}}",
+      "collectionToLocation": "{{target}} stored in {{name}}",
+      "cardsToLocation": "Cards stored in {{name}}"
+    }
+  },
+  "sorterModelVisibility": {
+    "label": "Show",
+    "everything": "Whole sorter",
+    "module": "Module {{module}} only"
+  },
+  "seasonalThemes": {
+    "newYear": "New Year",
+    "lunarNewYear": "Lunar New Year",
+    "valentines": "Valentine's Day",
+    "stPatricks": "St. Patrick's Day",
+    "easter": "Easter",
+    "independenceDay": "Independence Day (US)",
+    "birthday": "Birthday",
+    "halloween": "Halloween",
+    "thanksgiving": "Thanksgiving",
+    "christmas": "Christmas"
   }
 }

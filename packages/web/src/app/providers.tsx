@@ -2,7 +2,7 @@ import { AppLoadingGate, InitialLoadProvider } from "@/app/app-loading-gate";
 import { orgSettingsQueryOptions } from "@/features/companies/api/org-settings";
 import { useOrg } from "@/features/companies/api/use-organization";
 import { OrgPickerModal } from "@/features/companies/components/org-picker-modal";
-import { MemberSeatLockScreen } from "@/components/member-seat-lock-screen";
+import { OrgAccessLockScreen } from "@/components/org-access-lock-screen";
 import { OnboardingProvider } from "@/features/onboarding/components/onboarding-provider";
 import { SorterSelectionProvider } from "@/features/scanner/api/use-sorter-selection";
 import {
@@ -18,6 +18,7 @@ import { StationScope } from "@/features/scanner/components/station-scope";
 import { AppAlertsProvider } from "@/hooks/alerts/use-app-alerts";
 import { OrgPriceSourceProvider } from "@/hooks/use-price-source";
 import { AppStreamProvider } from "@/lib/app-stream";
+import { BulkJobSync } from "@/features/bulk-jobs/components/bulk-job-sync";
 import { applyPrimaryColorName } from "@/lib/primary-color";
 import { appQueryClient } from "@/lib/query-client";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
@@ -73,12 +74,13 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                         <AppLoadingGate>{children}</AppLoadingGate>
                       </AppAlertsProvider>
                       <OrgPickerModal />
-                      <MemberSeatLockScreen />
+                      <OrgAccessLockScreen />
                       <DocumentTitleUpdater />
                     </OnboardingProvider>
                   </StationScopes>
                   <DesktopPipWindowHost />
                   <ScanGiftRevealHost />
+                  <BulkJobSync />
                 </SorterSelectionProvider>
               </DeployPauseProvider>
             </PendingScanSavesProvider>

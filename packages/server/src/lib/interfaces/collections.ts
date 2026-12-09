@@ -32,7 +32,8 @@ export interface CardSortScope {
 
 export type ParsedCardSort =
   | { kind: "field"; meta: FieldMeta; dir: "asc" | "desc" }
-  | { kind: "price"; currency: CardPriceSortCurrency; pricing: OrgPricing; dir: "asc" | "desc" };
+  | { kind: "price"; currency: CardPriceSortCurrency; pricing: OrgPricing; dir: "asc" | "desc" }
+  | { kind: "priceChange"; pricing: OrgPricing; dir: "asc" | "desc" };
 
 export interface CardsCollection extends CardSortScope {
   id: number;
@@ -80,6 +81,7 @@ export interface CollectionCardRow {
   alternative_matches: unknown;
   is_corrected: boolean;
   low_confidence_match: boolean;
+  route_reason: unknown;
   is_reviewed: boolean;
   is_auto_reviewed: boolean;
   location_guid?: string | null;
@@ -153,12 +155,6 @@ export interface CollectionCardsPageEntries {
   totalCards: number;
 }
 
-export interface LoadedCardsPageEntries {
-  gameKey: string | null;
-  lang: string;
-  data: CollectionCardsPageEntries;
-}
-
 export type TransactionRunner = <T>(fn: (tx: Transaction) => Promise<T>) => Promise<T>;
 
 export interface NotifyCardScannedParams {
@@ -191,3 +187,7 @@ export interface InlineUnmatchedCardRow
   total_in_page: number;
   position: number;
 }
+
+export type CollectionCardIdsResult =
+  | { success: true; data: string[] }
+  | { success: false; message: string };

@@ -68,7 +68,9 @@
     "shareLink": "Share live view link",
     "printControlCard": "Print control card",
     "viewStats": "Stats",
-    "actions": "Actions for {{name}}"
+    "actions": "Actions for {{name}}",
+    "nowActive": "Now scanning into {{name}}",
+    "openScanner": "Open scanner"
   },
   "editDialog": {
     "title": "Edit collection",
@@ -127,6 +129,18 @@
       "emptyFailed_one": "{{count}} of {{total}} collections couldn't be emptied",
       "emptyFailed_other": "{{count}} of {{total}} collections couldn't be emptied"
     }
+  },
+  "quickFilters": {
+    "played": "Played",
+    "playedDescription": "Played, below near mint",
+    "set": "Set",
+    "rarity": "Rarity",
+    "pickerSelected": "{{label}}: {{count}}",
+    "pickerLabel": "{{title}} filter, {{label}}"
+  },
+  "mostValuable": {
+    "label": "Top: {{name}}, {{price}}",
+    "a11y": "Most valuable card: {{name}}, {{price}}. Searches for it."
   },
   "emptyChoice": {
     "title": "Empty {{name}}",

@@ -121,6 +121,7 @@ export interface ScannedCard {
   capturedImageUrl?: string;
   capturedBackImageUrl?: string;
   alternativeMatches?: PlayingCardWithDistance[];
+  alternativeMatchCount?: number;
   isFoil?: boolean;
   foilType?: string;
   stamp?: string;
@@ -131,6 +132,7 @@ export interface ScannedCard {
   isReadyToList?: boolean;
   corrected?: boolean;
   lowConfidenceMatch?: boolean;
+  routeReason?: import("./scan-route-reason.interface").ScanRouteReason;
   reviewed?: boolean;
   autoReviewed?: boolean;
   storageLocation?: CardStorageLocation;

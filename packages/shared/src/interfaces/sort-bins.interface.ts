@@ -1,5 +1,7 @@
 import type { Game } from "./games.interface";
+import type { OrderSortList } from "./order-sort.interface";
 import type { PickList } from "./pick-list.interface";
+import type { PRESET_PASS_SOURCES } from "../constants/sort-bins.constant";
 
 export type ConditionField = string;
 
@@ -54,6 +56,7 @@ export interface FieldMeta {
   path: string;
   operators: { value: ConditionOperator; label: string }[];
   options?: FieldOption[];
+  missingCountsAsZero?: boolean;
 }
 
 export function isRuleGroup(
@@ -117,6 +120,7 @@ export interface RepackConfigPatch {
   repackUniqueBy: string | null;
   repackSiftRules: BinRuleGroup | null;
   repackMultiplePacks?: boolean;
+  repackAllowedDuplicates?: number;
 }
 
 export type BinSetMode =
@@ -125,6 +129,7 @@ export type BinSetMode =
   | "auto-assign"
   | "game-sort"
   | "alphabet"
+  | "order-sort"
   | "chaos"
   | "scan-only";
 
@@ -150,6 +155,8 @@ export interface PresetWorkflow {
   steps: PresetWorkflowStep[];
 }
 
+export type PresetPassSource = (typeof PRESET_PASS_SOURCES)[number];
+
 export interface PresetWorkflowsAndPresets {
   workflows: PresetWorkflow[];
   presets: BinSet[];
@@ -172,11 +179,18 @@ export interface BinSet {
   repackUniqueBy: string | null;
   repackSiftRules: BinRuleGroup | null;
   repackMultiplePacks: boolean;
+  repackAllowedDuplicates: number;
   isAlphabetMode: boolean;
   alphabetPass: number;
   alphabetPrefix: string;
+  alphabetIgnoredWords: string[];
   isChaosMode: boolean;
   chaosBinSize: number | null;
+  isOrderSortMode?: boolean;
+  orderSort?: OrderSortList | null;
+  orderSortConditions?: string[];
+  orderSortPath?: number[];
+  orderSortStepStartedAt?: number | null;
   skipSaving: boolean;
   isResortMode: boolean;
   matchGameKeys: string[];

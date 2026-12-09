@@ -1,6 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { CardThumbnail } from "@/components/card-thumbnail";
 import { useHotkeys } from "@/hooks/use-hotkeys";
+import { useIsMobile } from "@/hooks/use-is-mobile";
+import { HotkeyHint } from "@/components/hotkey-hint";
 import {
   pickWalkOrderLabel,
   pickWalkPlaceTitle,
@@ -31,7 +33,13 @@ export function PickWalkStopList({
   onSorterPick,
 }: PickWalkStopListProps) {
   const { t } = useTranslation("business");
-  const [cursor, setCursor] = useState(0);
+  const isMobile = useIsMobile();
+  const [cursor, setCursor] = useState(() =>
+    Math.max(
+      0,
+      entries.findIndex((entry) => !pickedScanIds.has(entry.scanId)),
+    ),
+  );
   const rowRefs = useRef(new Map<string, HTMLButtonElement>());
   const stops = useMemo(() => pickWalkStops(entries), [entries]);
   const Heading = headingLevel;
@@ -40,6 +48,15 @@ export function PickWalkStopList({
     const row = document.querySelector<HTMLElement>("[data-pick-row='active']");
     row?.scrollIntoView({ block: "nearest" });
   }, [cursor]);
+
+  const nextUnpickedIndexAfter = (index: number, justPickedScanId: string) => {
+    const isOpen = (entry: PickWalkEntry) =>
+      entry.scanId !== justPickedScanId && !pickedScanIds.has(entry.scanId);
+    const after = entries.findIndex((entry, i) => i > index && isOpen(entry));
+    if (after !== -1) return after;
+    const before = entries.findIndex(isOpen);
+    return before === -1 ? index : before;
+  };
 
   const moveCursor = (next: number) => {
     const clamped = Math.max(0, Math.min(next, entries.length - 1));
@@ -57,8 +74,15 @@ export function PickWalkStopList({
       entries.length > 0 && canPick
         ? () => {
             const entry = entries[cursor];
-            if (entry) onToggle(entry.scanId, !pickedScanIds.has(entry.scanId));
+            if (!entry) return;
+            const willPick = !pickedScanIds.has(entry.scanId);
+            onToggle(entry.scanId, willPick);
+            if (willPick) moveCursor(nextUnpickedIndexAfter(cursor, entry.scanId));
           }
+        : undefined,
+    pickMissing:
+      onMissing && canPick && entries[cursor] && !pickedScanIds.has(entries[cursor].scanId)
+        ? () => onMissing(entries[cursor].scanId)
         : undefined,
   });
 
@@ -96,7 +120,7 @@ export function PickWalkStopList({
           }
           className={cn(
             "h-auto min-w-0 flex-1 items-center justify-start gap-2.5 rounded-none p-2 text-start max-md:min-h-14 max-md:gap-3 max-md:p-3",
-            index === cursor && "bg-muted/60 ring-1 ring-inset ring-ring",
+            index === cursor && "bg-foreground/6 ring-1 ring-inset ring-ring",
             picked && "text-foreground/60",
           )}
           onClick={() => onToggle(entry.scanId, !picked)}
@@ -131,7 +155,7 @@ export function PickWalkStopList({
         {onMissing && canPick && !picked && (
           <Button
             variant="ghost"
-            size="icon"
+            size={isMobile ? "default" : "icon"}
             className="mr-1 shrink-0 self-center"
             aria-label={t("orders.pickWalk.cantFindCard", {
               name: entry.card.name,
@@ -142,6 +166,7 @@ export function PickWalkStopList({
             onClick={() => onMissing(entry.scanId)}
           >
             <IconEyeOff />
+            {isMobile && t("orders.pickWalk.cantFind")}
           </Button>
         )}
       </div>
@@ -151,6 +176,24 @@ export function PickWalkStopList({
   let indexOffset = 0;
   return (
     <div className="flex flex-col gap-4">
+      {canPick && entries.length > 0 && (
+        <p className="hidden flex-wrap items-center gap-x-3 gap-y-1 text-xs text-foreground/70 md:flex">
+          <span className="flex items-center gap-1">
+            {t("orders.walkKeys.move")}
+            <HotkeyHint id="pickNext" />
+          </span>
+          <span className="flex items-center gap-1">
+            {t("orders.walkKeys.pick")}
+            <HotkeyHint id="pickToggle" />
+          </span>
+          {onMissing && (
+            <span className="flex items-center gap-1">
+              {t("orders.walkKeys.missing")}
+              <HotkeyHint id="pickMissing" />
+            </span>
+          )}
+        </p>
+      )}
       {stops.map((stop) => {
         const pickedInStop = stop.entries.filter((entry) =>
           pickedScanIds.has(entry.scanId),

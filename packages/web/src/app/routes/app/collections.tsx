@@ -1,4 +1,5 @@
 import { IconBadge } from "@/components/icon-badge";
+import { DeferredSearchInput } from "@/components/deferred-search-input";
 import { DeleteDialog } from "@/components/delete-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { LoadErrorCallout } from "@/components/load-error-callout";
@@ -9,7 +10,6 @@ import { LibraryValueModeSwitch } from "@/features/library/components/library-va
 import { useCollectionChanges } from "@/features/library/api/use-collection-changes";
 import type { LibraryValueMode } from "@/lib/interfaces/library";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { collectionsQueryOptions } from "@/features/collections/api/collections";
 import { useCollections } from "@/features/collections/api/use-collections";
@@ -17,31 +17,26 @@ import { CollectionTile } from "@/features/collections/components/collection-til
 import { CreateCollectionDialog } from "@/features/collections/components/create-collection-dialog";
 import { EditCollectionDialog } from "@/features/collections/components/edit-collection-dialog";
 import { EmptyCollectionDialog } from "@/features/collections/components/empty-collection-dialog";
-import type { CollectionTarget } from "@/lib/interfaces/collections";
+import type { CollectionBulkAction, CollectionTarget } from "@/lib/interfaces/collections";
+import { useCollectionBulkActions } from "@/features/collections/api/use-collection-bulk-actions";
+import { CollectionSelectionIsland } from "@/features/collections/components/collection-selection-island";
 import { useOrg } from "@/features/companies/api/use-organization";
 import { StatGroup } from "@/components/stat-group";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useCollectionLocks, useSessionViewersByGuid } from "@/lib/app-stream";
-import { useQueryClient } from "@tanstack/react-query";
 import {
-  COLLECTION_SELECTION_ISLAND_BUTTON_CLASS,
-  COLLECTION_SELECTION_ISLAND_CLASS,
   COLLECTIONS_GRID_CLASS,
   COLLECTIONS_SKELETON_COUNT,
 } from "@/lib/constants/collections";
 import { MOBILE_NAV_SCROLL_PADDING_CLASS } from "@/lib/constants/nav";
 import { cn } from "@/lib/utils";
-import { toast } from "@/lib/toast";
 import {
   IconAlbum,
-  IconEraser,
   IconPlus,
-  IconSearch,
-  IconTrash,
 } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
-import { createPortal } from "react-dom";
+import { LIBRARY_VALUE_MODE_STORAGE_KEY } from "@/lib/constants/cards";
 import { useTranslation } from "react-i18next";
 import type { Collection } from "@magic-vault/shared";
 
@@ -67,7 +62,23 @@ export default function CollectionsPage() {
   const viewersByGuid = useSessionViewersByGuid();
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [valueMode, setValueMode] = useState<LibraryValueMode>("value");
+  const [valueMode, setStoredValueMode] = useState<LibraryValueMode>(() => {
+    try {
+      return localStorage.getItem(LIBRARY_VALUE_MODE_STORAGE_KEY) === "change"
+        ? "change"
+        : "value";
+    } catch {
+      return "value";
+    }
+  });
+  const setValueMode = (mode: LibraryValueMode) => {
+    setStoredValueMode(mode);
+    try {
+      localStorage.setItem(LIBRARY_VALUE_MODE_STORAGE_KEY, mode);
+    } catch {
+      return;
+    }
+  };
   const changeOf = useCollectionChanges(valueMode === "change");
   const filteredCollections = collections.filter((collection) =>
     collection.name.toLowerCase().includes(searchQuery.trim().toLowerCase()),
@@ -82,15 +93,14 @@ export default function CollectionsPage() {
   const sortedCollections = [...filteredCollections].sort(
     (a, b) => sortRank(a.guid) - sortRank(b.guid),
   );
-  const queryClient = useQueryClient();
   const [emptyChoice, setEmptyChoice] = useState<{
     targets: CollectionTarget[];
     bulk: boolean;
   } | null>(null);
   const [selectedGuids, setSelectedGuids] = useState<Set<string>>(new Set());
   const [lastToggledGuid, setLastToggledGuid] = useState<string | null>(null);
-  const [bulkAction, setBulkAction] = useState<"empty" | "delete" | null>(null);
-  const [isBulkRunning, setIsBulkRunning] = useState(false);
+  const [bulkAction, setBulkAction] = useState<CollectionBulkAction | null>(null);
+  const { runBulkAction: runCollectionBulkAction, isBulkRunning } = useCollectionBulkActions();
   useHotkeys({
     clearSelection:
       selectedGuids.size > 0 ? () => setSelectedGuids(new Set()) : undefined,
@@ -124,40 +134,10 @@ export default function CollectionsPage() {
 
   const runBulkAction = async () => {
     const action = bulkAction;
-    const guids = liveSelectedGuids;
     setBulkAction(null);
-    if (!action || guids.length === 0) return;
-    setIsBulkRunning(true);
-    const total = guids.length;
-    const progressToastId = toast.loading(
-      t(`selection.progress.${action}`, { current: 1, total }),
-    );
-    let failedCount = 0;
-    for (const [index, guid] of guids.entries()) {
-      toast.loading(t(`selection.progress.${action}`, { current: index + 1, total }), {
-        id: progressToastId,
-      });
-      const succeeded =
-        action === "delete"
-          ? await deleteCollection(guid)
-          : await emptyCollection(guid);
-      if (!succeeded) failedCount += 1;
-    }
-    if (failedCount === 0) {
-      toast.success(t(`selection.progress.${action}Done`, { count: total }), {
-        id: progressToastId,
-      });
-    } else {
-      toast.dismiss(progressToastId);
-      toast.error(
-        t(`selection.progress.${action}Failed`, { count: failedCount, total }),
-      );
-    }
-    setIsBulkRunning(false);
+    if (!action) return;
+    await runCollectionBulkAction(action, liveSelectedGuids);
     setSelectedGuids(new Set());
-    void queryClient.invalidateQueries({
-      queryKey: collectionsQueryOptions.queryKey,
-    });
   };
 
   const liveCount = collections.filter((c) => !!locks[c.guid]).length;
@@ -245,18 +225,13 @@ export default function CollectionsPage() {
       >
         {!isLoading && collections.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-48 flex-1">
-              <IconSearch className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-foreground/70" />
-              <Input
-                type="search"
-                aria-label={t("page.searchPlaceholder")}
-                placeholder={t("page.searchPlaceholder")}
-                data-hotkey-search
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8"
-              />
-            </div>
+            <DeferredSearchInput
+              value={searchQuery}
+              onValueChange={setSearchQuery}
+              placeholder={t("page.searchPlaceholder")}
+              isHotkeySearchTarget
+              className="min-w-48"
+            />
             <LibraryValueModeSwitch value={valueMode} onChange={setValueMode} />
           </div>
         )}
@@ -377,66 +352,31 @@ export default function CollectionsPage() {
             )}
           </div>
         )}
-        {liveSelectedGuids.length > 0 &&
-          createPortal(
-            <div role="status" className={COLLECTION_SELECTION_ISLAND_CLASS}>
-              <span className="font-medium">
-                {t("selection.selected", { count: liveSelectedGuids.length })}
-              </span>
-              <div className="flex gap-1.5">
-                <Button
-                  variant="ghost"
-                  className={COLLECTION_SELECTION_ISLAND_BUTTON_CLASS}
-                  onClick={() =>
-                    setSelectedGuids(
-                      allVisibleSelected
-                        ? new Set()
-                        : new Set([
-                            ...selectedGuids,
-                            ...sortedCollections.map((c) => c.guid),
-                          ]),
-                    )
-                  }
-                >
-                  {allVisibleSelected
-                    ? t("selection.deselectAll")
-                    : t("selection.selectAll")}
-                </Button>
-                <Button
-                  variant="ghost"
-                  className={COLLECTION_SELECTION_ISLAND_BUTTON_CLASS}
-                  onClick={() => setSelectedGuids(new Set())}
-                >
-                  {t("selection.clear")}
-                </Button>
-                <Button
-                  variant="ghost"
-                  className={COLLECTION_SELECTION_ISLAND_BUTTON_CLASS}
-                  disabled={isMutating || isBulkRunning}
-                  onClick={() =>
-                    setEmptyChoice({
-                      targets: collections
-                        .filter((c) => selectedGuids.has(c.guid))
-                        .map((c) => ({ guid: c.guid, name: c.name })),
-                      bulk: true,
-                    })
-                  }
-                >
-                  <IconEraser />
-                  {t("selection.empty")}
-                </Button>
-                <Button
-                  variant="destructive"
-                  disabled={isMutating || isBulkRunning}
-                  onClick={() => setBulkAction("delete")}
-                >
-                  <IconTrash />
-                  {t("selection.delete")}
-                </Button>
-              </div>
-            </div>,
-            document.body,
-          )}
+        <CollectionSelectionIsland
+          selectedCount={liveSelectedGuids.length}
+          allVisibleSelected={allVisibleSelected}
+          disabled={isMutating || isBulkRunning}
+          onToggleAllVisible={() =>
+            setSelectedGuids(
+              allVisibleSelected
+                ? new Set()
+                : new Set([
+                    ...selectedGuids,
+                    ...sortedCollections.map((c) => c.guid),
+                  ]),
+            )
+          }
+          onClear={() => setSelectedGuids(new Set())}
+          onEmpty={() =>
+            setEmptyChoice({
+              targets: collections
+                .filter((c) => selectedGuids.has(c.guid))
+                .map((c) => ({ guid: c.guid, name: c.name })),
+              bulk: true,
+            })
+          }
+          onDelete={() => setBulkAction("delete")}
+        />
         <DeleteDialog
           open={bulkAction !== null}
           onOpenChange={(open) => {

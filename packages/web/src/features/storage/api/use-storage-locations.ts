@@ -29,7 +29,13 @@ import type {
   RemoveCardFromLocationInput,
 } from "@/lib/interfaces/storage";
 import { toast } from "@/lib/toast";
-import { withCardTags, type CardTag } from "@magic-vault/shared";
+import {
+  STORAGE_LOCATION_CREATION_RATE_LIMITED_ERROR_CODE,
+  STORAGE_LOCATION_LIMIT_REACHED_ERROR_CODE,
+  withCardTags,
+  type CardTag,
+  type StorageLocationCreateResult,
+} from "@magic-vault/shared";
 import type {
   CardCondition,
   PlayingCard,
@@ -79,11 +85,20 @@ export function useStorageLocations({ withList = true } = {}) {
     return true;
   };
 
+  const toastCreateFailure = (result: StorageLocationCreateResult<unknown>) =>
+    toast.error(
+      result.errorCode === STORAGE_LOCATION_LIMIT_REACHED_ERROR_CODE
+        ? t("toasts.limitReached", { max: result.storageLocationLimit })
+        : result.errorCode === STORAGE_LOCATION_CREATION_RATE_LIMITED_ERROR_CODE
+          ? t("toasts.creationRateLimited", { max: result.storageLocationLimit })
+          : (result.message ?? t("toasts.failed")),
+    );
+
   const createMutation = useMutation({
     mutationFn: createStorageLocation,
     onSuccess: (result) => {
       if (!result.success || !result.data) {
-        toast.error(result.message ?? t("toasts.failed"));
+        toastCreateFailure(result);
         return;
       }
       invalidateAll();
@@ -107,7 +122,7 @@ export function useStorageLocations({ withList = true } = {}) {
     mutationFn: createStorageLocationSeries,
     onSuccess: (result) => {
       if (!result.success || !result.data) {
-        toast.error(result.message ?? t("toasts.failed"));
+        toastCreateFailure(result);
         return;
       }
       invalidateAll();
@@ -191,7 +206,9 @@ export function useMoveCardsToLocation() {
         toast.error(result.message ?? t("toasts.failed"));
         return;
       }
-      toast.success(t("toasts.cardsMoved", { count: result.data.moved }));
+      if (!result.data.queuedJob) {
+        toast.success(t("toasts.cardsMoved", { count: result.data.moved }));
+      }
       void queryClient.invalidateQueries({
         queryKey: storageLocationKeys.root(),
       });
@@ -220,22 +237,24 @@ export function useMoveCollectionsToLocation() {
       collectionGuids,
     }: MoveCollectionsToLocationInput) => {
       let moved = 0;
+      let queuedJobs = 0;
       for (const collectionGuid of collectionGuids) {
         const result = await moveCollectionToStorageLocation(
           guid,
           collectionGuid,
         );
-        if (!result.success || !result.data) return { ...result, moved };
-        moved += result.data.moved;
+        if (!result.success || !result.data) return { ...result, moved, queuedJobs };
+        if (result.data.queuedJob) queuedJobs++;
+        else moved += result.data.moved;
       }
-      return { success: true, moved };
+      return { success: true, moved, queuedJobs };
     },
     onSuccess: (result, { collectionGuids }) => {
       if (!result.success) {
         toast.error(
           ("message" in result && result.message) || t("toasts.failed"),
         );
-      } else {
+      } else if (result.moved > 0 || result.queuedJobs === 0) {
         toast.success(t("toasts.cardsMoved", { count: result.moved }));
       }
       void queryClient.invalidateQueries({

@@ -5,6 +5,7 @@ import {
   resolveUnmatchedScanBin,
 } from "./scan-routing";
 import { pickListEntryCard } from "./pick-list";
+import { hasDetectableStamp } from "./card-stamps";
 import type { ScanRoutingDecision } from "./interfaces/scan-routing.interface";
 import type { BinConfig } from "./interfaces/sort-bins.interface";
 import type {
@@ -37,6 +38,7 @@ function decisionForRoutedBin(
         action: "route",
         bin: routedBin,
         isLowMatch: false,
+        routeReason: { kind: "earlyRoute" },
         pickListMatch: null,
         autoAssignTarget: null,
       };
@@ -52,7 +54,7 @@ export function earlyRouteBinOf(plans: MatchedScanPlan[]): BinConfig | null {
       plan.action === "route" &&
       plan.bin?.binNumber === bin.binNumber &&
       !plan.autoAssignTarget &&
-      !plan.record.card.stamps?.length &&
+      !hasDetectableStamp(plan.record.card) &&
       (plan.pickListUpdate?.name ?? null) === pickedName,
   );
   return everyPlanRoutesAlike ? bin : null;
@@ -89,6 +91,10 @@ export function prepareMatchedScanPlan(
       input.lowConfidenceMatch ||
       wasRoutedToAnotherBin ||
       (decision.action === "route" && decision.isLowMatch),
+    routeReason:
+      decision.action === "route"
+        ? (decision.routeReason ?? undefined)
+        : undefined,
     vectorizedOn: input.vectorizedOn,
     diagnostics: input.diagnostics,
   });
@@ -200,8 +206,11 @@ export function scanCompletionPauseReason(
   plan: ScanCardPlan,
   context: ScanPlanContext,
 ): ScanCompletionPauseReason | null {
-  return plan.kind === "matched" &&
-    plan.record.binNumber != null &&
+  if (plan.kind !== "matched" || plan.action !== "route") return null;
+  const routeKind = plan.routeReason?.kind;
+  if (routeKind === "orderSortNotOnList") return "order-sort-not-on-list";
+  if (routeKind === "orderSortAllCopiesScanned") return "order-sort-all-copies-scanned";
+  return plan.record.binNumber != null &&
     isScanFillingLastRepackPack(plan.record.binNumber, context)
     ? "all-packs-complete"
     : null;

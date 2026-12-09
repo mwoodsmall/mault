@@ -32,7 +32,10 @@
     "pickListProgress": "Cartes de la liste, {{found}} sur {{total}} trouvées",
     "pickListAll_one": "Chaque exemplaire de la liste, {{count}} trouvé",
     "pickListAll_other": "Chaque exemplaire de la liste, {{count}} trouvés",
-    "maxCards": "Contient {{count}}"
+    "maxCards": "Contient {{count}}",
+    "orderSortLabel": "#{{first}}-{{last}}",
+    "orderSortLines_one": "{{from}} à {{to}}, {{count}} carte",
+    "orderSortLines_other": "{{from}} à {{to}}, {{count}} cartes"
   },
   "binConfigPanel": {
     "overflowLabel": "Une fois plein, déborder dans",
@@ -153,7 +156,8 @@
       "repack": "Repacks",
       "alphabet": "Tri alphabétique",
       "chaos": "Tri chaos",
-      "game-sort": "Par jeu"
+      "game-sort": "Par jeu",
+      "order-sort": "Ordre de RI"
     },
     "save": "Enregistrer",
     "descriptionLabel": "Description",
@@ -181,7 +185,18 @@
       "cardsStored_other": "{{count}} cartes rangées",
       "matchGamesFailed": "Impossible de mettre à jour les jeux",
       "fillLocationsFailed": "Impossible de mettre à jour les emplacements",
-      "nextFillLocation": "Le bac {{bin}} remplit maintenant {{location}}"
+      "nextFillLocation": "Le bac {{bin}} remplit maintenant {{location}}",
+      "orderSortFailed": "Impossible de mettre à jour le tri par RI",
+      "orderSortErrors": {
+        "missingHeaders": "Ce fichier n'est pas un CSV de RI TCGplayer. Il lui faut les colonnes Card Name et Condition.",
+        "noLines": "Cette RI ne contient aucune carte.",
+        "tooManyLines": "Cette RI a trop de lignes.",
+        "tooLarge": "Ce fichier est trop volumineux.",
+        "invalidRequest": "Impossible de mettre à jour le tri par RI",
+        "notFound": "Ce préréglage n'existe plus.",
+        "disabled": "Le tri par RI n'est pas disponible pour cette organisation.",
+        "upgradeRequired": "Le tri par RI ne fait pas partie de ton offre."
+      }
     }
   },
   "binsPage": {},
@@ -221,6 +236,14 @@
     "uniqueByPrinting": "Aucune impression en double",
     "uniqueByName": "Aucun nom en double",
     "uniqueByField": "Aucun doublon de {{field}}",
+    "copyLimitLabel": "Copies d'une carte dans un paquet",
+    "copyLimitDescription": "Choisissez ce qui fait que deux cartes sont la même carte, puis indiquez combien de copies supplémentaires un paquet peut contenir. Limiter par nom compte chaque impression d'une carte comme la même carte.",
+    "copyLimitAllow": "Aucune limite",
+    "copyLimitPrinting": "Limiter par impression",
+    "copyLimitName": "Limiter par nom",
+    "copyLimitField": "Limiter par {{field}}",
+    "allowedDuplicatesLabel": "Copies supplémentaires autorisées par carte",
+    "allowedDuplicatesDescription": "Combien de fois de plus la même carte peut aller dans un paquet. 0 garde chaque carte unique, 1 permet à chaque carte d'apparaître deux fois.",
     "slotsLabel": "Créneaux du pack",
     "slotCountLabel": "Nombre",
     "addSlot": "Ajouter un créneau",
@@ -270,7 +293,12 @@
     "confirmPileDescription": "Videz chaque bac en gardant les piles dans l'ordre, puis mettez la pile {{pile}} dans le chargeur. Tous les bacs seront marqués comme vidés.",
     "sortDeeper": "Trier plus finement",
     "sortDeeperItem": "Pile {{label}} selon la lettre suivante",
-    "pileDoneHint": "C'est le dernier passage pour la pile {{prefix}}. Recommencez pour revenir à l'alphabet complet."
+    "pileDoneHint": "C'est le dernier passage pour la pile {{prefix}}. Recommencez pour revenir à l'alphabet complet.",
+    "ignoredWordsLabel": "Ignorer les mots initiaux",
+    "ignoredWordsPlaceholder": "Par exemple : Le, La, Les",
+    "ignoredWordsDescription": "Séparez les mots par des virgules, jusqu'à {{max}}. Un nom qui commence par l'un d'eux est trié selon le mot suivant : The Ur-Dragon va sous U. Enregistrer une modification recommence le tri alphabétique.",
+    "suggestedIgnoredWords": "Le, La, Les",
+    "ignoreSuggestedWords": "Ignorer {{words}}"
   },
   "presetWorkflows": {
     "toasts": {
@@ -310,7 +338,7 @@
     "confirmMoveDescription": "Videz d'abord tous les bacs et définissez des emplacements si vous le souhaitez. Mettez ensuite les cartes pour {{name}} dans le chargeur. Les bacs qui contiennent encore des cartes sont marqués comme vidés.",
     "binsAreEmpty": "Les bacs sont vides",
     "editStages": "Modifier les étapes",
-    "stopFirst": "Arrêtez le scanner avant de changer d'étape.",
+    "stopFirst": "Arrêtez le tri avant de changer d'étape.",
     "previousStage": "Étape précédente",
     "nextStage": "Étape suivante",
     "lastStage": "Dernière étape",
@@ -370,8 +398,13 @@
       "alphabet": "Les noms commençant par {{letter}} vont dans le bac {{bin}} pour ce passage.",
       "alphabetCatchAll": "Ce nom ne fait pas partie des lettres en cours, il va donc dans le bac fourre-tout.",
       "repack": "Créer des repacks place cette carte dans un pack du bac {{bin}}.",
-      "noBin": "Aucun bac ne prend cette carte. Ajoutez un bac fourre-tout pour que ces cartes aient une place."
-    }
+      "noBin": "Aucun bac ne prend cette carte. Ajoutez un bac fourre-tout pour que ces cartes aient une place.",
+      "orderSort": "L’ordre de la RI envoie cette carte dans le bac {{bin}} pour ce passage."
+    },
+    "searchButton": "Tester une carte",
+    "searchDescription": "Cherchez une carte ou prenez-en une au hasard : elle passe par {{name}}, comme le scanner la trierait. Rien n'est enregistré et la trieuse ne bouge pas.",
+    "randomCard": "Carte aléatoire",
+    "searchAgain": "Chercher une carte"
   },
   "binLabel": "Bac {{number}}",
   "catchAll": "Fourre-tout",
@@ -406,7 +439,9 @@
     "marketValueEur": "Valeur marchande (EUR)",
     "collectorNumber": "Numéro de collection (numérique)",
     "game": "Jeu",
-    "stamp": "Tampon"
+    "stamp": "Tampon",
+    "collectionPrintingCopies": "Exemplaires dans la collection (même impression)",
+    "collectionNameCopies": "Exemplaires dans la collection (même nom)"
   },
   "pickList": {
     "modeLabel": "Quand une carte est trouvée",
@@ -459,7 +494,8 @@
       "game-sort": "Chaque jeu a son propre bac. Les cartes ne sont pas enregistrées.",
       "repack": "Chaque bac constitue un pack à partir des créneaux que tu définis.",
       "alphabet": "D'abord des plages de lettres, puis une lettre par bac : chaque carte est triée deux fois.",
-      "chaos": "Remplit les bacs l'un après l'autre et retient où se trouve chaque carte."
+      "chaos": "Remplit les bacs l'un après l'autre et retient où se trouve chaque carte.",
+      "order-sort": "Répartit les cartes d'une RI TCGplayer dans les bacs, dans l'ordre du bordereau."
     }
   },
   "mobileBins": {
@@ -534,5 +570,211 @@
       "submit_one": "Ajouter {{count}} emplacement",
       "submit_other": "Ajouter {{count}} emplacements"
     }
+  },
+  "ruleBuilder": {
+    "operators": {
+      "is": "est",
+      "isNot": "n'est pas",
+      "equals": "est égal à",
+      "doesNotEqual": "n'est pas égal à",
+      "isExactly": "est exactement",
+      "isNotExactly": "n'est pas exactement",
+      "contains": "contient",
+      "notContains": "ne contient pas",
+      "startsWith": "commence par",
+      "endsWith": "finit par",
+      "moreThan": "est supérieur à",
+      "atLeast": "est d'au moins",
+      "lessThan": "est inférieur à",
+      "atMost": "est d'au plus",
+      "after": "est après le",
+      "onOrAfter": "est le ou après le",
+      "before": "est avant le",
+      "onOrBefore": "est le ou avant le",
+      "includesAny": "inclut l'un de",
+      "includesAll": "inclut tous",
+      "includesNone": "n'inclut aucun de",
+      "countIs": "en compte exactement",
+      "countMoreThan": "en compte plus de",
+      "countLessThan": "en compte moins de",
+      "isEmpty": "est vide",
+      "isNotEmpty": "n'est pas vide",
+      "isUnknown": "est inconnu",
+      "isKnown": "est connu"
+    },
+    "sentence": "{{field}} {{operator}} {{value}}",
+    "sentenceWithoutValue": "{{field}} {{operator}}",
+    "missingValue": "…",
+    "listOr": "{{items}} ou {{last}}",
+    "listAnd": "{{items}} et {{last}}",
+    "joinAll": " et aussi ",
+    "joinAny": " ou sinon ",
+    "fieldLabel": "Détail de carte",
+    "commonFields": "Courants",
+    "moreOperators": "Plus",
+    "pickValue": "Choisir une valeur",
+    "pickValueHint": "Cette condition n'a pas encore de valeur, elle ne correspond donc à rien.",
+    "noValues": "Aucune valeur correspondante",
+    "unsaved": "Non enregistré",
+    "everythingElse": "Tout le reste",
+    "useForEverythingElse": "Utiliser pour tout le reste",
+    "takesEverythingElse": "Reçoit tout le reste",
+    "everythingElseDescription": "Les cartes qui ne correspondent à aucun autre bac vont ici.",
+    "everythingElseRulesLabel": "Envoyer aussi ici",
+    "everythingElseRulesDescription": "Les cartes qui remplissent ces conditions viennent ici même si un autre bac leur correspond. Laissez vide pour ne recevoir que ce qu'aucun autre bac ne prend.",
+    "warnings": {
+      "title": "Vérifiez ces règles",
+      "noCatchAll": "Choisissez un bac pour tout le reste, afin que les cartes sans bac correspondant aient une destination.",
+      "incomplete_one": "Le bac {{bin}} a une condition sans valeur, elle ne correspond donc à rien.",
+      "incomplete_other": "Le bac {{bin}} a {{count}} conditions sans valeur, elles ne correspondent donc à rien.",
+      "shadowed": "Le bac {{bin}} ne reçoit jamais de cartes. Le bac {{other}} est vérifié plus tôt et prend les mêmes cartes.",
+      "badge": "À vérifier"
+    },
+    "order": {
+      "hint": "Une carte va dans le premier bac qui lui correspond."
+    },
+    "checkFirst": {
+      "label": "Vérifier ce bac en premier",
+      "description": "Les cartes qui correspondent à ce bac viennent ici même si un bac précédent leur correspond aussi. Utile pour sortir des cartes spéciales avant de trier le reste.",
+      "positionLabel": "Ordre parmi les bacs vérifiés en premier",
+      "position": "{{position}} sur {{count}}",
+      "earlier": "Vérifier plus tôt",
+      "later": "Vérifier plus tard"
+    },
+    "preview": {
+      "title": "Vos cartes récentes",
+      "landsHere_one": "{{count}} de vos {{total}} dernières cartes irait ici",
+      "landsHere_other": "{{count}} de vos {{total}} dernières cartes iraient ici",
+      "none": "Aucune de vos {{total}} dernières cartes n'irait ici.",
+      "noCards": "Scannez des cartes dans cette collection pour voir où elles iraient.",
+      "tileCount_one": "{{count}} carte récente",
+      "tileCount_other": "{{count}} cartes récentes",
+      "more": "et {{count}} de plus",
+      "loadFailed": "Impossible de charger vos cartes récentes.",
+      "why": "Pourquoi {{name}} arrive ici"
+    },
+    "flow": {
+      "hint": "Chaque carte est comparée à ces règles de haut en bas. La première règle qui correspond décide du bac.",
+      "mobileHint": "Une carte va dans le premier bac qui lui correspond. Ce qui ne correspond à rien va dans le bac pour tout le reste.",
+      "question": "Règle {{number}}",
+      "pickListQuestion": "Est-elle sur la liste de tri de ce bac ?",
+      "lowMatchQuestion": "A-t-elle été reconnue avec moins de {{percent}} % de confiance ?",
+      "addAnd": "et aussi",
+      "addOr": "ou sinon",
+      "addAndTo": "Ajouter une exigence à cette règle",
+      "addOrTo": "Ajouter une alternative à cette règle",
+      "addStep": "Ajouter une règle",
+      "noFreeBin": "Tous les bacs sont utilisés. Retirez une règle pour libérer un bac.",
+      "moveUp": "Vérifier cette règle plus tôt",
+      "moveDown": "Vérifier cette règle plus tard",
+      "pickDetail": "Quel détail de carte la règle doit-elle vérifier ?",
+      "searchDetails": "Rechercher un détail de carte",
+      "otherDetails": "Tous les autres détails",
+      "removeChip": "Retirer : {{rule}}",
+      "done": "Terminé",
+      "off": "Désactivé",
+      "pickList": "Cartes de la liste de tri de ce bac",
+      "overflow": "Reçoit le trop-plein d'un autre bac",
+      "nothing": "Rien pour l'instant",
+      "everythingElseWhen": "Tout le reste, si",
+      "allGroup": "Toutes doivent être vraies",
+      "anyGroup": "Une seule suffit",
+      "newQuestion": "Nouvelle règle",
+      "emptyQuestion": "Ce bac n'a pas encore de règle, donc aucune carte n'y est envoyée.",
+      "noRule": "Pas encore de règle",
+      "addGroup": "ajouter un groupe",
+      "addGroupTo": "Ajouter un groupe à cette règle",
+      "addGroupInside": "Ajouter un groupe dans ce groupe",
+      "anyOf": "l'une de",
+      "allOf": "toutes",
+      "switchGroup": "Basculer ce groupe entre « toutes » et « l'une de »"
+    }
+  },
+  "passes": {
+    "label": "Passes",
+    "tab": "Passe {{number}}",
+    "running": "En cours",
+    "add": "Trier à nouveau",
+    "saveFirst": "Enregistrez d'abord vos modifications.",
+    "start": "Commencer par la passe 1",
+    "switchHere": "Passer la trieuse à la passe {{number}}",
+    "manage": "Gérer les passes",
+    "count_one": "{{count}} passe",
+    "count_other": "{{count}} passes",
+    "introSingle": "Plus de groupes que de bacs ? Ajoutez une passe pour trier les cartes une seconde fois avec d'autres règles.",
+    "introFirst_one": "Chaque carte passe par ces règles.",
+    "introFirst_other": "La passe 1 trie toute la pile. Ensuite, videz les bacs et remettez dans le chargeur les cartes à répartir davantage.",
+    "introLater": "La passe {{number}} trie les cartes remises dans le chargeur après la passe {{previous}}. Elles sont enregistrées comme de nouveaux scans.",
+    "introLaterResort": "La passe {{number}} trie les cartes remises dans le chargeur après la passe {{previous}}. Les cartes déjà enregistrées sont déplacées vers leur nouveau bac, sans doublon.",
+    "presetName": "{{name}}, passe {{number}}",
+    "addTitle": "Ajouter la passe {{number}}",
+    "addDescription": "Après la passe précédente, videz les bacs, remettez des cartes dans le chargeur et triez-les à nouveau avec les règles de la passe {{number}}.",
+    "addConfirm": "Ajouter la passe {{number}}",
+    "sourceLabel": "Règles de la nouvelle passe",
+    "sources": {
+      "empty": {
+        "label": "Partir de zéro",
+        "description": "Commencez sans règle et créez-les pour cette passe."
+      },
+      "copy": {
+        "label": "Copier cette passe",
+        "description": "Partez d'une copie des règles affichées, puis modifiez-les."
+      },
+      "existing": {
+        "label": "Utiliser un préréglage",
+        "description": "Utilisez les règles d'un préréglage existant. Ses modifications s'appliquent partout où il est utilisé."
+      }
+    },
+    "existingLabel": "Préréglage",
+    "existingRequired": "Choisissez un préréglage.",
+    "manageTitle": "Gérer les passes",
+    "manageDescription": "Changez l'ordre des passes ou retirez-en une. Les règles d'une passe retirée sont conservées comme préréglage.",
+    "manageSave": "Enregistrer les passes",
+    "resort": "Déplacer les cartes enregistrées",
+    "resortFor": "Déplacer les cartes enregistrées dans la passe {{number}}",
+    "resortHelp": "Avec « Déplacer les cartes enregistrées » activé, une carte scannée lors d'une passe précédente est déplacée vers son nouveau bac. Désactivez-le pour enregistrer chaque scan comme une nouvelle carte.",
+    "moveEarlier": "Exécuter la passe {{number}} plus tôt",
+    "moveLater": "Exécuter la passe {{number}} plus tard",
+    "remove": "Retirer la passe {{number}}",
+    "removeThis": "Retirer cette passe",
+    "removeRunning": "La trieuse exécute cette passe. Passez d'abord à une autre passe.",
+    "removeTitle": "Retirer la passe {{number}} ?",
+    "removeDescription": "Les autres passes restent inchangées. S'il ne reste qu'une passe, elle redevient un préréglage ordinaire.",
+    "removeDeleteRules": "Supprimer aussi les règles de cette passe",
+    "removeDeleteRulesHelp": "Désactivé, elles sont conservées dans le préréglage « {{name}} ».",
+    "removeUsedElsewhere": "Ses règles sont conservées, car le préréglage « {{name}} » est utilisé ailleurs.",
+    "removeConfirm": "Retirer la passe"
+  },
+  "orderSortPanel": {
+    "heading": "Ordre de RI TCGplayer",
+    "notInPlan": "Le tri par RI ne fait pas partie de ton offre.",
+    "description": "Importez le CSV d'une Reimbursement Invoice (RI) TCGplayer Direct, choisissez les sections que vous chargez, et la trieuse répartit ces cartes de façon égale dans les bacs, dans l'ordre du bordereau. Rechargez un bac pour diviser à nouveau sa pile. Les cartes ne sont pas enregistrées, et une carte absente de la RI arrête la trieuse pour que vous la vérifiiez.",
+    "imported_one": "{{fileName}}, importé le {{date}}, {{count}} ligne",
+    "imported_other": "{{fileName}}, importé le {{date}}, {{count}} lignes",
+    "untitledFile": "RI",
+    "noList": "Importez le CSV du bordereau de la RI depuis TCGplayer pour commencer.",
+    "importFile": "Importer le CSV de la RI",
+    "replaceFile": "Remplacer la RI",
+    "noSectionsForGame": "Cette RI ne contient aucune carte du jeu de ce préréglage.",
+    "sectionsLabel": "Sections à trier",
+    "noCondition": "Aucun état",
+    "cardCount_one": "{{count}} carte",
+    "cardCount_other": "{{count}} cartes",
+    "sectionsDescription": "Choisissez les sections que vous chargez, par exemple seulement Near Mint Foil. Leurs cartes sont réparties dans l'ordre de la RI.",
+    "needBins": "Activez au moins deux bacs en plus du bac fourre-tout pour répartir la RI.",
+    "passRange_one": "Lignes {{first}} à {{last}} de la RI, {{count}} carte",
+    "passRange_other": "Lignes {{first}} à {{last}} de la RI, {{count}} cartes",
+    "pileLabel": "Pile {{pile}}",
+    "sectionHint": "Chargez toutes les cartes des sections choisies. Chaque bac reçoit la portion suivante de la RI, dans l'ordre.",
+    "pileHint": "Chargez seulement les cartes des lignes {{first}} à {{last}} de la RI. Elles sont réparties en portions plus petites dans les bacs.",
+    "upLevel": "Niveau précédent",
+    "refeedBin": "Recharger un bac",
+    "refeedBinItem": "Bac {{bin}} (lignes {{first}} à {{last}})",
+    "nextPile": "Pile suivante",
+    "confirmTitle": "Trier les lignes {{first}} à {{last}} de la RI ?",
+    "confirmDescription_one": "Videz d'abord les bacs, puis chargez la {{count}} carte de ces lignes dans le bac d'alimentation.",
+    "confirmDescription_other": "Videz d'abord les bacs, puis chargez les {{count}} cartes de ces lignes dans le bac d'alimentation.",
+    "cancel": "Annuler",
+    "confirm": "Commencer"
   }
 }

@@ -47,6 +47,7 @@ function CollectionCardDetailBody({
         scanId={entry.scanId}
         currentCard={entry.card}
         alternativeMatches={entry.alternativeMatches}
+        alternativeMatchCount={entry.alternativeMatchCount}
         lowConfidenceMatch={entry.lowConfidenceMatch}
         wasCorrected={entry.corrected}
         isReviewed={entry.reviewed}
@@ -59,6 +60,7 @@ function CollectionCardDetailBody({
         condition={entry.condition}
         language={entry.language}
         binNumber={entry.binNumber}
+        routeReason={entry.routeReason}
         copyIndex={position?.copyIndex ?? -1}
         copyCount={position?.copyCount ?? 1}
         startsWithOcrRegionsHidden

@@ -6,6 +6,7 @@ import {
   type BinRuleGroup,
   type BinSet,
   type DefaultBinInit,
+  type OrderSortList,
   type RepackSlot,
   REPACK_UNIQUE_BY_PRINTING,
   SCAN_ONLY_DEFAULT_BIN,
@@ -226,11 +227,18 @@ function toBinSet(row: {
   repackUniqueBy: string | null;
   repackSiftRules: unknown;
   repackMultiplePacks: boolean;
+  repackAllowedDuplicates: number;
   isAlphabetMode: boolean;
   alphabetPass: number;
   alphabetPrefix: string;
+  alphabetIgnoredWords: string[];
   isChaosMode: boolean;
   chaosBinSize: number | null;
+  isOrderSortMode: boolean;
+  orderSort: OrderSortList | null;
+  orderSortConditions: string[];
+  orderSortPath: number[];
+  orderSortStepStartedAt: Date | null;
   skipSaving: boolean;
   isResortMode: boolean;
   matchGameKeys: string[];
@@ -257,11 +265,22 @@ function toBinSet(row: {
     repackUniqueBy: row.repackUniqueBy,
     repackSiftRules: (row.repackSiftRules as BinRuleGroup | null) ?? null,
     repackMultiplePacks: row.repackMultiplePacks,
+    repackAllowedDuplicates: row.repackAllowedDuplicates,
     isAlphabetMode: row.isAlphabetMode,
     alphabetPass: row.alphabetPass,
     alphabetPrefix: row.alphabetPrefix,
+    alphabetIgnoredWords: row.alphabetIgnoredWords,
     isChaosMode: row.isChaosMode,
     chaosBinSize: row.chaosBinSize,
+    ...(row.isOrderSortMode || row.orderSort
+      ? {
+          isOrderSortMode: row.isOrderSortMode,
+          orderSort: row.orderSort,
+          orderSortConditions: row.orderSortConditions,
+          orderSortPath: row.orderSortPath,
+          orderSortStepStartedAt: row.orderSortStepStartedAt?.getTime() ?? null,
+        }
+      : {}),
     skipSaving: row.skipSaving,
     isResortMode: row.isResortMode,
     matchGameKeys: row.matchGameKeys,
@@ -295,11 +314,18 @@ const binSetQuery = {
     repackUniqueBy: true,
     repackSiftRules: true,
     repackMultiplePacks: true,
+    repackAllowedDuplicates: true,
     isAlphabetMode: true,
     alphabetPass: true,
     alphabetPrefix: true,
+    alphabetIgnoredWords: true,
     isChaosMode: true,
     chaosBinSize: true,
+    isOrderSortMode: true,
+    orderSort: true,
+    orderSortConditions: true,
+    orderSortPath: true,
+    orderSortStepStartedAt: true,
     skipSaving: true,
     isResortMode: true,
     matchGameKeys: true,

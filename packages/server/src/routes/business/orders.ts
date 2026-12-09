@@ -1,6 +1,7 @@
 import {
   CARD_RESERVATIONS_CHANGED_EVENT,
-  FULFILMENT_ORDER_STATUSES,
+  FULFILMENT_ORDER_LIST_FILTERS,
+  FULFILMENT_ORDER_READY_FILTER,
   type OrderFulfilResult,
   buildOrderSortPresetBins,
   computeBinCount,
@@ -30,6 +31,12 @@ import {
   type OrderLineSubstituteInput,
   ORDERS_CHANGED_EVENT,
   type OrderPickedInput,
+  FULFILMENT_ORDER_ASSIGNED_TO_ME,
+  FULFILMENT_ORDER_ASSIGNEE_PARAM,
+  type BusinessAccess,
+  type OrderAssigneeInput,
+  type OrderBulkAssigneeInput,
+  type PickAssignee,
 } from "@magic-vault/shared";
 import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import {
@@ -62,6 +69,7 @@ import {
   allocateOrderLines,
   carryOverOrderAllocations,
   isOrderLineSubstituteAvailable,
+  isOrderReadyToComplete,
   loadOrderLineSubstitutes,
   loadPullSheet,
   normalizeOrderLines,
@@ -76,6 +84,7 @@ import {
   withOrderLineNames,
 } from "../../lib/order-line-products";
 import { deactivatePresetWorkflows } from "../../lib/preset-workflows";
+import { binSetCreationLimitMessage } from "../../lib/bin-set-limits";
 import {
   activeBinSetWhere,
   binInsertValues,
@@ -101,6 +110,15 @@ import {
   BUSINESS_UPGRADE_REQUIRED_RESULT,
   PICK_NOT_FOUND_MESSAGE,
 } from "../../lib/constants/business";
+import {
+  claimPicksForPicking,
+  isPickAssignmentEnabled,
+  loadPickAssignees,
+  pickAssigneeChangeFailure,
+  pickAssignmentFailure,
+  setPickAssignee,
+  withPickAssignee,
+} from "../../lib/pick-assignment";
 
 async function findOrder(tx: Transaction, orgId: string, guid: string) {
   if (!UUID_PATTERN.test(guid)) return null;
@@ -115,6 +133,15 @@ async function findOrder(tx: Transaction, orgId: string, guid: string) {
 }
 
 type OrderRow = NonNullable<Awaited<ReturnType<typeof findOrder>>>;
+
+function managePickFailure(
+  row: OrderRow,
+  userId: string,
+  access: BusinessAccess,
+  assignmentEnabled: boolean,
+): string | null {
+  return assignmentEnabled ? pickAssignmentFailure(row, userId, "manage", access) : null;
+}
 
 const PICK_CLOSED_MESSAGE = "This pick is closed.";
 const PICK_LINE_NOT_FOUND_MESSAGE = "This card isn't on the pick anymore.";
@@ -196,16 +223,23 @@ export const ordersRoute = new Hono<AppEnv>()
       emitToOrg(orgId, CARD_RESERVATIONS_CHANGED_EVENT, { createdReservation: null });
     }
   })
-  .get("/orders", requireAuth, requireOrg, (c) => {
+  .get("/orders", requireAuth, requireOrg, async (c) => {
+    const assignmentEnabled = await isPickAssignmentEnabled(c);
+    const onlyAssignedToMe =
+      assignmentEnabled &&
+      c.req.query(FULFILMENT_ORDER_ASSIGNEE_PARAM) === FULFILMENT_ORDER_ASSIGNED_TO_ME;
     const params = parsePageParams(c);
     const search = parseBusinessListSearch(c);
-    const status = parseBusinessListStatus(c, FULFILMENT_ORDER_STATUSES);
+    const listFilter = parseBusinessListStatus(c, FULFILMENT_ORDER_LIST_FILTERS);
+    const onlyReadyToComplete = listFilter === FULFILMENT_ORDER_READY_FILTER;
+    const status = onlyReadyToComplete ? "open" : listFilter;
     return businessQuery(c, async (tx, access, audit) => {
       const pattern = search ? containsLikePattern(search) : null;
       const scope = and(
         eq(fulfilmentOrders.orgId, c.get("orgId")),
         eq(fulfilmentOrders.isDeleted, false),
         status ? eq(fulfilmentOrders.status, status) : undefined,
+        onlyAssignedToMe ? eq(fulfilmentOrders.assignedToUserId, c.get("userId")) : undefined,
         pattern
           ? or(
               ilike(fulfilmentOrders.name, pattern),
@@ -218,13 +252,16 @@ export const ordersRoute = new Hono<AppEnv>()
           : undefined,
       );
       const ordered = await tx
-        .select({ guid: fulfilmentOrders.guid })
+        .select({ guid: fulfilmentOrders.guid, lines: fulfilmentOrders.lines })
         .from(fulfilmentOrders)
         .where(scope)
         .orderBy(desc(fulfilmentOrders.createdAt), desc(fulfilmentOrders.id));
       const window = resolvePageWindow(
         params,
-        ordered.map((row) => row.guid),
+        (onlyReadyToComplete
+          ? ordered.filter((row) => isOrderReadyToComplete(toOrderLines(row.lines)))
+          : ordered
+        ).map((row) => row.guid),
       );
       const rows = window.guids.length
         ? await tx
@@ -236,14 +273,15 @@ export const ordersRoute = new Hono<AppEnv>()
         (a, b) => window.guids.indexOf(a.guid!) - window.guids.indexOf(b.guid!),
       );
       const items = await Promise.all(
-        rows.map(async (row) =>
-          summarizeOrder(
+        rows.map(async (row) => {
+          const summary = summarizeOrder(
             row,
             toOrderLines(row.lines),
             await orderCreatorName(row.createdByUserId),
             access.canViewCosts,
-          ),
-        ),
+          );
+          return assignmentEnabled ? withPickAssignee(summary, row.assignedToUserId) : summary;
+        }),
       );
       const data: PagedList<FulfilmentOrder> = {
         items,
@@ -297,8 +335,18 @@ export const ordersRoute = new Hono<AppEnv>()
       return { success: true, data: { guid: created.guid } };
     });
   })
-  .get("/orders/:guid", requireAuth, requireOrg, (c) =>
-    businessQuery(c, async (tx, access, audit) => {
+  .get("/pick-assignees", requireAuth, requireOrg, async (c) => {
+    if (!(await isPickAssignmentEnabled(c))) return c.json(notFound(PICK_NOT_FOUND_MESSAGE));
+    const assignees = await loadPickAssignees(c.get("orgId"));
+    return businessQuery(c, async (_tx, access) => {
+      if (!access.canManageSettings) return BUSINESS_FORBIDDEN_RESULT;
+      const data: PickAssignee[] = assignees;
+      return { success: true, data };
+    });
+  })
+  .get("/orders/:guid", requireAuth, requireOrg, async (c) => {
+    const assignmentEnabled = await isPickAssignmentEnabled(c);
+    return businessQuery(c, async (tx, access, audit) => {
       const orgId = c.get("orgId");
       const row = await findOrder(tx, orgId, c.req.param("guid"));
       if (!row) return notFound(PICK_NOT_FOUND_MESSAGE);
@@ -314,13 +362,14 @@ export const ordersRoute = new Hono<AppEnv>()
               picked: line.picked.filter((id) => live.has(id)),
             }))
           : lines;
+      const summary = summarizeOrder(
+        row,
+        visibleLines,
+        await orderCreatorName(row.createdByUserId),
+        access.canViewCosts,
+      );
       const data: FulfilmentOrderDetail = {
-        ...summarizeOrder(
-          row,
-          visibleLines,
-          await orderCreatorName(row.createdByUserId),
-          access.canViewCosts,
-        ),
+        ...(assignmentEnabled ? await withPickAssignee(summary, row.assignedToUserId) : summary),
         lines: access.canViewCosts
           ? visibleLines
           : visibleLines.map((line) => ({ ...line, unitPrice: null })),
@@ -336,8 +385,31 @@ export const ordersRoute = new Hono<AppEnv>()
         binCount: computeBinCount(await getModuleCount(tx, orgId)),
       };
       return { success: true, data };
-    }),
-  )
+    });
+  })
+  .put("/orders/:guid/assignee", requireAuth, requireOrg, async (c) => {
+    if (!(await isPickAssignmentEnabled(c))) return c.json(notFound(PICK_NOT_FOUND_MESSAGE));
+    const body = await readJson<OrderAssigneeInput>(c);
+    if (body.userId !== null && typeof body.userId !== "string") {
+      return c.json({ success: false, message: "Invalid assignee." }, 400);
+    }
+    const userId = c.get("userId");
+    const assignedToUserId = body.userId;
+    const assignees = assignedToUserId ? await loadPickAssignees(c.get("orgId")) : [];
+    return businessQuery(c, async (tx, access, audit) => {
+      if (access.isLocked) return BUSINESS_UPGRADE_REQUIRED_RESULT;
+      if (!access.canFulfilOrders) return BUSINESS_FORBIDDEN_RESULT;
+      const row = await findOrderForUpdate(tx, c.get("orgId"), c.req.param("guid"));
+      if (!row) return notFound(PICK_NOT_FOUND_MESSAGE);
+      if (row.status !== "open") return { success: false, message: PICK_CLOSED_MESSAGE };
+      const failure = pickAssigneeChangeFailure(row, userId, assignedToUserId, access, assignees);
+      if (failure) return { success: false, message: failure };
+      if (row.assignedToUserId !== assignedToUserId) {
+        await setPickAssignee(tx, audit, row, assignedToUserId);
+      }
+      return { success: true, data: null };
+    });
+  })
   .put("/orders/:guid", requireAuth, requireOrg, async (c) => {
     const body = await readJson<FulfilmentOrderUpdateInput>(c);
     const name = cleanText(body.name, ORDER_NAME_MAX_LENGTH);
@@ -351,6 +423,7 @@ export const ordersRoute = new Hono<AppEnv>()
       return c.json({ success: false, message: "Invalid pick." }, 400);
     }
     const productNames = await loadOrderLineProductNames(lines);
+    const assignmentEnabled = await isPickAssignmentEnabled(c);
     return businessQuery(c, async (tx, access, audit) => {
       if (access.isLocked) return BUSINESS_UPGRADE_REQUIRED_RESULT;
       if (!access.canFulfilOrders) return BUSINESS_FORBIDDEN_RESULT;
@@ -360,6 +433,8 @@ export const ordersRoute = new Hono<AppEnv>()
       if (row.status !== "open") {
         return { success: false, message: "This pick is closed." };
       }
+      const assignmentFailure = managePickFailure(row, c.get("userId"), access, assignmentEnabled);
+      if (assignmentFailure) return { success: false, message: assignmentFailure };
       const allocated = withOrderLineNames(
         await allocateOrderLines(
           tx,
@@ -393,16 +468,19 @@ export const ordersRoute = new Hono<AppEnv>()
       return { success: true, data: null };
     });
   })
-  .post("/orders/:guid/allocate", requireAuth, requireOrg, (c) =>
-    businessQuery(c, async (tx, access, audit) => {
+  .post("/orders/:guid/allocate", requireAuth, requireOrg, async (c) => {
+    const assignmentEnabled = await isPickAssignmentEnabled(c);
+    return businessQuery(c, async (tx, access, audit) => {
       if (!access.canFulfilOrders) return BUSINESS_FORBIDDEN_RESULT;
       const orgId = c.get("orgId");
       const row = await findOrder(tx, orgId, c.req.param("guid"));
       if (!row) return notFound(PICK_NOT_FOUND_MESSAGE);
-      const failure = await allocateOrderRow(tx, orgId, row);
+      const failure =
+        managePickFailure(row, c.get("userId"), access, assignmentEnabled) ??
+        (await allocateOrderRow(tx, orgId, row));
       return failure ? { success: false, message: failure } : { success: true, data: null };
-    }),
-  )
+    });
+  })
   .post("/orders/:guid/fulfil", requireAuth, requireOrg, async (c) => {
     const orgId = c.get("orgId");
     const body = await readJson<OrderFulfilInput>(c);
@@ -413,13 +491,18 @@ export const ordersRoute = new Hono<AppEnv>()
     const removedByCollection = new Map<string, string[]>();
     const imageKeys: (string | null)[] = [];
     let committed = false;
+    const assignmentEnabled = await isPickAssignmentEnabled(c);
     const response = await businessQuery(c, async (tx, access, audit) => {
       if (!access.canFulfilOrders) return BUSINESS_FORBIDDEN_RESULT;
-      const row = await findOrder(tx, orgId, c.req.param("guid"));
+      const row = await findOrderForUpdate(tx, orgId, c.req.param("guid"));
       if (!row) return notFound(PICK_NOT_FOUND_MESSAGE);
       if (row.status !== "open") {
         return { success: false, message: "This pick is closed." };
       }
+      const assignmentFailure = assignmentEnabled
+        ? await claimPicksForPicking(tx, audit, [row], c.get("userId"))
+        : null;
+      if (assignmentFailure) return { success: false, message: assignmentFailure };
       const lines = toOrderLines(row.lines).map((line) => ({
         ...line,
         picked: line.allocations.filter((id) => requested.has(id)),
@@ -453,6 +536,8 @@ export const ordersRoute = new Hono<AppEnv>()
                 AND cc.org_id = ${orgId}
                 AND cc.guid = ANY(${uuidArraySql(ids)})
               RETURNING cc.guid::text AS scan_id, cc.card_id,
+                (SELECT g.key FROM games g WHERE g.id = col.game_id) AS game_key,
+                coalesce(cc.card_lang, col.lang) AS lang,
                 cc.card_name AS name,
                 cc.card_set AS set_code,
                 cc.card_collector_number AS collector_number,
@@ -473,6 +558,8 @@ export const ordersRoute = new Hono<AppEnv>()
             scanId: card.scan_id,
             orderRef: lines[lineOf.get(card.scan_id) ?? 0]?.orderRef ?? null,
             cardId: card.card_id,
+            gameKey: card.game_key,
+            lang: card.lang,
             cardName: card.name,
             setCode: card.set_code,
             collectorNumber: card.collector_number,
@@ -539,11 +626,16 @@ export const ordersRoute = new Hono<AppEnv>()
       return c.json({ success: false, message: "Invalid picked cards." }, 400);
     }
     const isPicked = body.isPicked;
+    const assignmentEnabled = await isPickAssignmentEnabled(c);
     return businessQuery(c, async (tx, access, audit) => {
       if (!access.canFulfilOrders) return BUSINESS_FORBIDDEN_RESULT;
       const row = await findOrderForUpdate(tx, c.get("orgId"), c.req.param("guid"));
       if (!row) return notFound(PICK_NOT_FOUND_MESSAGE);
       if (row.status !== "open") return { success: false, message: PICK_CLOSED_MESSAGE };
+      const assignmentFailure = assignmentEnabled
+        ? await claimPicksForPicking(tx, audit, [row], c.get("userId"))
+        : null;
+      if (assignmentFailure) return { success: false, message: assignmentFailure };
       const lines = orderLinesWithPicks(toOrderLines(row.lines), scanIds, isPicked);
       await tx
         .update(fulfilmentOrders)
@@ -554,6 +646,7 @@ export const ordersRoute = new Hono<AppEnv>()
   })
   .put("/orders/:guid/order-bins", requireAuth, requireOrg, async (c) => {
     const body = await readJson<OrderBinsInput>(c);
+    const assignmentEnabled = await isPickAssignmentEnabled(c);
     return businessQuery(c, async (tx, access, audit) => {
       if (access.isLocked) return BUSINESS_UPGRADE_REQUIRED_RESULT;
       if (!access.canFulfilOrders) return BUSINESS_FORBIDDEN_RESULT;
@@ -563,6 +656,8 @@ export const ordersRoute = new Hono<AppEnv>()
       if (row.status !== "open") {
         return { success: false, message: "This pick is closed." };
       }
+      const assignmentFailure = managePickFailure(row, c.get("userId"), access, assignmentEnabled);
+      if (assignmentFailure) return { success: false, message: assignmentFailure };
       const lines = toOrderLines(row.lines);
       const orderBins = toOrderBins(body.orderBins, lines);
       const binCount = computeBinCount(await getModuleCount(tx, orgId));
@@ -581,16 +676,21 @@ export const ordersRoute = new Hono<AppEnv>()
       return { success: true, data: null };
     });
   })
-  .post("/orders/:guid/sort-preset", requireAuth, requireOrg, (c) =>
-    businessQuery(c, async (tx, access, audit) => {
+  .post("/orders/:guid/sort-preset", requireAuth, requireOrg, async (c) => {
+    const assignmentEnabled = await isPickAssignmentEnabled(c);
+    return businessQuery(c, async (tx, access, audit) => {
       if (access.isLocked) return BUSINESS_UPGRADE_REQUIRED_RESULT;
       if (!access.canFulfilOrders) return BUSINESS_FORBIDDEN_RESULT;
       const orgId = c.get("orgId");
-      const row = await findOrder(tx, orgId, c.req.param("guid"));
+      const row = await findOrderForUpdate(tx, orgId, c.req.param("guid"));
       if (!row) return notFound(PICK_NOT_FOUND_MESSAGE);
       if (row.status !== "open") {
         return { success: false, message: "This pick is closed." };
       }
+      const assignmentFailure = assignmentEnabled
+        ? await claimPicksForPicking(tx, audit, [row], c.get("userId"))
+        : null;
+      if (assignmentFailure) return { success: false, message: assignmentFailure };
       const lines = toOrderLines(row.lines);
       const orderBins = toOrderBins(row.orderBins, lines);
       const binCount = computeBinCount(await getModuleCount(tx, orgId));
@@ -609,6 +709,8 @@ export const ordersRoute = new Hono<AppEnv>()
       if (gameKeys.length === 0) {
         return { success: false, message: "None of the orders have cards in stock." };
       }
+      const presetLimitMessage = await binSetCreationLimitMessage(tx, orgId, gameKeys.length);
+      if (presetLimitMessage) return { success: false, message: presetLimitMessage };
       const gameRows = await tx
         .select({ id: games.id, key: games.key, name: games.name })
         .from(games)
@@ -661,27 +763,33 @@ export const ordersRoute = new Hono<AppEnv>()
       });
       const data: OrderSortPresetResult = { presets };
       return { success: true, data };
-    }),
-  )
-  .post("/orders/:guid/cancel", requireAuth, requireOrg, (c) =>
-    businessQuery(c, async (tx, access, audit) => {
+    });
+  })
+  .post("/orders/:guid/cancel", requireAuth, requireOrg, async (c) => {
+    const assignmentEnabled = await isPickAssignmentEnabled(c);
+    return businessQuery(c, async (tx, access, audit) => {
       if (!access.canFulfilOrders) return BUSINESS_FORBIDDEN_RESULT;
       const orgId = c.get("orgId");
       const row = await findOrder(tx, orgId, c.req.param("guid"));
       if (!row) return notFound(PICK_NOT_FOUND_MESSAGE);
-      const failure = await cancelOrderRow(tx, audit, orgId, c.get("userId"), row);
+      const failure =
+        managePickFailure(row, c.get("userId"), access, assignmentEnabled) ??
+        (await cancelOrderRow(tx, audit, orgId, c.get("userId"), row));
       return failure ? { success: false, message: failure } : { success: true, data: null };
-    }),
-  )
-  .delete("/orders/:guid", requireAuth, requireOrg, (c) =>
-    businessQuery(c, async (tx, access, audit) => {
+    });
+  })
+  .delete("/orders/:guid", requireAuth, requireOrg, async (c) => {
+    const assignmentEnabled = await isPickAssignmentEnabled(c);
+    return businessQuery(c, async (tx, access, audit) => {
       if (!access.canFulfilOrders) return BUSINESS_FORBIDDEN_RESULT;
       const row = await findOrder(tx, c.get("orgId"), c.req.param("guid"));
       if (!row) return notFound(PICK_NOT_FOUND_MESSAGE);
-      const failure = await deleteOrderRow(tx, row);
+      const failure =
+        managePickFailure(row, c.get("userId"), access, assignmentEnabled) ??
+        (await deleteOrderRow(tx, row));
       return failure ? { success: false, message: failure } : { success: true, data: null };
-    }),
-  )
+    });
+  })
   .get("/orders/:guid/lines/:lineIndex/substitutes", requireAuth, requireOrg, (c) =>
     businessQuery(c, async (tx, access, audit) => {
       if (!access.canFulfilOrders) return BUSINESS_FORBIDDEN_RESULT;
@@ -702,12 +810,15 @@ export const ordersRoute = new Hono<AppEnv>()
     if (!UUID_PATTERN.test(scanId) || !Number.isInteger(lineIndex) || lineIndex < 0) {
       return c.json({ success: false, message: "Invalid substitute." }, 400);
     }
+    const assignmentEnabled = await isPickAssignmentEnabled(c);
     return businessQuery(c, async (tx, access, audit) => {
       if (!access.canFulfilOrders) return BUSINESS_FORBIDDEN_RESULT;
       const orgId = c.get("orgId");
       const row = await findOrder(tx, orgId, c.req.param("guid"));
       if (!row) return notFound(PICK_NOT_FOUND_MESSAGE);
       if (row.status !== "open") return { success: false, message: PICK_CLOSED_MESSAGE };
+      const assignmentFailure = managePickFailure(row, c.get("userId"), access, assignmentEnabled);
+      if (assignmentFailure) return { success: false, message: assignmentFailure };
       const lines = toOrderLines(row.lines);
       const line = lines[lineIndex];
       if (!line) return notFound(PICK_LINE_NOT_FOUND_MESSAGE);
@@ -741,6 +852,7 @@ export const ordersRoute = new Hono<AppEnv>()
   })
   .post("/orders/bulk", requireAuth, requireOrg, async (c) => {
     const input = await readJson<OrderBulkActionInput>(c);
+    const assignmentEnabled = await isPickAssignmentEnabled(c);
     return businessQuery(c, async (tx, access, audit) => {
       if (!access.canFulfilOrders) return BUSINESS_FORBIDDEN_RESULT;
       const action = ORDER_BULK_ACTIONS.find((candidate) => candidate === input.action);
@@ -761,17 +873,57 @@ export const ordersRoute = new Hono<AppEnv>()
       let updated = 0;
       for (const row of rows) {
         const failure =
-          action === "allocate"
+          managePickFailure(row, c.get("userId"), access, assignmentEnabled) ??
+          (action === "allocate"
             ? await allocateOrderRow(tx, orgId, row)
             : action === "cancel"
               ? await cancelOrderRow(tx, audit, orgId, c.get("userId"), row)
-              : await deleteOrderRow(tx, row);
+              : await deleteOrderRow(tx, row));
         if (!failure) updated += 1;
       }
       const data: OrderBulkActionResult = {
         updated,
         skipped: orderGuids.length - updated,
       };
+      return { success: true, data };
+    });
+  })
+  .post("/orders/bulk-assignee", requireAuth, requireOrg, async (c) => {
+    if (!(await isPickAssignmentEnabled(c))) return c.json(notFound(PICK_NOT_FOUND_MESSAGE));
+    const input = await readJson<OrderBulkAssigneeInput>(c);
+    const orderGuids = Array.isArray(input.orderGuids)
+      ? [...new Set(input.orderGuids.filter((guid) => typeof guid === "string" && UUID_PATTERN.test(guid)))]
+      : [];
+    if (
+      (input.userId !== null && typeof input.userId !== "string") ||
+      orderGuids.length === 0 ||
+      orderGuids.length > ORDER_BULK_ACTION_MAX
+    ) {
+      return c.json({ success: false, message: "Invalid bulk assign request." }, 400);
+    }
+    const userId = c.get("userId");
+    const assignedToUserId = input.userId;
+    const assignees = assignedToUserId ? await loadPickAssignees(c.get("orgId")) : [];
+    return businessQuery(c, async (tx, access, audit) => {
+      if (access.isLocked) return BUSINESS_UPGRADE_REQUIRED_RESULT;
+      if (!access.canFulfilOrders) return BUSINESS_FORBIDDEN_RESULT;
+      const rows = await tx.query.fulfilmentOrders.findMany({
+        where: and(
+          inArray(fulfilmentOrders.guid, orderGuids),
+          eq(fulfilmentOrders.orgId, c.get("orgId")),
+          eq(fulfilmentOrders.isDeleted, false),
+          eq(fulfilmentOrders.status, "open"),
+        ),
+      });
+      let updated = 0;
+      for (const row of rows) {
+        if (pickAssigneeChangeFailure(row, userId, assignedToUserId, access, assignees)) continue;
+        if (row.assignedToUserId !== assignedToUserId) {
+          await setPickAssignee(tx, audit, row, assignedToUserId);
+        }
+        updated += 1;
+      }
+      const data: OrderBulkActionResult = { updated, skipped: orderGuids.length - updated };
       return { success: true, data };
     });
   });

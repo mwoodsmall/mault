@@ -1,4 +1,4 @@
-import type { CardPriceChange, OrgOverviewCard, OrgOverviewDay, ValueChange } from "@magic-vault/shared";
+import type { CardPriceChange, Collection, OrgOverviewCard, OrgOverviewDay, ValueChange } from "@magic-vault/shared";
 import type { Icon } from "@tabler/icons-react";
 
 export interface HomeHighlightRowProps {
@@ -20,6 +20,10 @@ export interface HomeCardRailProps {
   loadingTileCount?: number;
 }
 
+export interface HomeCollectionRailProps {
+  collections: Collection[];
+}
+
 export interface HomeValueChange {
   change: ValueChange;
   caption: string;
@@ -27,4 +31,16 @@ export interface HomeValueChange {
 
 export interface ScanCalendarHeatmapProps {
   days: OrgOverviewDay[];
+}
+
+export type SetupChecklistStepKey = "collection" | "firstScan" | "sorter" | "sortingRules";
+
+export interface SetupChecklistStep {
+  key: SetupChecklistStepKey;
+  to: string;
+  isDone: boolean;
+}
+
+export interface HomeSetupChecklistProps {
+  cardCount: number;
 }

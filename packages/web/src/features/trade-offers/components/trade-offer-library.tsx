@@ -28,6 +28,7 @@ import {
   formatPrice,
   isTradeOfferBeingPicked,
   PRICE_SOURCE_FIELDS,
+  summarizeOpenTradeOffers,
   type TradeOffer,
 } from "@magic-vault/shared";
 import { IconArrowsExchange, IconChevronRight } from "@tabler/icons-react";
@@ -50,8 +51,8 @@ function TradeOfferLibraryRow({ offer }: TradeOfferLibraryRowProps) {
       >
         <IconArrowsExchange aria-hidden className="size-4 shrink-0 text-foreground/70" />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate text-sm font-medium">
+          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+            <span className="max-w-full truncate text-sm font-medium">
               {offer.guestName ||
                 (offer.linkKind === "inPerson"
                   ? t("tradeOffers.inPerson.title")
@@ -127,6 +128,7 @@ function ReceivedTradeOfferList() {
   const isOpen = (offer: TradeOffer) => offer.status === "pending" || isTradeOfferBeingPicked(offer);
   const openOffers = newestFirst.filter(isOpen);
   const answeredOffers = newestFirst.filter((offer) => !isOpen(offer));
+  const openSummary = summarizeOpenTradeOffers(allOffers);
 
   if (offers.isPending) {
     return (
@@ -161,6 +163,21 @@ function ReceivedTradeOfferList() {
   ) : (
     <>
       {!isMobile && <TradeOfferStats offers={allOffers} />}
+      {isMobile && openSummary.openCount > 0 && (
+        <p className="text-sm text-foreground/70 tabular-nums">
+          {[
+            t("tradeOffers.library.summary.open", { count: openSummary.openCount }),
+            ...openSummary.offeredValues.map(({ currency, value }) =>
+              t("tradeOffers.library.summary.offered", { value: formatCompactPriceInCurrency(value, currency) }),
+            ),
+            openSummary.pickingCount > 0
+              ? t("tradeOffers.library.summary.picking", { count: openSummary.pickingCount })
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      )}
       <TradeOfferLibrarySection title={t("tradeOffers.library.open")} offers={openOffers} />
       <TradeOfferLibrarySection title={t("tradeOffers.library.answered")} offers={answeredOffers} />
     </>

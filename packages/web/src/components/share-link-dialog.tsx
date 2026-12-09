@@ -1,4 +1,5 @@
 import { ShareLinkDetails } from "@/components/share-link-details";
+import { Callout } from "@/components/callout";
 import { ShareLinkForm } from "@/components/share-link-form";
 import { Button } from "@/components/ui/button";
 import { DynamicDialog } from "@/components/ui/responsive-dialog";
@@ -27,6 +28,10 @@ import {
   DEFAULT_SHARE_LINK_REQUIRES_GUEST_CONTACT,
   DEFAULT_SHARE_LINK_SHOWS_PRICES,
   DEFAULT_SHARE_LINK_SHOWS_SCANS,
+  chosenShareLinkHours,
+  shareLinkHourOptions,
+  ShareLinkCreationRateLimitedError,
+  ShareLinkLimitReachedError,
   type OrgShareLink,
 } from "@magic-vault/shared";
 import { DeleteDialog } from "@/components/delete-dialog";
@@ -40,10 +45,12 @@ function formDefaultValues(expiresInDays: number): MonitorLinkFormValues {
   return {
     purpose: DEFAULT_SHARE_LINK_PURPOSE,
     expiresInDays: String(expiresInDays),
+    expiresInHours: "",
     showPrices: DEFAULT_SHARE_LINK_SHOWS_PRICES,
     showsScans: DEFAULT_SHARE_LINK_SHOWS_SCANS,
     requireGuestContact: DEFAULT_SHARE_LINK_REQUIRES_GUEST_CONTACT,
     requireGuestAccount: DEFAULT_SHARE_LINK_REQUIRES_GUEST_ACCOUNT,
+    label: "",
   };
 }
 
@@ -86,19 +93,36 @@ export function ShareLinkDialog({
   const [isRevokingAll, setIsRevokingAll] = useState(false);
   const [isRevokeAllConfirmOpen, setIsRevokeAllConfirmOpen] = useState(false);
   const queryClient = useQueryClient();
-  const { links, revoke } = useShareLinks(subjectGuid);
-  const { defaultExpiryDays } = useShareLinkLengths();
+  const { links, isLoading: isLoadingLinks, revoke } = useShareLinks(subjectGuid);
+  const [isReusingTradeLink, setIsReusingTradeLink] = useState(false);
+  const hasStartedTradeLinkRef = useRef(false);
+  const { lengths, defaultExpiryDays } = useShareLinkLengths();
 
   const form = useForm<MonitorLinkFormValues>({
     resolver: zodResolver(monitorLinkSchema),
     defaultValues: formDefaultValues(defaultExpiryDays),
   });
 
+  const startNewTradeLink = () => {
+    form.reset({ ...formDefaultValues(defaultExpiryDays), purpose: "trade" });
+    setIsReusingTradeLink(false);
+    showView("new");
+  };
+
   useEffect(() => {
-    if (!open || !startsWithNewTradeLink) return;
+    if (!open || !startsWithNewTradeLink || isLoadingLinks) return;
+    if (hasStartedTradeLinkRef.current) return;
+    hasStartedTradeLinkRef.current = true;
+    const existingTradeLink = links.find((link) => link.purpose === "trade");
+    if (existingTradeLink) {
+      setDetails(detailsOf(existingTradeLink));
+      setIsReusingTradeLink(true);
+      setView("link");
+      return;
+    }
     form.reset({ ...formDefaultValues(defaultExpiryDays), purpose: "trade" });
     setView("new");
-  }, [open, startsWithNewTradeLink, form, defaultExpiryDays]);
+  }, [open, startsWithNewTradeLink, isLoadingLinks, links, form, defaultExpiryDays]);
 
   useEffect(() => {
     if (!viewChangedRef.current) return;
@@ -115,6 +139,8 @@ export function ShareLinkDialog({
     onOpenChange?.(isOpen);
     if (!isOpen) {
       viewChangedRef.current = false;
+      hasStartedTradeLinkRef.current = false;
+      setIsReusingTradeLink(false);
       setView("links");
       setTab("links");
       setDetails(null);
@@ -137,10 +163,15 @@ export function ShareLinkDialog({
       const created = await createLink({
         purpose: values.purpose,
         expiresInDays: Number(values.expiresInDays),
+        expiresInHours: chosenShareLinkHours(
+          shareLinkHourOptions(lengths, values.purpose),
+          values.expiresInHours ? Number(values.expiresInHours) : null,
+        ),
         showPrices: values.showPrices,
         showsScans: values.showsScans,
         requireGuestContact: values.requireGuestContact,
         requireGuestAccount: values.requireGuestAccount,
+        label: values.label,
       });
       void queryClient.invalidateQueries({ queryKey: SHARE_LINKS_QUERY_KEY });
       setDetails({
@@ -153,8 +184,14 @@ export function ShareLinkDialog({
         showsScans: values.showsScans,
       });
       showView("link");
-    } catch {
-      toast.error(t("shareLink.createFailed"));
+    } catch (error) {
+      toast.error(
+        error instanceof ShareLinkLimitReachedError
+          ? t("shareLink.limitReached", { max: error.maxShareLinks })
+          : error instanceof ShareLinkCreationRateLimitedError
+            ? t("shareLink.creationRateLimited", { max: error.maxShareLinksPerHour })
+            : t("shareLink.createFailed"),
+      );
     }
   };
 
@@ -296,6 +333,19 @@ export function ShareLinkDialog({
           )}
           {view === "new" && (
             <ShareLinkForm formId={formId} form={form} onSubmit={handleCreate} />
+          )}
+          {view === "link" && details && isReusingTradeLink && (
+            <Callout
+              variant="info"
+              action={
+                <Button variant="outline" onClick={startNewTradeLink}>
+                  <IconPlus />
+                  {tShareLinks("makeNewTradeLink")}
+                </Button>
+              }
+            >
+              {tShareLinks("existingTradeLink")}
+            </Callout>
           )}
           {view === "link" && details && <ShareLinkDetails details={details} />}
         </div>

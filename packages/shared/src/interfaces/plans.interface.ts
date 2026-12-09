@@ -1,7 +1,8 @@
-import type { ShareLinkLengths } from "./share-link-lengths.interface";
-import type { ResolvedFeatureFlags } from "./feature-flags.interface";
+import type { BillingShareLinkLengths } from "./share-link-lengths.interface";
+import type { FeatureFlagKey, ResolvedFeatureFlags } from "./feature-flags.interface";
 import type {
   BILLING_INTERVALS,
+  ORG_ACCESS_LOCK_ERROR_CODES,
   PAID_PLAN_KEYS,
   PLAN_FEATURE_KEYS,
   PLAN_KEYS,
@@ -15,6 +16,8 @@ export type PublicPlanKey = (typeof PUBLIC_PLAN_KEYS)[number];
 export type PaidPlanKey = (typeof PAID_PLAN_KEYS)[number];
 export type PlanFeatureKey = (typeof PLAN_FEATURE_KEYS)[number];
 export type PlanLimitKey = (typeof PLAN_LIMIT_KEYS)[number];
+export type PlanFeatureOrLimitKey = PlanFeatureKey | PlanLimitKey;
+export type PlanKeyReleaseFlags = Partial<Record<PlanFeatureOrLimitKey, FeatureFlagKey>>;
 export type BillingInterval = (typeof BILLING_INTERVALS)[number];
 
 export interface PlanPriceInfo {
@@ -78,7 +81,8 @@ export interface BillingStatus {
   cardsScannedThisMonth?: number;
   dailyLimit: number | null;
   maxOrganizations?: number | null;
-  ownedOrganizations?: number;
+  limitedOrganizationCount?: number;
+  newOrganizationStartsLocked?: boolean;
   maxMembersPerOrg?: number | null;
   memberCount?: number;
   maxConnectedSorters?: number | null;
@@ -91,6 +95,7 @@ export interface BillingStatus {
   maxCollections?: number | null;
   collectionCount?: number;
   chaosSort?: boolean;
+  orderSort?: boolean;
   repacks?: boolean;
   customSounds?: boolean;
   fleetHealth?: boolean;
@@ -100,7 +105,7 @@ export interface BillingStatus {
   businessTools?: boolean;
   reviewAutoCheck?: boolean;
   longShareLinks?: boolean;
-  shareLinkLengths?: ShareLinkLengths;
+  shareLinkLengths?: BillingShareLinkLengths;
   featureFlags?: ResolvedFeatureFlags;
 }
 
@@ -118,9 +123,9 @@ export type BillingPlanTableRow =
       used: number | null;
     };
 
-export interface MemberSeatLimitErrorBody {
+export interface OrgAccessLockErrorBody {
   success: false;
-  code: string;
+  code: OrgAccessLockCode;
   message: string;
   limit: number;
 }
@@ -130,7 +135,10 @@ export interface DailyScanLimitResetCountdown {
   minutes: number;
 }
 
-export interface MemberSeatLock {
+export type OrgAccessLockCode = (typeof ORG_ACCESS_LOCK_ERROR_CODES)[number];
+
+export interface OrgAccessLock {
   orgId: string;
+  code: OrgAccessLockCode;
   limit: number;
 }

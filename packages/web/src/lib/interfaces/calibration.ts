@@ -710,3 +710,10 @@ export interface DirectoryPickerWindow {
     mode?: "read" | "readwrite";
   }) => Promise<FileSystemDirectoryHandle>;
 }
+
+export interface RollerCleaningServiceDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  deviceGuid: string;
+  deviceName: string;
+}

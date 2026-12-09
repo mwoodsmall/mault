@@ -49,6 +49,7 @@ export const RECORDING_TAIL_MS = 900;
 export const ZOOM_TRANSITION_MS = 900;
 export const ZOOM_HOLD_AFTER_ACTION_MS = 1600;
 export const ZOOM_TARGET_SHARE_OF_SCREEN = 0.32;
+export const DESKTOP_CAPTION_AREA_SHARE_OF_SCREEN = 0.2;
 
 export const CLICK_RIPPLE_MS = 450;
 export const CAPTION_FADE_MS = 180;
@@ -69,6 +70,8 @@ export const TUTORIAL_POSTER_FILE_NAME = "poster.jpg";
 
 export const TUTORIAL_PRESEEDED_LOCAL_STORAGE: Record<string, string> = {
   "magic-vault:onboarding-completed": "true",
+  "magic-vault:mobile-setup-completed": "true",
+  "magic-vault:setup-checklist-dismissed": "true",
   "magic-vault:sorting-rules-tour-completed": "true",
   "magic-vault:calibration-tour-completed": "true",
   "magic-vault:repack-tour-completed": "true",
@@ -85,6 +88,7 @@ export const TUTORIAL_PRESEEDED_LOCAL_STORAGE: Record<string, string> = {
   "magic-vault:scanner-hand-scan": "true",
   "magic-vault:support-prompt": JSON.stringify({ scans: 0, lastShownAt: null, optedOut: true }),
   "magic-vault:seasonal-decor": "off",
+  sidebarExpanded: "false",
   theme: "light",
 };
 

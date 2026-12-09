@@ -8,6 +8,7 @@ import type {
   CollectionCardsPage,
   CollectionCardsQuery,
   CollectionCardsSummary,
+  CollectionCopyCountsResponse,
   Result,
   ReviewGridCard,
   ScanTimelineBuckets,
@@ -17,7 +18,12 @@ import {
   COLLECTION_CARDS_INCLUDE_UNMATCHED_PARAM,
   COLLECTION_CARDS_PAGE_SIZE,
   COLLECTION_CARDS_SUMMARY_REFRESHING_POLL_MS,
+  COLLECTION_CARDS_ALTERNATIVES_COUNT_ONLY,
+  COLLECTION_CARDS_ALTERNATIVES_PARAM,
+  COLLECTION_CARDS_RAW_CARD_DATA_MAIN_ONLY,
   COLLECTION_CARDS_RAW_CARD_DATA_NONE,
+  EMPTY_CARD_FILTERS,
+  RULE_PREVIEW_STALE_MS,
   COLLECTION_CARDS_RAW_CARD_DATA_PARAM,
   SCAN_TIMELINE_PAGE_SIZE,
   toReviewGridCard,
@@ -151,6 +157,18 @@ export function loadBinContents(
   );
 }
 
+export function loadCollectionCopyCounts(
+  guid: string,
+  signal?: AbortSignal,
+): Promise<CollectionCopyCountsResponse> {
+  return unwrap(
+    apiGet<Result<CollectionCopyCountsResponse>>(
+      `/api/collections/${guid}/cards/copy-counts`,
+      { signal },
+    ),
+  );
+}
+
 export const collectionCardsPageQueryOptions = (
   guid: string | undefined,
   query: CollectionCardsQuery,
@@ -162,7 +180,7 @@ export const collectionCardsPageQueryOptions = (
     queryFn: ({ signal }) =>
       unwrap(
         apiGet<Result<CollectionCardsPage>>(
-          `/api/collections/${guid}/cards?${cardsQueryParams(query, { page: String(page), limit: String(pageSize), [COLLECTION_CARDS_RAW_CARD_DATA_PARAM]: COLLECTION_CARDS_RAW_CARD_DATA_NONE })}`,
+          `/api/collections/${guid}/cards?${cardsQueryParams(query, { page: String(page), limit: String(pageSize), [COLLECTION_CARDS_RAW_CARD_DATA_PARAM]: COLLECTION_CARDS_RAW_CARD_DATA_NONE, [COLLECTION_CARDS_ALTERNATIVES_PARAM]: COLLECTION_CARDS_ALTERNATIVES_COUNT_ONLY })}`,
           { signal },
         ),
       ),
@@ -203,6 +221,7 @@ export const collectionCardGridPageQueryOptions = (
             page: String(page),
             limit: String(pageSize),
             [COLLECTION_CARDS_RAW_CARD_DATA_PARAM]: COLLECTION_CARDS_RAW_CARD_DATA_NONE,
+            [COLLECTION_CARDS_ALTERNATIVES_PARAM]: COLLECTION_CARDS_ALTERNATIVES_COUNT_ONLY,
             ...(includesUnmatchedCards
               ? { [COLLECTION_CARDS_INCLUDE_UNMATCHED_PARAM]: "1" }
               : {}),
@@ -223,7 +242,7 @@ export const scanTimelineCardsQueryOptions = (
     queryFn: ({ pageParam, signal }) =>
       unwrap(
         apiGet<Result<CollectionCardsPage>>(
-          `/api/collections/${guid}/cards?${cardsQueryParams(query, { page: String(pageParam), limit: String(SCAN_TIMELINE_PAGE_SIZE), [COLLECTION_CARDS_RAW_CARD_DATA_PARAM]: COLLECTION_CARDS_RAW_CARD_DATA_NONE })}`,
+          `/api/collections/${guid}/cards?${cardsQueryParams(query, { page: String(pageParam), limit: String(SCAN_TIMELINE_PAGE_SIZE), [COLLECTION_CARDS_RAW_CARD_DATA_PARAM]: COLLECTION_CARDS_RAW_CARD_DATA_NONE, [COLLECTION_CARDS_ALTERNATIVES_PARAM]: COLLECTION_CARDS_ALTERNATIVES_COUNT_ONLY })}`,
           { signal },
         ),
       ),
@@ -233,6 +252,7 @@ export const scanTimelineCardsQueryOptions = (
         ? lastPage.page + 1
         : undefined,
     enabled: !!guid,
+    placeholderData: keepPreviousData,
   });
 
 export const scanTimelineBucketsQueryOptions = (
@@ -337,4 +357,24 @@ export const binCardCountsQueryOptions = (
     },
     enabled: !!guid && bins.length > 0,
     placeholderData: keepPreviousData,
+  });
+
+export const rulePreviewCardsQueryOptions = (guid: string | undefined) =>
+  queryOptions({
+    queryKey: [...collectionCardsKeys.all(guid), "rule-preview"] as const,
+    queryFn: ({ signal }) =>
+      unwrap(
+        apiGet<Result<CollectionCardsPage>>(
+          `/api/collections/${guid}/cards?${cardsQueryParams(
+            { search: "", sort: null, filters: EMPTY_CARD_FILTERS, grouped: false },
+            {
+              page: "0",
+              [COLLECTION_CARDS_RAW_CARD_DATA_PARAM]: COLLECTION_CARDS_RAW_CARD_DATA_MAIN_ONLY,
+              [COLLECTION_CARDS_ALTERNATIVES_PARAM]: COLLECTION_CARDS_ALTERNATIVES_COUNT_ONLY,
+            },
+          )}`,
+          { signal },
+        ),
+      ),
+    staleTime: RULE_PREVIEW_STALE_MS,
   });

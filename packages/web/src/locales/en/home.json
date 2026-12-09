@@ -1,4 +1,11 @@
 {
+  "quickActions": {
+    "scan": "Scan",
+    "addCard": "Add a card",
+    "trade": "New trade"
+  },
+  "jumpBackIn": "Jump back in",
+  "seeAllCollections": "See all",
   "title": "Home",
   "hero": {
     "value": "Collection value",
@@ -66,6 +73,63 @@
       "value": "Value",
       "change": "Change"
     },
-    "noChange": "No history yet"
+    "noChange": "No history yet",
+    "collectionsCount_one": "{{count, compact}} collection",
+    "collectionsCount_other": "{{count, compact}} collections",
+    "sortLabel": "Sort collections by",
+    "sortOptions": {
+      "recent": "Recently updated",
+      "name": "Name",
+      "value": "Value",
+      "cards": "Card count"
+    },
+    "addedToday_one": "+{{count, compact}} today",
+    "addedToday_other": "+{{count, compact}} today",
+    "updatedAgo": "Updated {{time}}",
+    "scannedToday_one": "{{count, compact}} scanned today",
+    "scannedToday_other": "{{count, compact}} scanned today",
+    "select": "Select",
+    "doneSelecting": "Done",
+    "relativeTime": {
+      "justNow": "just now",
+      "minutes_one": "{{count}} min ago",
+      "minutes_other": "{{count}} min ago",
+      "hours_one": "{{count}} h ago",
+      "hours_other": "{{count}} h ago",
+      "days_one": "{{count}} day ago",
+      "days_other": "{{count}} days ago",
+      "weeks_one": "{{count}} week ago",
+      "weeks_other": "{{count}} weeks ago",
+      "date": "on {{date}}"
+    }
+  },
+  "setupChecklist": {
+    "title": "Get set up",
+    "progress": "{{done}} of {{total}} done",
+    "dismiss": "Hide setup checklist",
+    "done": "Done",
+    "notDone": "Not done yet",
+    "steps": {
+      "collection": {
+        "title": "Make a collection",
+        "description": "Scanned cards are saved into a collection.",
+        "action": "Collections"
+      },
+      "firstScan": {
+        "title": "Scan your first card",
+        "description": "Pick a camera from the scanner's camera menu, then hold a card under it or let the sorter feed one.",
+        "action": "Start scanning"
+      },
+      "sorter": {
+        "title": "Set up a sorter",
+        "description": "Only if you have one. Skip this if you scan by hand.",
+        "action": "Sorter setup"
+      },
+      "sortingRules": {
+        "title": "Choose sorting rules",
+        "description": "Decide which cards go in which bin.",
+        "action": "Sorting rules"
+      }
+    }
   }
 }

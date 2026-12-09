@@ -1,3 +1,4 @@
+import { PiScanTiming, currentPiScanTiming, measurePiScan, measurePiScanSync, createPiScanTiming, runWithPiScanTiming } from "./timing";
 import { claimPiCamera, releasePiCamera } from "../pi-camera-ownership";
 import { isPiSorter } from "../pi-host";
 import { updatePiScanRemovalQueue } from "./removal";
@@ -31,6 +32,11 @@ import {
   type ScannerControlCommand,
   type PiScanRemovalAction,
   type ScanRoutingDecision,
+  type ScanCompletionPauseReason,
+  type OrderSortProgress,
+  getOrderSortProgress,
+  isOrderSortMode,
+  ORDER_SORT_PI_MISSING_LINES_MAX,
   DEFAULT_CARD_CONDITION,
   toCardCondition,
   DEWARP_OUTPUT_SIZE,
@@ -218,7 +224,21 @@ function publicState(session: PiScanLive | undefined): PiScanSessionState {
     condition: session.condition,
     foilType: session.foilType,
     preferredSetCodes: [...session.preferredSetCodes],
+    orderSortProgress: piScanOrderSortProgress(session),
   };
+}
+
+function piScanOrderSortProgress(session: PiScanLive): OrderSortProgress | null {
+  const context = session.context;
+  if (!context || !isOrderSortMode(context.set)) return null;
+  const progress = getOrderSortProgress(
+    context.set,
+    context.pickConfigs,
+    context.contents.filter((entry) => !entry.capacityOnly),
+  );
+  return progress
+    ? { ...progress, missingLines: progress.missingLines.slice(0, ORDER_SORT_PI_MISSING_LINES_MAX) }
+    : null;
 }
 
 function cleanSetCodes(setCodes: unknown): string[] {
@@ -358,52 +378,54 @@ async function searchOrientation(
   orientation: "upright" | "rotated",
   markSource: { source: RgbaImage; contour: CardContour } | null,
 ) {
-  const embeddings = await vectorizeCardImage(image);
-  const markHomography = markSource
-    ? contourHomography(markSource.contour)
-    : null;
-  const printingMarkGrids =
-    markSource && markHomography
-      ? scanPrintingMarkGrids(
-          markSource.source,
-          markHomography,
-          context.gameKey,
-          orientation,
-        )
+  return measurePiScan("imageSearch", async () => {
+    const embeddings = await measurePiScan("embedding", () => vectorizeCardImage(image));
+    const markHomography = markSource
+      ? contourHomography(markSource.contour)
       : null;
-  const printedLanguageCode =
-    markSource && markHomography
-      ? (detectPrintedLanguageCode(
-          markSource.source,
-          markHomography,
-          context.gameKey,
-          orientation,
-        )?.present ?? null)
-      : null;
-  const playPokemonStamp =
-    markSource && markHomography
-      ? detectPlayPokemonStamp(
-          markSource.source,
-          markHomography,
-          context.gameKey,
-          orientation,
-        )
-      : null;
-  const result = await matchThroughRoute(scanActor(session), {
-    scopes: piMatchScopes(context),
-    primaryGameKey: context.gameKey,
-    embeddings,
-    preferredSetCodes: session.preferredSetCodes,
-    printingMarkGrids,
-    printedLanguageCode,
-    playPokemonStamp,
+    const printingMarkGrids =
+      markSource && markHomography
+        ? scanPrintingMarkGrids(
+            markSource.source,
+            markHomography,
+            context.gameKey,
+            orientation,
+          )
+        : null;
+    const printedLanguageCode =
+      markSource && markHomography
+        ? (detectPrintedLanguageCode(
+            markSource.source,
+            markHomography,
+            context.gameKey,
+            orientation,
+          )?.present ?? null)
+        : null;
+    const playPokemonStamp =
+      markSource && markHomography
+        ? detectPlayPokemonStamp(
+            markSource.source,
+            markHomography,
+            context.gameKey,
+            orientation,
+          )
+        : null;
+    const result = await matchThroughRoute(scanActor(session), {
+      scopes: piMatchScopes(context),
+      primaryGameKey: context.gameKey,
+      embeddings,
+      preferredSetCodes: session.preferredSetCodes,
+      printingMarkGrids,
+      printedLanguageCode,
+      playPokemonStamp,
+    });
+    return {
+      image,
+      orientation,
+      result,
+      embedding: embeddings.embedding,
+    };
   });
-  return {
-    image,
-    orientation,
-    result,
-    embedding: embeddings.embedding,
-  };
 }
 
 async function matchFrame(
@@ -412,12 +434,12 @@ async function matchFrame(
   frame: Buffer,
   onImageMatchBeforeText?: (provisional: PiScanFrameMatch) => void,
 ): Promise<PiScanFrameMatch> {
-  const read = await readScanImage(frame);
+  const read = await measurePiScan("decode", () => readScanImage(frame));
   const source = context.flipCamera ? rotateRgba180(read) : read;
   let corners: CornerDetection;
   let detectorError: string | null = null;
   try {
-    corners = await detectScanCorners(source);
+    corners = await measurePiScan("detectCorners", () => detectScanCorners(source));
   } catch (error) {
     detectorError = `card detection failed: ${error instanceof Error ? error.message : String(error)}`;
     corners = {
@@ -431,8 +453,10 @@ async function matchFrame(
   const contour =
     corners.contour ??
     getDefaultCardDewarpContour(source.width, source.height, context.region);
-  const upright = dewarpRgba(source, contour, DEWARP_OUTPUT_SIZE);
-  const uprightImage = await rgbaToJpeg(upright);
+  const { upright, uprightImage } = await measurePiScan("dewarpAndEncode", async () => {
+    const upright = dewarpRgba(source, contour, DEWARP_OUTPUT_SIZE);
+    return { upright, uprightImage: await rgbaToJpeg(upright) };
+  });
   const detection: ScanDetectionDiagnostics = {
     cardDetected: corners.cardPresent,
     sharpness: corners.sharpness,
@@ -512,7 +536,7 @@ async function matchFrame(
         orientation,
         markSource,
       ),
-    readText: async (candidate) => {
+    readText: (candidate) => measurePiScan("ocrAndTextSearch", async () => {
       if (!corners.contour || !candidate.embedding) return null;
       const scope = piScopeForMatchedGame(
         context,
@@ -542,7 +566,7 @@ async function matchFrame(
         console.error("[pi-scan] text search failed:", error);
         return null;
       }
-    },
+    }),
     onImageMatchBeforeText: onImageMatchBeforeText
       ? (image) => {
           if (
@@ -608,42 +632,44 @@ async function matchUntilConsensus(
   firstFrameMatch?: PiScanFrameMatch | null,
   offerEarlyRoute?: (provisional: PiScanIdentification) => void,
 ): Promise<PiScanIdentification> {
-  let initial = firstFrame;
-  let initialMatch = firstFrame ? firstFrameMatch : null;
-  const outcome = await identifyScanWithConsensus(
-    async () => {
-      const earlyMatch = initialMatch;
-      initialMatch = null;
-      if (earlyMatch) {
+  return measurePiScan("identify", async () => {
+    let initial = firstFrame;
+    let initialMatch = firstFrame ? firstFrameMatch : null;
+    const outcome = await identifyScanWithConsensus(
+      async () => {
+        const earlyMatch = initialMatch;
+        initialMatch = null;
+        if (earlyMatch) {
+          initial = undefined;
+          return earlyMatch;
+        }
+        const frame = initial ?? (await grabSettledCameraFrame(undefined, undefined, session.cameraId));
         initial = undefined;
-        return earlyMatch;
-      }
-      const frame = initial ?? (await grabSettledCameraFrame(undefined, undefined, session.cameraId));
-      initial = undefined;
-      return matchFrame(
-        session,
-        context,
-        frame,
-        offerEarlyRoute && context.matchesNeeded <= 1
-          ? (provisional) =>
-              offerEarlyRoute({
-                matched: provisional,
-                attempts: [attemptDiagnostic(provisional)],
-                card: provisional.resolved.card,
-              })
-          : undefined,
-      );
-    },
-    (attempt) => attempt.resolved.card,
-    context.matchesNeeded,
-  );
-  if (outcome.card && outcome.attempt.detection.cardDetected)
-    session.lastMatchedOrientation = outcome.attempt.orientation;
-  return {
-    matched: outcome.attempt,
-    attempts: outcome.attempts.map(attemptDiagnostic),
-    card: outcome.card,
-  };
+        return matchFrame(
+          session,
+          context,
+          frame,
+          offerEarlyRoute && context.matchesNeeded <= 1
+            ? (provisional) =>
+                offerEarlyRoute({
+                  matched: provisional,
+                  attempts: [attemptDiagnostic(provisional)],
+                  card: provisional.resolved.card,
+                })
+            : undefined,
+        );
+      },
+      (attempt) => attempt.resolved.card,
+      context.matchesNeeded,
+    );
+    if (outcome.card && outcome.attempt.detection.cardDetected)
+      session.lastMatchedOrientation = outcome.attempt.orientation;
+    return {
+      matched: outcome.attempt,
+      attempts: outcome.attempts.map(attemptDiagnostic),
+      card: outcome.card,
+    };
+  });
 }
 
 function fail(session: PiScanLive, message: string) {
@@ -675,6 +701,7 @@ function showCard(
   binNumber: number,
   matched: boolean,
 ) {
+  Object.assign(currentPiScanTiming()?.metadata ?? {}, { binNumber, matched });
   session.activity = "routing";
   session.current = { name, binNumber, matched };
 }
@@ -748,11 +775,14 @@ async function waitForResume(session: PiScanLive): Promise<boolean> {
   if (link) await flashPendingPiScanEvent(session, link);
   if (link && session.pauseRequested && !session.stopRequested)
     await switchPiScanLeds(session, link, false);
-  const resumed = await waitForPiScanResume(session, async (context) => {
+  const resume = () => waitForPiScanResume(session, async (context) => {
     const fresh = await loadContext(session, context.hardwareId);
     session.configurationVersion += 1;
     return fresh;
   });
+  const resumed = await (session.pauseRequested || session.refreshRequested
+    ? measurePiScan("pauseOrRefresh", resume)
+    : resume());
   if (link && resumed) await switchPiScanLeds(session, link, true);
   return resumed;
 }
@@ -763,8 +793,10 @@ async function routeScannedPiCard(
   route: BinRoute,
   pipeline?: Parameters<typeof routeLoadedPiCard>[2],
 ) {
-  await routeLoadedPiCard(link, route, pipeline);
-  session.routedCardMustLeaveModuleOneBeforeFeed = true;
+  return measurePiScan("route", async () => {
+    await routeLoadedPiCard(link, route, pipeline);
+    session.routedCardMustLeaveModuleOneBeforeFeed = true;
+  });
 }
 
 function holdCard(
@@ -809,7 +841,18 @@ function routingContext(
         : capacity(bin)! - (context.counts.get(bin) ?? 0),
     createRuleId: randomUUID,
     startsStorageBatch: (bin) => storageBatchStartBins.has(bin),
+    collectionCopies: (card) => context.collectionCopies?.countsFor(card) ?? null,
   };
+}
+
+function orderSortPauseMessage(
+  reason: Exclude<ScanCompletionPauseReason, "all-packs-complete">,
+  cardName: string,
+  binNumber: number,
+): string {
+  return reason === "order-sort-all-copies-scanned"
+    ? `Every copy of ${cardName} on this RI pass is already sorted. This extra copy went to bin ${binNumber}. Check it, then resume.`
+    : `${cardName} is not on this RI pass. It went to bin ${binNumber}. Check it, then resume.`;
 }
 
 function routingPauseMessage(decision: ScanRoutingDecision): string {
@@ -917,9 +960,10 @@ async function processMatched(
   if (!card) return;
   const scanId = earlyRoute?.scanId ?? randomUUID();
   const scannedAt = earlyRoute?.scannedAt ?? Date.now();
+  Object.assign(currentPiScanTiming()?.metadata ?? {}, { scanId, attempts: identified.attempts.length });
   session.lastCardId = card.id;
   await runScanDisposition({
-    prepare: () =>
+    prepare: () => measurePiScanSync("plan", () =>
       prepareMatchedScanPlan(
         matchedScanPlanInput(session, context, identified, {
           scanId,
@@ -928,7 +972,7 @@ async function processMatched(
         }),
         routingContext(context, session.storageBatchStartBins),
         earlyRoute?.bin,
-      ),
+      )),
     hold: async (decision) => {
       holdCard(session, routingPauseMessage(decision));
       return waitForResume(session);
@@ -1035,6 +1079,8 @@ async function processMatched(
       savedCard(session, prefetch.hasPending);
       context.counts.set(binNumber, (context.counts.get(binNumber) ?? 0) + 1);
       if (decision.binContent) context.contents.push(decision.binContent);
+      if (decision.persistence.kind === "cards")
+        context.collectionCopies?.track(decision.record.scanId, decision.record.card);
       session.cardsScanned += 1;
       const clipGuid = selectScanSound(
         decision.ruleCard,
@@ -1058,12 +1104,21 @@ async function processMatched(
           ),
           { id: scanId, clipGuid, at: Date.now() },
         ].slice(-20);
-      while (scanCompletionPauseReason(decision, routingContext(context))) {
+      const completionPauseReason = scanCompletionPauseReason(decision, routingContext(context));
+      if (completionPauseReason === "all-packs-complete") {
+        while (scanCompletionPauseReason(decision, routingContext(context))) {
+          holdCard(
+            session,
+            "Every pack is complete. Empty the completed packs, then resume.",
+          );
+          if (!(await waitForResume(session))) break;
+        }
+      } else if (completionPauseReason) {
         holdCard(
           session,
-          "Every pack is complete. Empty the completed packs, then resume.",
+          orderSortPauseMessage(completionPauseReason, decision.record.card.name, binNumber),
         );
-        if (!(await waitForResume(session))) break;
+        await waitForResume(session);
       }
     },
     checkpoint: earlyRoute ? undefined : () => waitForResume(session),
@@ -1083,8 +1138,9 @@ async function processUnmatched(
   const matched = identified.matched;
   const scanId = randomUUID();
   const scannedAt = Date.now();
+  Object.assign(currentPiScanTiming()?.metadata ?? {}, { scanId, attempts: identified.attempts.length });
   await runScanDisposition({
-    prepare: () => {
+    prepare: () => measurePiScanSync("plan", () => {
       const plan = prepareUnmatchedScanPlan(
         {
           scanId,
@@ -1110,7 +1166,7 @@ async function processUnmatched(
           "No card matched, and this preset has no catch-all bin.",
         );
       return plan;
-    },
+    }),
     hold: async (decision) => {
       holdCard(session, routingPauseMessage(decision));
       return waitForResume(session);
@@ -1384,6 +1440,7 @@ async function runLoop(session: PiScanLive, link: SorterLink) {
     `[pi-scan] started collection ${session.collectionGuid} on ${context.deviceGuid}`,
   );
   session.startedAt = Date.now();
+  const prefetchedTimings = new WeakMap<Record<string, unknown>, PiScanTiming>();
   const prefetch = new PiScanPrefetch<PiScanPrefetchedCard>(async () => {
     if (
       session.stopRequested ||
@@ -1413,8 +1470,14 @@ async function runLoop(session: PiScanLive, link: SorterLink) {
       !session.pauseRequested &&
       !session.stopRequested &&
       !context.set.isRepackMode &&
+      !context.set.isOrderSortMode &&
       !session.removalEnabled,
-    onFed: prefetch.offer,
+    onFed: (reply: Record<string, unknown>) => {
+      if (prefetch.hasPending) return;
+      const timing = createPiScanTiming(session.orgId, String(session.startedAt), "pipelined-feed-confirmed");
+      if (timing) { timing.metadata.prefetched = true; prefetchedTimings.set(reply, timing); }
+      runWithPiScanTiming(timing, () => prefetch.offer(reply));
+    },
   };
   try {
     while (!session.stopRequested) {
@@ -1451,140 +1514,155 @@ async function runLoop(session: PiScanLive, link: SorterLink) {
       if (prefetched && (session.pauseRequested || session.refreshRequested)) {
         prefetched.identified = null;
       }
-      let bufferedFeed = prefetched?.feed;
-      const confirmRoutedCardLeftModuleOne =
-        session.routedCardMustLeaveModuleOneBeforeFeed && !bufferedFeed;
-      session.routedCardMustLeaveModuleOneBeforeFeed = false;
-      const feedOutcome = await feedNextPiScanCard(link, {
-        confirmRoutedCardLeftModuleOne,
-        feedOnce: async () => {
-          if (!(await waitForResume(session))) {
-            throw new Error("Feeding interrupted.");
-          }
-          if (bufferedFeed) {
-            const reply = bufferedFeed;
-            bufferedFeed = undefined;
-            return reply;
-          }
-          return link.command({ feeder: true }, PI_SCAN_FEED_TIMEOUT_MS);
-        },
-        feedOnceRequiringEmptyModuleOne: isFirmwareFeatureSupported(
-          link.firmwareVersion,
-          "sensorCheckedCommands",
-        )
-          ? async () => {
+      const timing = prefetched
+        ? prefetchedTimings.get(prefetched.feed)
+        : createPiScanTiming(session.orgId, String(session.startedAt), "feed-request");
+      const loopDecision = await runWithPiScanTiming(timing, async () => {
+        try {
+          let bufferedFeed = prefetched?.feed;
+          const confirmRoutedCardLeftModuleOne =
+            session.routedCardMustLeaveModuleOneBeforeFeed && !bufferedFeed;
+          session.routedCardMustLeaveModuleOneBeforeFeed = false;
+          const feedOutcome = await measurePiScan("feed", () => feedNextPiScanCard(link, {
+            confirmRoutedCardLeftModuleOne,
+            feedOnce: async () => {
               if (!(await waitForResume(session))) {
                 throw new Error("Feeding interrupted.");
               }
-              return link.command(
-                SENSOR_CHECKED_FEED_COMMAND,
-                PI_SCAN_FEED_TIMEOUT_MS,
-              );
+              if (bufferedFeed) {
+                const reply = bufferedFeed;
+                bufferedFeed = undefined;
+                return reply;
+              }
+              return link.command({ feeder: true }, PI_SCAN_FEED_TIMEOUT_MS);
+            },
+            feedOnceRequiringEmptyModuleOne: isFirmwareFeatureSupported(
+              link.firmwareVersion,
+              "sensorCheckedCommands",
+            )
+              ? async () => {
+                  if (!(await waitForResume(session))) {
+                    throw new Error("Feeding interrupted.");
+                  }
+                  return link.command(
+                    SENSOR_CHECKED_FEED_COMMAND,
+                    PI_SCAN_FEED_TIMEOUT_MS,
+                  );
+                }
+              : undefined,
+            retryCount: context.feedRetryCount,
+          }));
+          if (feedOutcome.kind === "stuckInModuleOne") {
+            console.log("[pi-scan] the routed card is still in module 1");
+            session.activity = null;
+            holdCard(session, PI_SCAN_CARD_STUCK_IN_MODULE_ONE_MESSAGE);
+            return "continue";
+          }
+          const fed = feedOutcome.result;
+          const fedError = lineError(fed);
+          if (fedError) {
+            const empty = fed.empty === true || fedError.startsWith("empty");
+            if (empty) {
+              session.pendingLedEvent = "hopperEmpty";
+              stopClean(session, "The hopper is empty.");
             }
-          : undefined,
-        retryCount: context.feedRetryCount,
-      });
-      if (feedOutcome.kind === "stuckInModuleOne") {
-        console.log("[pi-scan] the routed card is still in module 1");
-        session.activity = null;
-        holdCard(session, PI_SCAN_CARD_STUCK_IN_MODULE_ONE_MESSAGE);
-        continue;
-      }
-      const fed = feedOutcome.result;
-      const fedError = lineError(fed);
-      if (fedError) {
-        const empty = fed.empty === true || fedError.startsWith("empty");
-        if (empty) {
-          session.pendingLedEvent = "hopperEmpty";
-          stopClean(session, "The hopper is empty.");
-        }
-        else fail(session, fedError);
-        break;
-      }
-      if (fed.detected !== true) {
-        if (fed.empty === true) {
-          session.pendingLedEvent = "hopperEmpty";
-          stopClean(session, "The hopper is empty.");
-        }
-        else fail(session, "The feeder did not deliver a card to module 1.");
-        break;
-      }
-      session.activity = "matching";
-      const jammedAfterFeed = takeJam(link);
-      if (jammedAfterFeed != null) {
-        fail(session, `Jam at module ${jammedAfterFeed}.`);
-        break;
-      }
+            else fail(session, fedError);
+            return "break";
+          }
+          if (fed.detected !== true) {
+            if (fed.empty === true) {
+              session.pendingLedEvent = "hopperEmpty";
+              stopClean(session, "The hopper is empty.");
+            }
+            else fail(session, "The feeder did not deliver a card to module 1.");
+            return "break";
+          }
+          session.activity = "matching";
+          const jammedAfterFeed = takeJam(link);
+          if (jammedAfterFeed != null) {
+            fail(session, `Jam at module ${jammedAfterFeed}.`);
+            return "break";
+          }
 
-      let earlyRoute: PiScanEarlyRoute | null = null;
-      await runPiScanCardWorkflow(session, {
-        capture: async () =>
-          prefetched?.identified?.frame ??
-          grabSettledCameraFrame(undefined, undefined, session.cameraId),
-        readControl: readPiScannerControlCode,
-        applyControl: (command) =>
-          applyControlCard(session, context, link, command),
-        identify: (frame, offerEarlyRoute) =>
-          matchUntilConsensus(
-            session,
-            context,
-            frame,
-            frame === prefetched?.identified?.frame
-              ? usablePrefetchedMatch(
-                  prefetched.identified,
-                  piMatchInputsKey(session, context),
-                )
-              : null,
-            offerEarlyRoute,
-          ),
-        routeEarly: (provisional) => {
-          earlyRoute = routePiCardEarly(
-            session,
-            context,
-            link,
-            provisional,
-            pipeline,
-          );
-          return earlyRoute !== null;
-        },
-        removal: (outcome) =>
-          processRemoval(
-            session,
-            context,
-            link,
-            outcome.card,
-            outcome.matched.resolved.alternativeMatches,
-          ),
-        holdDuplicate: () =>
-          holdCard(
-            session,
-            "Duplicate card. Resume to accept it, or stop to remove it.",
-            "duplicate",
-          ),
-        nudge: (outcome) =>
-          checkPiScanFoil(
-            session,
-            context,
-            outcome.matched,
-            outcome.card!,
-            context.nudgeCalibration,
-            session.nudgeLimits,
-            session.nudgeCalibration,
-          ),
-        matched: (outcome) =>
-          processMatched(
-            session,
-            context,
-            link,
-            outcome,
-            pipeline,
-            prefetch,
-            earlyRoute,
-          ),
-        unmatched: (outcome) =>
-          processUnmatched(session, context, link, outcome, pipeline, prefetch),
-        checkpoint: () => waitForResume(session),
+          let earlyRoute: PiScanEarlyRoute | null = null;
+          const outcome = await runPiScanCardWorkflow(session, {
+            capture: async () =>
+              prefetched?.identified?.frame ??
+              grabSettledCameraFrame(undefined, undefined, session.cameraId),
+            readControl: readPiScannerControlCode,
+            applyControl: (command) =>
+              applyControlCard(session, context, link, command),
+            identify: (frame, offerEarlyRoute) =>
+              matchUntilConsensus(
+                session,
+                context,
+                frame,
+                frame === prefetched?.identified?.frame
+                  ? usablePrefetchedMatch(
+                      prefetched.identified,
+                      piMatchInputsKey(session, context),
+                    )
+                  : null,
+                offerEarlyRoute,
+              ),
+            routeEarly: (provisional) => {
+              earlyRoute = routePiCardEarly(
+                session,
+                context,
+                link,
+                provisional,
+                pipeline,
+              );
+              return earlyRoute !== null;
+            },
+            removal: (outcome) =>
+              processRemoval(
+                session,
+                context,
+                link,
+                outcome.card,
+                outcome.matched.resolved.alternativeMatches,
+              ),
+            holdDuplicate: () =>
+              holdCard(
+                session,
+                "Duplicate card. Resume to accept it, or stop to remove it.",
+                "duplicate",
+              ),
+            nudge: (outcome) =>
+              checkPiScanFoil(
+                session,
+                context,
+                outcome.matched,
+                outcome.card!,
+                context.nudgeCalibration,
+                session.nudgeLimits,
+                session.nudgeCalibration,
+              ),
+            matched: (outcome) =>
+              processMatched(
+                session,
+                context,
+                link,
+                outcome,
+                pipeline,
+                prefetch,
+                earlyRoute,
+              ),
+            unmatched: (outcome) =>
+              processUnmatched(session, context, link, outcome, pipeline, prefetch),
+            checkpoint: () => waitForResume(session),
+          });
+          timing?.finish(outcome);
+          return "continue";
+        } catch (error) {
+          timing?.finish("failed");
+          throw error;
+        } finally {
+          timing?.finish(session.stopRequested ? "stopped" : "incomplete");
+        }
       });
+      if (loopDecision === "break") break;
     }
   } catch (err) {
     if (

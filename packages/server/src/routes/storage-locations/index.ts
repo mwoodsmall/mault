@@ -7,9 +7,11 @@ import {
   STORAGE_LOCATION_SERIES_COUNT_MAX,
   STORAGE_LOCATION_SERIES_START_MAX,
   storageLocationSeriesNames,
+  type StorageLabelLink,
   type StorageLocationBulkResult,
   type StorageLocationSeriesResult,
   STORAGE_MOVE_CARDS_MAX,
+  BULK_SCAN_IDS_MAX,
   STORAGE_SEARCH_QUERY_MAX_LENGTH,
   STORAGE_SEARCH_RESULT_LIMIT,
   normalizePickListEntries,
@@ -17,7 +19,10 @@ import {
   storagePickListRequestSchema,
   toCardCondition,
   type FieldMeta,
-  type PagedList,
+  type StorageLocationPage,
+  parseStorageLocationSort,
+  STORAGE_LOCATION_SORT_PARAM,
+  STORAGE_LOCATION_SUMMARY_PARAM,
   type PlayingCardWithDistance,
   type StorageLocation,
   type StorageLocationCard,
@@ -28,11 +33,21 @@ import {
   type StorageRemoveCardsResult,
   SORTABLE_FIELD_TYPES,
   type StorageLocationSearchResult,
+  type BulkJobQueued,
+  type MoveCardsToCollectionResult,
 } from "@magic-vault/shared";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { generateShortLinkCode } from "../../lib/short-link-codes";
-import { storageLabelShortTarget } from "../../lib/short-links";
-import { registerShortLinks } from "../../lib/shortener-client";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import {
+  BulkJobStarter,
+  isLargeBulkAction,
+  runsLargeBulkActionsInBackground,
+} from "../../lib/bulk-jobs/queue";
+import { storageLocationLimitReachedResult } from "../../lib/storage-location-limit";
+import {
+  ensureStorageLabelLinks,
+  forgetDeletedStorageLocationLinks,
+  releaseDeletedStorageLocationLinks,
+} from "../../lib/storage-label-links";
 import { Hono } from "hono";
 import { authQuery } from "../../db";
 import { auditedQuery } from "../../lib/audit/audited-query";
@@ -56,12 +71,15 @@ import { emitToSession } from "../../lib/session-stream";
 import { uuidArraySql } from "../../lib/sql-arrays";
 import { containsLikePattern } from "../../lib/sql-like";
 import { buildCardExport, csvResponse } from "../../lib/card-export";
+import { FULL_CARD_LIST_QUEUE_FULL_MESSAGE } from "../../lib/constants/org-request-queues";
+import { cardExportQueue, cardIdListQueue } from "../../lib/org-request-queue";
 import {
   markRequestAsReadOnly,
   requireAuth,
   requireOrg,
   type AppEnv,
 } from "../../middleware/auth";
+import { revalidateWithEtag } from "../../middleware/etag";
 import { storageShareLinkRoute } from "./share-link";
 import { parseCardsQuery, parseScanIds } from "../collections/cards-query";
 import { loadOrgPricing } from "../../lib/price-source";
@@ -82,6 +100,7 @@ import {
   loadStorageLocationExportCards,
   loadStorageLocationExportSummary,
   loadLocations,
+  loadStorageLocationsSummary,
   locationNameTaken,
   orderedLocationGuids,
   parseLocationName,
@@ -100,6 +119,10 @@ import {
   STORAGE_LOCATION_LIST_CACHE_TTL_MS,
   STORAGE_LOCATION_NOT_FOUND_MESSAGE,
 } from "../../lib/constants/storage-locations";
+import {
+  STORAGE_LOCATION_CARDS_SUMMARY_CACHE_MAX_ENTRIES,
+  STORAGE_LOCATION_CARDS_SUMMARY_CACHE_TTL_MS,
+} from "../../lib/constants/storage-location-summaries";
 import { createOrgReadCache } from "../../lib/org-read-cache";
 import { reclaimOrgFillLocations } from "../../lib/storage-fill-claims";
 
@@ -109,10 +132,16 @@ const storageLocationListCache = createOrgReadCache<StorageLocation[]>(
   STORAGE_LOCATION_LIST_CACHE_MAX_ENTRIES,
 );
 
-const storageLocationPageCache = createOrgReadCache<PagedList<StorageLocation>>(
+const storageLocationPageCache = createOrgReadCache<StorageLocationPage>(
   "org.storageLocationPage",
   STORAGE_LOCATION_LIST_CACHE_TTL_MS,
   STORAGE_LOCATION_LIST_CACHE_MAX_ENTRIES,
+);
+
+const storageLocationCardsSummaryCache = createOrgReadCache<StorageLocationCardsSummary | null>(
+  "org.storageLocationCardsSummary",
+  STORAGE_LOCATION_CARDS_SUMMARY_CACHE_TTL_MS,
+  STORAGE_LOCATION_CARDS_SUMMARY_CACHE_MAX_ENTRIES,
 );
 
 function parseStoredCardsQuery(params: Record<string, string | undefined>) {
@@ -124,7 +153,7 @@ function parseStoredCardsQuery(params: Record<string, string | undefined>) {
 }
 
 const router = new Hono<AppEnv>()
-  .get("/", requireAuth, requireOrg, async (c) => {
+  .get("/", requireAuth, requireOrg, revalidateWithEtag, async (c) => {
     const orgId = c.get("orgId");
     const jwtClaims = c.get("jwtClaims");
     const data = await storageLocationListCache.get(orgId, "all", () =>
@@ -136,23 +165,32 @@ const router = new Hono<AppEnv>()
     const orgId = c.get("orgId");
     const jwtClaims = c.get("jwtClaims");
     const params = parsePageParams(c);
+    const sort = parseStorageLocationSort(c.req.query(STORAGE_LOCATION_SORT_PARAM));
+    const includesSummary = c.req.query(STORAGE_LOCATION_SUMMARY_PARAM) === "true";
     const pageVariantKey = JSON.stringify([
       params.page,
       params.pageSize,
       params.selected,
+      sort,
+      includesSummary,
     ]);
     const data = await storageLocationPageCache.get(orgId, pageVariantKey, () =>
-      authQuery(jwtClaims, async (tx): Promise<PagedList<StorageLocation>> => {
+      authQuery(jwtClaims, async (tx): Promise<StorageLocationPage> => {
         const window = resolvePageWindow(
           params,
-          await orderedLocationGuids(tx, orgId),
+          await orderedLocationGuids(tx, orgId, sort),
         );
-        return {
-          items: await loadLocations(tx, orgId, window.guids),
+        const items = await loadLocations(tx, orgId, window.guids);
+        const itemsByGuid = new Map(items.map((item) => [item.guid, item]));
+        const page = {
+          items: window.guids.flatMap((guid) => itemsByGuid.get(guid) ?? []),
           total: window.total,
           page: window.page,
           pageSize: window.pageSize,
         };
+        return includesSummary
+          ? { ...page, summary: await loadStorageLocationsSummary(tx, orgId) }
+          : page;
       }),
     );
     return c.json({ success: true, data });
@@ -285,7 +323,7 @@ const router = new Hono<AppEnv>()
     if (!locationGuids) {
       return c.json({ success: false, message: "Invalid locations." }, 400);
     }
-    const result = await authQuery(c.get("jwtClaims"), async (tx) => {
+    const result = await auditedQuery(c, async (tx, audit) => {
       if (!(await orgHasFeature(tx, orgId, "storage"))) {
         return STORAGE_LOCKED_RESULT;
       }
@@ -299,9 +337,29 @@ const router = new Hono<AppEnv>()
             eq(storageLocations.isDeleted, false),
           ),
         )
-        .returning({ id: storageLocations.id });
+        .returning({ guid: storageLocations.guid, labelShortCode: storageLocations.labelShortCode });
+      await releaseDeletedStorageLocationLinks(tx, audit, orgId, deleted);
       await reclaimOrgFillLocations(tx, orgId);
       const data: StorageLocationBulkResult = { updated: deleted.length };
+      return { success: true, data };
+    });
+    forgetDeletedStorageLocationLinks(locationGuids);
+    return c.json(result);
+  })
+  .post("/label-links", requireAuth, requireOrg, async (c) => {
+    const orgId = c.get("orgId");
+    const body = await c.req
+      .json<Record<string, unknown>>()
+      .catch((): Record<string, unknown> => ({}));
+    const locationGuids = parseBulkLocationGuids(body.locationGuids);
+    if (!locationGuids) {
+      return c.json({ success: false, message: "Invalid locations." }, 400);
+    }
+    const result = await auditedQuery(c, async (tx) => {
+      if (!(await orgHasFeature(tx, orgId, "storage"))) {
+        return STORAGE_LOCKED_RESULT;
+      }
+      const data: StorageLabelLink[] = await ensureStorageLabelLinks(tx, orgId, locationGuids);
       return { success: true, data };
     });
     return c.json(result);
@@ -351,6 +409,8 @@ const router = new Hono<AppEnv>()
         );
       const takenNames = new Set(taken.map((row) => row.name.toLowerCase()));
       const newNames = names.filter((name) => !takenNames.has(name.toLowerCase()));
+      const limitReached = await storageLocationLimitReachedResult(tx, orgId, newNames.length);
+      if (limitReached) return limitReached;
       const created =
         newNames.length > 0
           ? await tx
@@ -361,23 +421,10 @@ const router = new Hono<AppEnv>()
                   orgId,
                   capacity: sizes.capacity ?? null,
                   batchSize: sizes.batchSize ?? null,
-                  labelShortCode: generateShortLinkCode(),
                 })),
               )
-              .returning({
-                guid: storageLocations.guid,
-                labelShortCode: storageLocations.labelShortCode,
-              })
+              .returning({ guid: storageLocations.guid })
           : [];
-      await registerShortLinks(
-        created.map((row) =>
-          storageLabelShortTarget({
-            guid: row.guid!,
-            orgId,
-            labelShortCode: row.labelShortCode,
-          }),
-        ),
-      );
       const data: StorageLocationSeriesResult = {
         created: await loadLocations(
           tx,
@@ -407,6 +454,8 @@ const router = new Hono<AppEnv>()
       if (await locationNameTaken(tx, orgId, name)) {
         return { success: false, message: STORAGE_LOCATION_NAME_TAKEN_MESSAGE };
       }
+      const limitReached = await storageLocationLimitReachedResult(tx, orgId, 1);
+      if (limitReached) return limitReached;
       const [created] = await tx
         .insert(storageLocations)
         .values({
@@ -414,19 +463,8 @@ const router = new Hono<AppEnv>()
           orgId,
           capacity: sizes.capacity ?? null,
           batchSize: sizes.batchSize ?? null,
-          labelShortCode: generateShortLinkCode(),
         })
-        .returning({
-          guid: storageLocations.guid,
-          labelShortCode: storageLocations.labelShortCode,
-        });
-      await registerShortLinks([
-        storageLabelShortTarget({
-          guid: created.guid!,
-          orgId,
-          labelShortCode: created.labelShortCode,
-        }),
-      ]);
+        .returning({ guid: storageLocations.guid });
       return {
         success: true,
         data: { guid: created.guid! },
@@ -479,14 +517,14 @@ const router = new Hono<AppEnv>()
   .delete("/:guid", requireAuth, requireOrg, async (c) => {
     const orgId = c.get("orgId");
     const guid = c.req.param("guid");
-    const result = await authQuery(c.get("jwtClaims"), async (tx) => {
+    const result = await auditedQuery(c, async (tx, audit) => {
       if (!(await orgHasFeature(tx, orgId, "storage"))) {
         return STORAGE_LOCKED_RESULT;
       }
       const location = await tx.query.storageLocations.findFirst({
         where: (t, { eq, and }) =>
           and(eq(t.guid, guid), eq(t.orgId, orgId), eq(t.isDeleted, false)),
-        columns: { id: true },
+        columns: { id: true, guid: true, labelShortCode: true },
       });
       if (!location) {
         return { success: false, message: STORAGE_LOCATION_NOT_FOUND_MESSAGE };
@@ -495,9 +533,11 @@ const router = new Hono<AppEnv>()
         .update(storageLocations)
         .set({ isDeleted: true })
         .where(eq(storageLocations.id, location.id));
+      await releaseDeletedStorageLocationLinks(tx, audit, orgId, [location]);
       await reclaimOrgFillLocations(tx, orgId);
       return { success: true, data: null };
     });
+    forgetDeletedStorageLocationLinks([guid]);
     return c.json(result);
   })
   .get("/:guid/cards", requireAuth, requireOrg, async (c) => {
@@ -565,7 +605,7 @@ const router = new Hono<AppEnv>()
     const orgId = c.get("orgId");
     const guid = c.req.param("guid");
     const query = parseStoredCardsQuery(c.req.query());
-    const result = await authQuery(c.get("jwtClaims"), async (tx) => {
+    const queuedLoad = cardIdListQueue.tryRun(orgId, () => authQuery(c.get("jwtClaims"), async (tx) => {
       const locationId = await findLocationId(tx, orgId, guid);
       if (locationId === null) {
         return { success: false, message: STORAGE_LOCATION_NOT_FOUND_MESSAGE };
@@ -578,8 +618,11 @@ const router = new Hono<AppEnv>()
           await loadLocationCardSortScope(tx, orgId, locationId, query),
         );
       return { success: true, data };
-    });
-    return c.json(result);
+    }));
+    if (!queuedLoad) {
+      return c.json({ success: false, message: FULL_CARD_LIST_QUEUE_FULL_MESSAGE }, 429);
+    }
+    return c.json(await queuedLoad);
   })
   .get("/:guid/cards/next-unreviewed", requireAuth, requireOrg, async (c) => {
     const orgId = c.get("orgId");
@@ -664,24 +707,26 @@ const router = new Hono<AppEnv>()
   .get("/:guid/cards/summary", requireAuth, requireOrg, async (c) => {
     const orgId = c.get("orgId");
     const guid = c.req.param("guid");
-    const result = await authQuery(c.get("jwtClaims"), async (tx) => {
-      const locationId = await findLocationId(tx, orgId, guid);
-      if (locationId === null) {
-        return { success: false, message: STORAGE_LOCATION_NOT_FOUND_MESSAGE };
-      }
-      const data: StorageLocationCardsSummary = {
-        stats: await loadLocationCardStats(
-          tx,
-          locationId,
-          await loadOrgPricing(tx, orgId),
-        ),
-        sortableFields: (
-          await loadLocationFieldDefinitions(tx, locationId)
-        ).filter((field) => SORTABLE_FIELD_TYPES.includes(field.type)),
-      };
-      return { success: true, data };
-    });
-    return c.json(result);
+    const data = await storageLocationCardsSummaryCache.get(orgId, guid, () =>
+      authQuery(c.get("jwtClaims"), async (tx): Promise<StorageLocationCardsSummary | null> => {
+        const locationId = await findLocationId(tx, orgId, guid);
+        if (locationId === null) return null;
+        return {
+          stats: await loadLocationCardStats(
+            tx,
+            locationId,
+            await loadOrgPricing(tx, orgId),
+          ),
+          sortableFields: (
+            await loadLocationFieldDefinitions(tx, locationId)
+          ).filter((field) => SORTABLE_FIELD_TYPES.includes(field.type)),
+        };
+      }),
+    );
+    if (!data) {
+      return c.json({ success: false, message: STORAGE_LOCATION_NOT_FOUND_MESSAGE });
+    }
+    return c.json({ success: true, data });
   })
   .get("/:guid/cards/export", requireAuth, requireOrg, async (c) => {
     const orgId = c.get("orgId");
@@ -722,7 +767,7 @@ const router = new Hono<AppEnv>()
     if (!input.success) {
       return c.json({ success: false, message: "Invalid export request." }, 400);
     }
-    const loaded = await authQuery(c.get("jwtClaims"), async (tx) => {
+    const queuedLoad = cardExportQueue.tryRun(orgId, () => authQuery(c.get("jwtClaims"), async (tx) => {
       const location = await tx.query.storageLocations.findFirst({
         where: (t, { eq, and }) =>
           and(eq(t.guid, guid), eq(t.orgId, orgId), eq(t.isDeleted, false)),
@@ -745,7 +790,11 @@ const router = new Hono<AppEnv>()
           })
         : undefined;
       return { location, cards, gameKeys, game, pricing: await loadOrgPricing(tx, orgId) };
-    });
+    }));
+    if (!queuedLoad) {
+      return c.json({ success: false, message: FULL_CARD_LIST_QUEUE_FULL_MESSAGE }, 429);
+    }
+    const loaded = await queuedLoad;
     if (!loaded) {
       return c.json({ success: false, message: STORAGE_LOCATION_NOT_FOUND_MESSAGE }, 404);
     }
@@ -840,14 +889,21 @@ const router = new Hono<AppEnv>()
     ) {
       return c.json({ success: false, message: "Invalid request." }, 400);
     }
+    const movesInBackground = await runsLargeBulkActionsInBackground(c);
+    const jobs = new BulkJobStarter();
     const result = await auditedQuery(c, async (tx, audit) => {
       if (!(await orgHasFeature(tx, orgId, "storage"))) {
         return STORAGE_LOCKED_RESULT;
       }
-      const locationId = await findLocationId(tx, orgId, guid);
-      if (locationId === null) {
+      const location = await tx.query.storageLocations.findFirst({
+        where: (t, { eq, and }) =>
+          and(eq(t.guid, guid), eq(t.orgId, orgId), eq(t.isDeleted, false)),
+        columns: { id: true, name: true },
+      });
+      if (!location) {
         return { success: false, message: STORAGE_LOCATION_NOT_FOUND_MESSAGE };
       }
+      const locationId = location.id;
       const collection = await tx.query.collections.findFirst({
         where: (t, { eq, and }) =>
           and(
@@ -855,10 +911,39 @@ const router = new Hono<AppEnv>()
             eq(t.orgId, orgId),
             eq(t.isDeleted, false),
           ),
-        columns: { id: true },
+        columns: { id: true, name: true },
       });
       if (!collection) {
         return { success: false, message: "Collection not found." };
+      }
+      if (movesInBackground) {
+        const unplaced = await tx
+          .select({ id: collectionCards.id })
+          .from(collectionCards)
+          .where(
+            and(
+              eq(collectionCards.collectionId, collection.id),
+              isNull(collectionCards.locationId),
+            ),
+          )
+          .orderBy(collectionCards.scannedAt, collectionCards.id);
+        if (isLargeBulkAction(unplaced.length)) {
+          const queuedJob = await jobs.queue(tx, c, {
+            subjectGuid: guid,
+            subjectName: location.name,
+            targetGuid: collectionGuid,
+            targetName: collection.name,
+            plan: {
+              kind: "collectionToLocation",
+              collectionId: collection.id,
+              locationId,
+              locationGuid: guid,
+              items: unplaced.map((card) => card.id),
+            },
+          });
+          const data: MoveCardsToCollectionResult & BulkJobQueued = { moved: unplaced.length, queuedJob };
+          return { success: true, data };
+        }
       }
       const movedScanIds = await moveCollectionToLocation(tx, audit, {
         collectionId: collection.id,
@@ -874,6 +959,7 @@ const router = new Hono<AppEnv>()
         data: { moved: movedScanIds.length },
       };
     });
+    jobs.startAfterCommit();
     if (result.success && "movedScanIds" in result && result.movedScanIds) {
       const { movedScanIds, ...body } = result;
       emitCardsStoredWebhook(orgId, guid, movedScanIds);
@@ -892,13 +978,16 @@ const router = new Hono<AppEnv>()
           (id): id is string => typeof id === "string" && UUID_PATTERN.test(id),
         )
       : [];
+    const inBackground =
+      isLargeBulkAction(scanIds.length) && (await runsLargeBulkActionsInBackground(c));
     if (
       !UUID_PATTERN.test(guid) ||
       scanIds.length === 0 ||
-      scanIds.length > STORAGE_MOVE_CARDS_MAX
+      scanIds.length > (inBackground ? BULK_SCAN_IDS_MAX : STORAGE_MOVE_CARDS_MAX)
     ) {
       return c.json({ success: false, message: "Invalid cards." }, 400);
     }
+    const jobs = new BulkJobStarter();
     const result = await auditedQuery(c, async (tx, audit) => {
       if (!(await orgHasFeature(tx, orgId, "storage"))) {
         return STORAGE_LOCKED_RESULT;
@@ -906,10 +995,40 @@ const router = new Hono<AppEnv>()
       const location = await tx.query.storageLocations.findFirst({
         where: (t, { eq, and }) =>
           and(eq(t.guid, guid), eq(t.orgId, orgId), eq(t.isDeleted, false)),
-        columns: { id: true },
+        columns: { id: true, name: true },
       });
       if (!location) {
         return { success: false, message: STORAGE_LOCATION_NOT_FOUND_MESSAGE };
+      }
+      if (inBackground) {
+        const cards = await tx
+          .select({ id: collectionCards.id, collectionGuid: collections.guid, collectionName: collections.name })
+          .from(collectionCards)
+          .innerJoin(collections, eq(collections.id, collectionCards.collectionId))
+          .where(
+            and(
+              eq(collectionCards.orgId, orgId),
+              eq(collections.isDeleted, false),
+              sql`${collectionCards.guid} = ANY(${uuidArraySql(scanIds)})`,
+            ),
+          )
+          .orderBy(collectionCards.scannedAt, collectionCards.id);
+        const sourceCollections = new Set(cards.map((card) => card.collectionGuid));
+        const onlySource = sourceCollections.size === 1 ? cards[0] : null;
+        const queuedJob = await jobs.queue(tx, c, {
+          subjectGuid: guid,
+          subjectName: location.name,
+          targetGuid: onlySource?.collectionGuid ?? null,
+          targetName: onlySource?.collectionName ?? null,
+          plan: {
+            kind: "cardsToLocation",
+            locationId: location.id,
+            locationGuid: guid,
+            items: cards.map((card) => card.id),
+          },
+        });
+        const data: MoveCardsToCollectionResult & BulkJobQueued = { moved: cards.length, queuedJob };
+        return { success: true, data };
       }
       const movedScanIds = await moveCardsToLocation(tx, audit, {
         orgId,
@@ -926,6 +1045,7 @@ const router = new Hono<AppEnv>()
         data: { moved: movedScanIds.length },
       };
     });
+    jobs.startAfterCommit();
     if (result.success && "movedScanIds" in result && result.movedScanIds) {
       const { movedScanIds, ...body } = result;
       emitCardsStoredWebhook(orgId, guid, movedScanIds);

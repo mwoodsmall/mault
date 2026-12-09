@@ -5,7 +5,7 @@ import { AppNav } from "@/components/app-nav";
 import { AppTopBar } from "@/components/app-top-bar";
 import { AlertStack } from "@/components/alert-stack";
 import { EnvBanner } from "@/components/env-banner";
-import { SeasonalAccent, SeasonalCornerDecor } from "@/components/seasonal-decor";
+import { SeasonalAccent, SeasonalGarlandStrip } from "@/components/seasonal-decor";
 import { ImpersonationBanner } from "@/components/impersonation-banner";
 import { PlanPreviewBanner } from "@/components/plan-preview-banner";
 import { IntakeBanner } from "@/features/business/components/intake-banner";
@@ -39,7 +39,7 @@ import { cn } from "@/lib/utils";
 import { IconCoffee } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import { Outlet, useLocation } from "react-router-dom";
-import { AUTH_PROVIDER } from "@/lib/constants/auth";
+import { IS_HOSTED_INSTANCE } from "@/lib/constants/hosting";
 import { MAIN_CONTENT_ID } from "@/lib/constants/a11y";
 import { RouteAnnouncer } from "@/components/route-announcer";
 import { RouteLoadingIndicator } from "@/components/route-loading-indicator";
@@ -72,10 +72,6 @@ export default function AppLayout() {
         >
           {isFramed && <div aria-hidden className={SHELL_GRADIENT_CLASS} />}
           <div aria-hidden className={GRADIENT_BURST_CLASS} />
-          <SeasonalCornerDecor
-            corner="top-left"
-            className="top-[env(safe-area-inset-top)] size-14"
-          />
           {isFramed && <MobileTopBar />}
           <ImpersonationBanner />
 
@@ -91,6 +87,7 @@ export default function AppLayout() {
               isImmersive && MOBILE_IMMERSIVE_PANEL_CLASS,
             )}
           >
+            {isFramed && !isImmersive && <SeasonalGarlandStrip />}
             <PageTransition>
               <Outlet />
             </PageTransition>
@@ -102,7 +99,6 @@ export default function AppLayout() {
         <div className="h-dvh w-dvw overflow-hidden pb-6 flex flex-col bg-sidebar relative isolate text-foreground/70">
           <div aria-hidden className={SHELL_GRADIENT_CLASS} />
           <div aria-hidden className={GRADIENT_BURST_CLASS} />
-          <SeasonalCornerDecor corner="top-left" withHangingAccent />
           <AppTopBar />
           <div className="relative flex flex-row flex-1 min-h-0 overflow-hidden pr-1.5">
             <AppNav />
@@ -111,6 +107,7 @@ export default function AppLayout() {
               tabIndex={-1}
               className="relative flex-1 min-w-0 overflow-hidden flex flex-col rounded-card bg-background outline-none"
             >
+              <SeasonalGarlandStrip />
               <ImpersonationBanner />
 
               <PlanPreviewBanner />
@@ -131,7 +128,7 @@ export default function AppLayout() {
             <div className="ml-auto flex items-center gap-3 shrink-0">
               <KeyboardShortcutsButton />
               <FooterDivider />
-              {AUTH_PROVIDER !== "local" && <PlanBadge />}
+              {IS_HOSTED_INSTANCE && <PlanBadge />}
               <Tooltip>
                 <TooltipTrigger
                   render={

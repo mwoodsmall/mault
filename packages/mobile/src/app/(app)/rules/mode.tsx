@@ -6,8 +6,13 @@ import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import {
+  ALPHABET_IGNORED_WORDS_MAX,
+  alphabetIgnoredWordsFromText,
+  alphabetIgnoredWordsText,
   CHAOS_BIN_SIZE_MAX,
   getCatchAllBin,
+  missingAlphabetIgnoredWords,
+  normalizeAlphabetIgnoredWords,
   presetMatchGameKeys,
   SCAN_ONLY_DEFAULT_BIN,
   SCAN_RULE_GAME_FIELD,
@@ -15,6 +20,7 @@ import {
   summarizeStoragePlan,
 } from "@magic-vault/shared";
 import { AppText } from "@/components/ui/app-text";
+import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Input } from "@/components/ui/input";
 import { ListGroup } from "@/components/ui/list-group";
@@ -26,6 +32,7 @@ import { QueryErrorState } from "@/components/ui/query-error-state";
 import { SaveBar } from "@/components/ui/save-bar";
 import { SectionHeader } from "@/components/ui/section-header";
 import { SwitchRow } from "@/components/ui/switch-row";
+import { TextField } from "@/components/ui/text-field";
 import { binSetsQueryOptions } from "@/features/devices/api/devices";
 import { gamesQueryOptions } from "@/features/games/api/games";
 import { billingQueryOptions } from "@/features/org/api/billing";
@@ -35,6 +42,8 @@ import { closeStoragePlanDraft, openStoragePlanDraft } from "@/features/rules/li
 import { storageLocationsQueryOptions } from "@/features/storage/api/storage";
 import { useRulesData } from "@/features/rules/api/use-rules-data";
 import { applyMode } from "@/features/rules/lib/apply-mode";
+import { orderSortSaveErrorMessage } from "@/features/rules/lib/order-sort";
+import { OrderSortSaveError } from "@/lib/api/order-sort-save-error";
 import { modeSchema } from "@/features/rules/lib/mode-schema";
 import { AUTO_ASSIGN_EXCLUDED_FIELD_TYPES, binSetMode } from "@magic-vault/shared";
 import { useActiveOrgId } from "@/hooks/use-org";
@@ -67,6 +76,8 @@ export default function SortingModeScreen() {
   const otherGames = games.filter((game) => game.isActive && game.key !== collection?.game?.key);
   const [picker, setPicker] = useState<ModePicker | null>(null);
   const storageLocked = billing?.storage === false;
+  const isAlphabetIgnoredWordsEnabled = billing?.featureFlags?.alphabetIgnoredWords === true;
+  const isOrderSortEnabled = billing?.featureFlags?.orderSort === true;
   const { data: storageLocations = [] } = useQuery(storageLocationsQueryOptions(orgId, !storageLocked));
   const catchAll = getCatchAllBin(bins)?.binNumber;
 
@@ -80,6 +91,7 @@ export default function SortingModeScreen() {
             scanOnlyMatchedBin: activeSet.scanOnlyBin ?? catchAll ?? SCAN_ONLY_DEFAULT_BIN,
             scanOnlyUnmatchedBin: catchAll ?? SCAN_ONLY_DEFAULT_BIN,
             chaosBinSize: activeSet.chaosBinSize != null ? String(activeSet.chaosBinSize) : "",
+            alphabetIgnoredWordsText: alphabetIgnoredWordsText(activeSet.alphabetIgnoredWords ?? []),
             skipSaving: !!activeSet.skipSaving,
             isResortMode: !!activeSet.isResortMode,
             fillStorageLocationGuids: activeSet.fillStorageLocationGuids ?? [],
@@ -128,7 +140,11 @@ export default function SortingModeScreen() {
   const eligibleFields = fieldDefinitions.filter((f) => !AUTO_ASSIGN_EXCLUDED_FIELD_TYPES.includes(f.type));
   const chaosLocked = billing?.chaosSort === false && !activeSet?.isChaosMode;
   const repackLocked = billing?.repacks === false && !activeSet?.isRepackMode;
+  const orderSortLocked = billing?.orderSort === false && !activeSet?.isOrderSortMode;
   const editable = !!activeSet?.isActive;
+  const sortingModeOptions = SORTING_MODES.filter(
+    (option) => option !== "order-sort" || isOrderSortEnabled || savedMode === "order-sort",
+  );
 
   const save = useMutation({
     mutationFn: (values: ModeFormValues) =>
@@ -182,15 +198,18 @@ export default function SortingModeScreen() {
         ) : (
           <>
             {!editable ? <Callout tone="info" title={t("rules.noActiveTitle")} description={t("rules.noActiveDescription")} /> : null}
-            {reset.isError ? <Callout tone="destructive" title={t("rules.mode.resetFailed")} /> : null}
+            {reset.isError ? <Callout tone="destructive" title={t("rules.mode.resetFailed")} error={reset.error} /> : null}
 
             <Controller
               control={form.control}
               name="mode"
               render={({ field }) => (
                 <ListGroup>
-                  {SORTING_MODES.map((option) => {
-                    const locked = (option === "chaos" && chaosLocked) || (option === "repack" && repackLocked);
+                  {sortingModeOptions.map((option) => {
+                    const locked =
+                      (option === "chaos" && chaosLocked) ||
+                      (option === "repack" && repackLocked) ||
+                      (option === "order-sort" && orderSortLocked);
                     const unavailable = option === "game-sort" && otherGames.length === 0;
                     return (
                       <ListRow
@@ -209,7 +228,7 @@ export default function SortingModeScreen() {
                           ) {
                             form.setValue("autoAssignField", eligibleFields[0].field, { shouldDirty: true });
                           }
-                          if (option === "game-sort") {
+                          if (option === "game-sort" || option === "order-sort") {
                             form.setValue("skipSaving", true, { shouldDirty: true });
                             form.setValue("isResortMode", false, { shouldDirty: true });
                           }
@@ -349,7 +368,56 @@ export default function SortingModeScreen() {
               )
             ) : null}
 
+            {mode === "alphabet" && isAlphabetIgnoredWordsEnabled ? (
+              <Controller
+                control={form.control}
+                name="alphabetIgnoredWordsText"
+                render={({ field }) => {
+                  const currentIgnoredWords = alphabetIgnoredWordsFromText(field.value);
+                  const missingSuggestedWords = missingAlphabetIgnoredWords(
+                    currentIgnoredWords,
+                    alphabetIgnoredWordsFromText(t("rules.mode.alphabetSuggestedIgnoredWords")),
+                  );
+                  return (
+                    <View style={{ gap: SPACING.sm }}>
+                      <TextField
+                        label={t("rules.mode.alphabetIgnoredWords")}
+                        placeholder={t("rules.mode.alphabetIgnoredWordsPlaceholder")}
+                        value={field.value}
+                        onBlur={field.onBlur}
+                        onChangeText={field.onChange}
+                        editable={editable}
+                        autoCorrect={false}
+                        autoCapitalize="words"
+                      />
+                      <AppText size="xs" tone="secondary">
+                        {t("rules.mode.alphabetIgnoredWordsDescription", { max: ALPHABET_IGNORED_WORDS_MAX })}
+                      </AppText>
+                      {missingSuggestedWords.length > 0 ? (
+                        <Button
+                          variant="secondary"
+                          icon="plus"
+                          disabled={!editable}
+                          label={t("rules.mode.alphabetIgnoreSuggestedWords", {
+                            words: alphabetIgnoredWordsText(missingSuggestedWords),
+                          })}
+                          onPress={() =>
+                            field.onChange(
+                              alphabetIgnoredWordsText(
+                                normalizeAlphabetIgnoredWords([...currentIgnoredWords, ...missingSuggestedWords]),
+                              ),
+                            )
+                          }
+                        />
+                      ) : null}
+                    </View>
+                  );
+                }}
+              />
+            ) : null}
+
             {mode === "alphabet" ? <AppText size="sm" tone="secondary">{t("rules.mode.alphabetHint")}</AppText> : null}
+            {mode === "order-sort" ? <AppText size="sm" tone="secondary">{t("rules.mode.orderSortHint")}</AppText> : null}
 
             <ListGroup>
               <ListRow
@@ -429,9 +497,11 @@ export default function SortingModeScreen() {
         onSave={form.handleSubmit((values) => save.mutate(values))}
         onDiscard={() => form.reset()}
         errorMessage={
-          save.isError
-            ? [t("rules.mode.saveFailed"), upgradeRequiredMessage(save.error)].filter(Boolean).join(". ")
-            : undefined
+          save.error instanceof OrderSortSaveError
+            ? orderSortSaveErrorMessage(save.error, t)
+            : save.isError
+              ? [t("rules.mode.saveFailed"), upgradeRequiredMessage(save.error)].filter(Boolean).join(". ")
+              : undefined
         }
       />
     </KeyboardAvoidingView>

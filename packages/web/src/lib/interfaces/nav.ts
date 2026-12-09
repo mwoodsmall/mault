@@ -1,5 +1,5 @@
 import type { IconBadgeTone } from "@/lib/interfaces/icon-badge";
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { THEME_OPTIONS } from "@/lib/constants/nav";
 import type { PlanFeatureKey } from "@magic-vault/shared";
 
@@ -96,6 +96,7 @@ export interface MobileListRowProps {
   leading?: ReactNode;
   label: string;
   description?: string;
+  details?: ReactNode;
   value?: ReactNode;
   trailing?: ReactNode;
   to?: string;
@@ -146,18 +147,29 @@ export interface ListSearchInputProps {
   maxLength?: number;
 }
 
-export interface MobileSearchInputProps extends ComponentProps<"input"> {
+export type DeferredSearchInputVariant = "desktop" | "mobile" | "responsive";
+
+export interface SearchDraftOptions {
+  value: string;
+  onCommit: (value: string) => void;
+  delayMs: number;
+}
+
+export interface DeferredSearchInputProps {
+  value: string;
+  onValueChange: (value: string) => void;
   placeholder: string;
+  ariaLabel?: string;
+  delayMs?: number;
+  isLoading?: boolean;
+  maxLength?: number;
+  variant?: DeferredSearchInputVariant;
+  isHotkeySearchTarget?: boolean;
+  onDraftChange?: (draft: string) => void;
+  className?: string;
 }
 
 export type ThemeOption = (typeof THEME_OPTIONS)[number];
-
-export interface MobileTabStripProps<T extends string> {
-  items: MobileSegmentedControlItem<T>[];
-  value: T;
-  onChange: (value: T) => void;
-  label?: string;
-}
 
 export interface PanelBackButtonProps {
   to: string;
@@ -224,7 +236,6 @@ export interface PublicNavLink {
   key: string;
   to: string;
   external?: boolean;
-  isFeatured?: boolean;
   isHostedOnly?: boolean;
 }
 
@@ -245,4 +256,11 @@ export interface PublicNavLinkItemProps {
 export interface PublicNavMenuLinkProps {
   link: PublicNavLink;
   className: string;
+}
+
+export interface MobileSortMenuProps<T extends string> {
+  label: string;
+  value: T;
+  options: readonly { value: T; label: string }[];
+  onChange: (value: T) => void;
 }

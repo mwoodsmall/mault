@@ -3,7 +3,9 @@ import {
   formValidationMessage,
   LOW_MATCH_PERCENT_MAX,
   OVERRIDE_PRIORITY_MAX,
+  PRESET_PASS_SOURCES,
   presetDescriptionFormSchema,
+  REPACK_ALLOWED_DUPLICATES_MAX,
   SET_NAME_MAX_LENGTH,
   binRuleGroupSchema,
 } from "@magic-vault/shared";
@@ -74,6 +76,17 @@ export type PresetWorkflowStagesFormValues = z.infer<
   typeof presetWorkflowStagesSchema
 >;
 
+export const addPassSchema = z
+  .object({
+    source: z.enum(PRESET_PASS_SOURCES),
+    existingPresetGuid: z.string().nullable(),
+  })
+  .refine((values) => values.source !== "existing" || !!values.existingPresetGuid, {
+    path: ["existingPresetGuid"],
+  });
+
+export type AddPassFormValues = z.infer<typeof addPassSchema>;
+
 export type PresetWorkflowRenameFormValues = CreateSetFormValues;
 
 export const binConfigSchema = z.object({
@@ -132,6 +145,14 @@ export const repackConfigSchema = z.object({
   repackSiftRules: binRuleGroupSchema.nullable(),
   repackSlots: z.array(repackSlotSchema),
   repackMultiplePacks: z.boolean(),
+  repackAllowedDuplicates: z
+    .number()
+    .int()
+    .min(0, formValidationMessage("atLeast", { min: 0 }))
+    .max(
+      REPACK_ALLOWED_DUPLICATES_MAX,
+      formValidationMessage("atMost", { max: REPACK_ALLOWED_DUPLICATES_MAX }),
+    ),
 });
 
 export type RepackConfigFormValues = z.infer<typeof repackConfigSchema>;

@@ -3,11 +3,13 @@ import type {
   CARD_COST_MODES,
   SELL_PRICE_MODES,
 } from "../constants/business.constant";
+import type { BulkJob } from "./bulk-jobs.interface";
 import type { MarketplaceKey } from "./marketplaces.interface";
 import type { PricingRule } from "./pricing-rules.interface";
 import type {
   ORDER_BULK_ACTIONS,
   ORDER_SUBSTITUTE_DIFFERENCES,
+  PICK_ASSIGNMENT_STATES,
 } from "../constants/business.constant";
 import type {
   ACTIVITY_ACTIONS,
@@ -107,6 +109,7 @@ export interface IntakeLot {
   closedAt: string | null;
   createdByName: string | null;
   closedByName: string | null;
+  bulkJob?: BulkJob;
 }
 
 export interface IntakeLotCard {
@@ -209,6 +212,8 @@ export type OrderSource = "tcgplayer" | "shopify" | "generic";
 
 export type FulfilmentOrderStatus = "open" | "fulfilled" | "cancelled";
 
+export type FulfilmentOrderListFilter = FulfilmentOrderStatus | "ready";
+
 export interface OrderLineInput {
   name: string;
   setCode?: string | null;
@@ -265,6 +270,23 @@ export interface FulfilmentOrder {
   createdAt: string;
   closedAt: string | null;
   createdByName: string | null;
+  assignedToUserId?: string | null;
+  assignedToName?: string | null;
+}
+
+export type PickAssignmentState = (typeof PICK_ASSIGNMENT_STATES)[number];
+
+export interface PickAssignee {
+  userId: string;
+  name: string;
+}
+
+export interface OrderAssigneeInput {
+  userId: string | null;
+}
+
+export interface OrderBulkAssigneeInput extends OrderAssigneeInput {
+  orderGuids: string[];
 }
 
 export interface PullSheetEntry {
@@ -642,6 +664,7 @@ export interface BusinessOverviewIntakeLot {
   customerName: string;
   cardCount: number;
   createdAt: string;
+  bulkJob?: BulkJob;
 }
 
 export interface BusinessOverviewPick {
@@ -798,6 +821,10 @@ export type SaleChannel = "pick" | "reservation";
 export interface SaleRow {
   guid: string;
   soldAt: string;
+  cardId: string;
+  gameKey: string | null;
+  lang: string | null;
+  imageUrl: string | null;
   cardName: string;
   setCode: string | null;
   collectorNumber: string | null;

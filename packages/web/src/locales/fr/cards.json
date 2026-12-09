@@ -11,7 +11,6 @@
     "scannedAlt": "Scannée",
     "loadMore": "Charger plus",
     "selectCorrectVersion": "Ta carte scannée - sélectionne la bonne version ci-dessous",
-    "multipleMatches": "Plusieurs correspondances proches - sélectionne la bonne version :",
     "regularPrice": "Normale : {{price}}",
     "foilPrice": "Foil : {{price}}",
     "artBy": "Illustration par {{artist}}",
@@ -49,6 +48,7 @@
     "cardmarketAvg": "Moyenne Cardmarket",
     "foilPrice": "Foil {{price}}",
     "priceAtScan": "Au scan {{price}}",
+    "priceChangeSinceScan": "{{change}} depuis le scan à {{price}}",
     "nonFoilPrice": "Non foil {{price}}",
     "avg30": "Moy. 30 jours",
     "market": "Marché",
@@ -59,6 +59,9 @@
     "noListings": "Aucune annonce"
   },
   "cardDetailPanel": {
+    "scanHistory": "Historique du scan",
+    "viewOptions": "Affichage",
+    "languagePrintingUnavailable": "Cette carte n'a pas d'impression dans cette langue ({{language}}) dans la base de cartes.",
     "catalogCardRemovedTitle": "Carte retirée du catalogue",
     "catalogCardRemovedDescription": "La carte associée à cet exemplaire, {{name}}, a été retirée de la base de cartes car ses données étaient incorrectes. Recherche la bonne impression pour que son prix et ses détails restent à jour.",
     "catalogCardRemovedAction": "Trouver la bonne carte",
@@ -76,7 +79,10 @@
     "showFrontSide": "Afficher le recto",
     "matchedCard": "Carte correspondante",
     "enlargeImage": "Cliquer pour agrandir",
-    "similarMatches": "Correspondances similaires",
+    "similarMatches": "Cartes que votre scan pourrait être",
+    "similarMatchesHint": "Votre scan ressemblait à plusieurs cartes. Celle marquée Correspondance actuelle est la carte enregistrée. Si elle est fausse, choisissez la bonne carte ici.",
+    "currentMatch": "Correspondance actuelle",
+    "largerMatchCards": "Cartes plus grandes",
     "searchForCorrectVersion": "Ta carte scannée - recherche la bonne version ci-dessous",
     "cancel": "Annuler",
     "prices": "Prix",
@@ -112,6 +118,15 @@
       "language": "Langue"
     },
     "copyOf": "Exemplaire {{index}} sur {{count}}",
+    "thisCopy": "Cet exemplaire",
+    "finish": "Finition",
+    "copy": "Exemplaire",
+    "copyNumber": "{{index}} sur {{count}}",
+    "location": "Emplacement",
+    "noTags": "Aucune",
+    "needsReview": "À vérifier",
+    "noPrice": "Aucun prix",
+    "openImage": "Ouvrir l'image",
     "actions": "Actions de la carte",
     "name": "Nom",
     "moveToLocation": "Déplacer vers un emplacement",
@@ -180,7 +195,10 @@
     "pendingScanSaving": "Enregistrement",
     "pendingScanSavingName": "Enregistrement de {{name}}",
     "moreUnmatched_one": "{{count}} autre carte non reconnue",
-    "moreUnmatched_other": "{{count}} autres cartes non reconnues"
+    "moreUnmatched_other": "{{count}} autres cartes non reconnues",
+    "selectAll": "Tout sélectionner",
+    "selectAllMatching_one": "Sélectionner les {{count}}",
+    "selectAllMatching_other": "Sélectionner les {{count}}"
   },
   "cardSelectDialog": {
     "defaultTitle": "Sélectionner une carte",
@@ -199,7 +217,8 @@
     "sortDescDefault": "Décroissant",
     "priceSort": {
       "usd": "Prix (USD)",
-      "eur": "Prix (EUR)"
+      "eur": "Prix (EUR)",
+      "change": "Variation de prix depuis le scan"
     },
     "deselectAll": "Tout désélectionner",
     "selectAll": "Tout sélectionner",
@@ -220,6 +239,7 @@
     "sortHeading": "Trier",
     "filterHeading": "Filtrer",
     "done": "Terminé",
+    "shareLink": "Partager un lien",
     "viewOptions": "Options d'affichage",
     "displayHeading": "Affichage",
     "cardSize": "Taille des cartes",
@@ -236,13 +256,35 @@
     "unmatchedCount_other": "{{count}} non reconnues",
     "showUnmatched": "Afficher uniquement les cartes non reconnues"
   },
+  "routeReason": {
+    "rule": "Correspond aux règles du bac {{bin}}",
+    "override": "Correspond au bac prioritaire {{bin}}, qui passe avant les autres règles",
+    "nextMatch": "Le bac {{from}} avait atteint sa limite de copies, elle est donc allée dans le bac correspondant suivant, {{bin}}",
+    "overflowFull": "Le bac {{from}} était plein, elle a donc débordé dans le bac {{bin}}",
+    "overflowCopyLimit": "Le bac {{from}} avait atteint sa limite de copies, elle a donc débordé dans le bac {{bin}}",
+    "copyLimit": "Le bac {{from}} avait atteint sa limite de copies, elle est donc allée dans le bac fourre-tout",
+    "noRuleMatched": "Aucune règle de bac ne correspondait, elle est donc allée dans le bac fourre-tout",
+    "lowMatch": "La correspondance était sous le seuil de correspondance faible, elle est donc allée dans le bac fourre-tout",
+    "pickList": "Demandée par la liste de préparation {{name}}",
+    "autoAssign": "L’attribution automatique a donné le bac {{bin}} à cette carte",
+    "chaos": "Le tri chaos l’a placée dans le bac {{bin}}",
+    "alphabet": "Le tri alphabétique l’a placée dans le bac {{bin}}",
+    "repack": "Le repack l’a placée dans le bac {{bin}}",
+    "scanOnly": "Le mode scan seul envoie chaque carte dans le bac {{bin}}",
+    "earlyRoute": "Triée avant la fin de la lecture du texte, et la correspondance finale appartient peut-être à un autre bac",
+    "orderSort": "L’ordre de la RI l’a placée dans le bac {{bin}}",
+    "orderSortNotOnList": "Elle n’est pas dans ce passage de RI, elle est donc allée dans le bac {{bin}}",
+    "orderSortAllCopiesScanned": "Tous les exemplaires de ce passage de RI étaient déjà triés, elle est donc allée dans le bac {{bin}}"
+  },
   "scannedCardItem": {
+    "needsCheck": "À vérifier",
     "multipleMatchesTooltip": "Plusieurs correspondances proches - appuie pour vérifier",
     "multipleMatchesResolvedTooltip": "Plusieurs correspondances proches, vérifiée",
     "lowConfidenceTooltip": "Correspondance incertaine : reconnue uniquement par le nom de la carte, ou la correspondance d'image est sous le seuil de correspondance faible. Touche pour vérifier",
     "lowConfidenceResolvedTooltip": "Correspondance incertaine, vérifiée",
     "reviewedTooltip": "Vérifiée",
     "matchTooltip": "À quel point l'image scannée correspond à cette carte, basé sur une recherche de similarité visuelle",
+    "rerouted": "Redirigée",
     "bin": "Bac {{number}}",
     "storage": "{{name}} · #{{position}}",
     "storageTooltip": "En stockage : {{name}}, position {{position}}",
@@ -331,6 +373,8 @@
   "foilNone": "Non foil",
   "stamp": "Tampon",
   "stampNone": "Sans tampon",
+  "edition": "Édition",
+  "editionNone": "Non définie",
   "language": "Langue",
   "downloaded": "Téléchargée",
   "technicalDetails": {
@@ -464,17 +508,29 @@
     "layoutGrid": "Grille",
     "layoutOneByOne": "Une par une",
     "acceptAll_one": "Valider {{count}} carte",
-    "acceptAll_other": "Tout valider ({{count}})",
+    "acceptAll_other": "Valider ces {{count}}",
     "acceptAllConfirmTitle_one": "Valider {{count}} carte ?",
-    "acceptAllConfirmTitle_other": "Valider les {{count}} cartes ?",
-    "acceptAllConfirmDescription": "Chaque carte affichée est marquée comme vérifiée avec sa correspondance actuelle. Les cartes que tu n’as pas regardées sont validées aussi.",
+    "acceptAllConfirmTitle_other": "Valider ces {{count}} cartes ?",
+    "acceptAllConfirmDescription": "Chaque carte affichée est marquée comme vérifiée avec sa correspondance actuelle. Les cartes que tu n’as pas regardées sont validées aussi. Les cartes non affichées ici restent à vérifier.",
+    "acceptEverything_one": "Tout valider ({{count}})",
+    "acceptEverything_other": "Tout valider ({{count}})",
+    "acceptEverythingConfirmTitle_one": "Valider {{count}} carte en attente ?",
+    "acceptEverythingConfirmTitle_other": "Valider les {{count}} cartes en attente ?",
+    "acceptEverythingConfirmDescription": "Chaque carte en attente de vérification est marquée comme vérifiée avec sa correspondance actuelle, y compris les cartes non chargées sur cette page. Tes modifications sur les cartes affichées ici sont conservées.",
+    "acceptEverythingFailed": "Impossible de charger toutes les cartes en attente. Rien n’a été validé. Réessayez.",
     "accept": "C'est bon",
     "correct": "Corriger",
+    "editDetails": "Modifier les détails",
+    "hideDetails": "Masquer les détails",
     "close": "Fermer la vérification",
     "noPhoto": "Pas de photo du scan",
     "correctTitle": "Corriger {{name}}",
     "doneTitle": "Tout est vérifié",
     "doneDescription": "Toutes les cartes ici ont été vérifiées.",
+    "doneAccepted_one": "{{count}} carte acceptée.",
+    "doneAccepted_other": "{{count}} cartes acceptées.",
+    "doneCorrected_one": "{{count}} carte corrigée.",
+    "doneCorrected_other": "{{count}} cartes corrigées.",
     "done": "Terminé",
     "loadFailed": "Impossible de charger les cartes à vérifier. Réessayez.",
     "acceptFailed_one": "Impossible de valider {{count}} carte. Réessayez.",
@@ -651,7 +707,6 @@
         "card": "Carte",
         "set": "Édition",
         "status": "Statut",
-        "foil": "Foil",
         "anySet": "Toute impression",
         "matched": "Trouvée",
         "notFound": "Introuvable"
@@ -662,8 +717,8 @@
         "empty": "Ce deck ne contient aucune carte à importer."
       }
     },
-    "button": "Importer un CSV",
-    "title": "Importer des cartes depuis un CSV",
+    "button": "Importer des cartes",
+    "title": "Importer des cartes depuis un CSV ou un lien de deck",
     "description": "Importez un export de collection Moxfield, Archidekt, ManaBox, Deckbox, Dragon Shield, TCGplayer ou tout CSV avec une colonne de nom de carte.",
     "detectedFormat": "Format : {{format}}.",
     "genericFormat": "CSV générique",
@@ -682,7 +737,12 @@
     "imported_one": "{{count, compact}} carte importée",
     "imported_other": "{{count, compact}} cartes importées",
     "previewFailed": "Impossible de vérifier le fichier.",
-    "failed": "Impossible d'importer les cartes."
+    "failed": "Impossible d'importer les cartes.",
+    "pickCard": "Choisir la carte",
+    "pickCardFor": "Choisir la carte de la ligne {{line}}",
+    "pickCardTitle": "Ligne {{line}} : choisissez la carte pour {{name}}",
+    "importedWithSkipped_one": "{{count, compact}} carte importée. Lignes non reconnues ignorées : {{skipped}}.",
+    "importedWithSkipped_other": "{{count, compact}} cartes importées. Lignes non reconnues ignorées : {{skipped}}."
   },
   "cardTags": {
     "title": "Étiquettes",
@@ -1024,5 +1084,28 @@
   },
   "cardHoverActions": {
     "label": "Actions rapides pour {{name}}"
+  },
+  "lookingFor": {
+    "heading": "Recherché",
+    "description_one": "{{count}} carte que ce collectionneur recherche le plus.",
+    "description_other": "{{count}} cartes que ce collectionneur recherche le plus.",
+    "offerHint": "Les cartes que ce collectionneur recherche le plus. Ajoutez celles que vous pouvez proposer.",
+    "inOffer": "Dans votre offre",
+    "cardsTab": "Cartes",
+    "tabsLabel": "Cartes et liste de recherche"
+  },
+  "cardPrintings": {
+    "title": "Autres impressions",
+    "description_one": "{{count}} impression de cette carte. Sélectionnez-en une pour y changer cet exemplaire. Les prix suivent la finition et l’état de cet exemplaire.",
+    "description_other": "{{count}} impressions de cette carte. Sélectionnez-en une pour y changer cet exemplaire. Les prix suivent la finition et l’état de cet exemplaire.",
+    "columns": {
+      "printing": "Impression",
+      "price": "Prix"
+    },
+    "current": "Cet exemplaire",
+    "select": "Changer pour {{set}} n° {{number}}",
+    "previewAlt": "{{name}}, {{set}}",
+    "showMore": "Afficher plus",
+    "loadFailed": "Impossible de charger les autres impressions."
   }
 }

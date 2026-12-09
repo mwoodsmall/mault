@@ -362,6 +362,7 @@ export default function NotificationsSettingsScreen() {
           tone="destructive"
           title={t("settings.discord.refreshFailed")}
           action={<Button size="sm" variant="secondary" label={t("recovery.retry")} onPress={() => void integration.refetch()} />}
+          error={integration.error}
         />
       ) : null}
 
@@ -602,7 +603,7 @@ export default function NotificationsSettingsScreen() {
               icon="send"
               title={t(`settings.discord.notifications.testTypes.${type}`)}
               value={test.isPending && test.variables === type ? t("settings.discord.notifications.sending") : undefined}
-              disabled={!ready || test.isPending}
+              disabled={!ready || !canManage || test.isPending}
               onPress={() => test.mutate(type)}
             />
           ))}

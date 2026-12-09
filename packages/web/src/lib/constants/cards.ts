@@ -106,6 +106,8 @@ export const REVIEW_LAYOUT_WITH_SCAN_COLUMNS_CLASS =
 export const REVIEW_LAYOUT_WITHOUT_SCAN_COLUMNS_CLASS =
   "@5xl:grid-cols-[minmax(0,18rem)_minmax(20rem,1fr)]";
 export const SIMILAR_MATCHES_ACCORDION_VALUE = "similar-matches";
+export const SMALL_MATCH_CARD_WIDTH_CLASS = "w-64 max-md:w-56";
+export const LARGE_MATCH_CARD_WIDTH_CLASS = "w-56 max-md:w-36";
 export const CARD_DETAIL_TOP_BAR_CLASS =
   "sticky top-0 z-10 bg-background/80 backdrop-blur-2xl border-b p-2 flex items-center justify-between gap-2";
 export const CARD_DETAIL_SCROLL_CLASS =
@@ -114,12 +116,21 @@ export const CARD_DETAIL_BODY_COLUMNS_CLASS = "@3xl:grid-cols-[auto_minmax(0,1fr
 export const CARD_DETAIL_IMAGES_CLASS =
   "flex flex-wrap gap-3 items-start @3xl:flex-col @6xl:flex-row max-md:grid max-md:grid-cols-2";
 export const CARD_DETAIL_OVERLAY_IMAGES_CLASS = "@3xl:flex-row @3xl:flex-nowrap";
-export const CARD_DETAIL_SECTIONS_CLASS = "flex flex-col gap-6 md:gap-2 min-w-0";
+export const CARD_DETAIL_SECTIONS_CLASS = "flex flex-col gap-6 md:gap-4 min-w-0";
 export const CARD_DETAIL_IMAGE_WIDTH_CLASS = "w-56 max-md:w-full";
+export const CARD_DETAIL_MOBILE_THUMB_CLASS = "w-24 shrink-0";
+export const CARD_DETAIL_STATUS_TONE_CLASSES = {
+  warning: "text-warning-foreground",
+  success: "text-success-foreground",
+  info: "text-info-foreground",
+  secondary: "text-foreground/70",
+} as const;
 export const CARD_DETAIL_ACTION_BAR_CLASS = "shrink-0 bg-background/80 backdrop-blur-2xl p-2 border-t";
 export const CARD_DETAIL_ACTION_ROW_CLASS =
   "flex flex-wrap gap-2 items-center w-full max-md:gap-1.5 max-md:[&>*]:flex-1";
 export const CARD_DETAIL_SKELETON_SECTION_COUNT = 3;
+
+export const CONFIDENT_MATCH_PERCENT = 80;
 
 export const CARD_REVIEW_STATUS_BORDER_CLASS: Record<CardReviewStatus, string> = {
   reviewed: "border-success-strong",
@@ -170,3 +181,10 @@ export const CARD_DETAIL_OVERLAY_CLASSES = {
   modal:
     "flex h-[calc(100dvh-4rem)] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-6xl",
 } as const;
+
+export const REMEMBERED_CARD_VIEW_STORAGE_KEY_PREFIX = "mault:card-view:";
+export const LIBRARY_VALUE_MODE_STORAGE_KEY = "mault:library-value-mode";
+export const CARD_PRINTINGS_INITIAL_ROWS = 8;
+export const CARD_PRINTINGS_MORE_ROWS = 24;
+export const CARD_PRINTINGS_SKELETON_ROWS = 4;
+export const CARD_PRINTING_PREVIEW_DELAY_MS = 150;

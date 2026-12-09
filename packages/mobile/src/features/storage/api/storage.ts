@@ -22,22 +22,39 @@ import type {
   StorageLocationSeriesResult,
   StorageLocationSettingsInput,
 } from "@magic-vault/shared";
+import {
+  STORAGE_LOCATION_SORT_PARAM,
+  STORAGE_LOCATION_SORTS,
+  STORAGE_LOCATION_SUMMARY_PARAM,
+  throwIfStorageLocationLimitReached,
+  type StorageLocationPage,
+  type StorageLocationSort,
+  type StorageLocationCreateResult,
+} from "@magic-vault/shared";
 import { collectionCardsQueryParams } from "@/features/collections/api/collection-cards";
 import { collectionCardDetailKeys, loadThroughCardDetails } from "@/features/collections/api/card-details";
 import { apiDelete, apiGet, apiPost, apiPostText, apiPut, unwrap, unwrapOr } from "@/lib/api/client";
 import { STORAGE_LOCATIONS_PAGE_SIZE } from "@/lib/constants/storage";
+import { withQueuedBulkJob } from "@/features/bulk-jobs/lib/queued-bulk-jobs";
+import { ApiResultError } from "@/lib/api/api-result-error";
+import { API_RESULT_DEFAULT_MESSAGE } from "@/lib/constants/errors";
 
 function check(result: { success: boolean; message?: string }): void {
-  if (!result.success) throw new Error(result.message ?? "Request failed.");
+  if (!result.success) throw new ApiResultError(result.message ?? API_RESULT_DEFAULT_MESSAGE);
 }
 
-export const storageLocationsPageQueryOptions = (orgId: string | null) =>
+export const storageLocationsPageQueryOptions = (orgId: string | null, sort: StorageLocationSort = "name") =>
   infiniteQueryOptions({
-    queryKey: ["storage-locations", orgId, "page"] as const,
+    queryKey: ["storage-locations", orgId, "page", sort] as const,
     queryFn: ({ pageParam }) =>
       unwrap(
-        apiGet<Result<PagedList<StorageLocation>>>(
-          `/api/storage-locations/page?page=${pageParam}&limit=${STORAGE_LOCATIONS_PAGE_SIZE}`,
+        apiGet<Result<StorageLocationPage>>(
+          `/api/storage-locations/page?${new URLSearchParams({
+            page: String(pageParam),
+            limit: String(STORAGE_LOCATIONS_PAGE_SIZE),
+            [STORAGE_LOCATION_SORT_PARAM]: sort,
+            [STORAGE_LOCATION_SUMMARY_PARAM]: String(pageParam === 1),
+          })}`,
         ),
       ),
     initialPageParam: 1,
@@ -63,10 +80,12 @@ export function cachedStorageLocation(
   orgId: string | null,
   guid: string,
 ): StorageLocation | undefined {
-  const pagedLocations =
-    queryClient
-      .getQueryData<InfiniteData<PagedList<StorageLocation>>>(storageLocationsPageQueryOptions(orgId).queryKey)
-      ?.pages.flatMap((page) => page.items) ?? [];
+  const pagedLocations = STORAGE_LOCATION_SORTS.flatMap(
+    (sort) =>
+      queryClient
+        .getQueryData<InfiniteData<PagedList<StorageLocation>>>(storageLocationsPageQueryOptions(orgId, sort).queryKey)
+        ?.pages.flatMap((page) => page.items) ?? [],
+  );
   const allLocations = queryClient.getQueryData<StorageLocation[]>(storageLocationsQueryOptions(orgId, true).queryKey) ?? [];
   return [...pagedLocations, ...allLocations].find((location) => location.guid === guid);
 }
@@ -183,15 +202,24 @@ export const cardStorageLocationQueryOptions = (collectionGuid: string, scanId: 
   });
 
 export async function createStorageLocation(input: StorageLocationSettingsInput): Promise<void> {
-  check(await apiPost<Result<unknown>>("/api/storage-locations", input));
+  const result = await apiPost<StorageLocationCreateResult<unknown>>("/api/storage-locations", input);
+  throwIfStorageLocationLimitReached(result);
+  check(result);
 }
 
 export async function updateStorageLocation(guid: string, input: StorageLocationSettingsInput): Promise<void> {
   check(await apiPut<Result<unknown>>(`/api/storage-locations/${guid}`, input));
 }
 
-export function createStorageLocationSeries(input: StorageLocationSeriesInput): Promise<StorageLocationSeriesResult> {
-  return unwrap(apiPost<Result<StorageLocationSeriesResult>>("/api/storage-locations/series", input));
+export async function createStorageLocationSeries(
+  input: StorageLocationSeriesInput,
+): Promise<StorageLocationSeriesResult> {
+  const result = await apiPost<StorageLocationCreateResult<StorageLocationSeriesResult>>(
+    "/api/storage-locations/series",
+    input,
+  );
+  throwIfStorageLocationLimitReached(result);
+  return unwrap(Promise.resolve(result));
 }
 
 export function bulkUpdateStorageLocations(input: StorageLocationBulkUpdateInput): Promise<StorageLocationBulkResult> {
@@ -207,7 +235,7 @@ export async function deleteStorageLocation(guid: string): Promise<void> {
 }
 
 export async function moveCardsToStorageLocation(guid: string, scanIds: string[]): Promise<void> {
-  check(await apiPost<Result<unknown>>(`/api/storage-locations/${guid}/cards`, { scanIds }));
+  check(await withQueuedBulkJob(apiPost<Result<unknown>>(`/api/storage-locations/${guid}/cards`, { scanIds })));
 }
 
 export async function markStorageLocationCardsDownloaded(guid: string, scanIds: string[]): Promise<void> {

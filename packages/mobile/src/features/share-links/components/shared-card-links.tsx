@@ -32,7 +32,7 @@ export function SharedCardLinks({ collectionGuid }: SharedCardLinksProps) {
   return (
     <PinnedActionsLayout>
       {copy.isSuccess ? <Callout tone="success" title={t("shareLinks.cardLinkCopied")} /> : null}
-      {copy.isError ? <Callout tone="destructive" title={t("shareLinks.cardLinkCopyFailed")} /> : null}
+      {copy.isError ? <Callout tone="destructive" title={t("shareLinks.cardLinkCopyFailed")} error={copy.error} /> : null}
       {revoke.isError ? <Callout tone="destructive" title={t("shareLinks.revokeFailed")} /> : null}
       {links.isLoading ? (
         <ListSkeleton rows={2} hasSubtitle hasTrailing={false} />
@@ -48,6 +48,8 @@ export function SharedCardLinks({ collectionGuid }: SharedCardLinksProps) {
               subtitle={[
                 link.setCode?.toUpperCase(),
                 t("shareLinks.created", { date: formatShortDate(link.createdAt, i18n.language) }),
+                link.clickCount !== undefined &&
+                  t("shareLinks.clicks", { count: link.clickCount }),
               ]
                 .filter(Boolean)
                 .join(" · ")}

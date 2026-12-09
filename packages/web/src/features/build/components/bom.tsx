@@ -10,7 +10,6 @@ import { usePartsChecklist } from "@/features/build/api/use-parts-checklist";
 import { BomGroupTable } from "@/features/build/components/bom-group-table";
 import { GuideProgress } from "@/components/guide/guide-progress";
 import { GuideSectionHeader } from "@/components/guide/guide-section-header";
-import { BuildSelectionSummary } from "@/features/build/components/selection-summary";
 import { BOM_ANCHOR_PREFIX } from "@/lib/constants/build";
 import { useLocation } from "react-router-dom";
 import { visibleBomGroups } from "@/features/build/lib/bom-parts";
@@ -53,7 +52,7 @@ export function BuildBom() {
         eyebrow={t("hero.nav.parts")}
         heading={t("bom.heading")}
       >
-        <p className="text-sm/relaxed text-foreground/70">
+        <p className="max-w-md text-sm/relaxed text-foreground/70">
           {t("bom.description", {
             modules: moduleCount,
             irSensors: moduleCount + 1,
@@ -62,7 +61,6 @@ export function BuildBom() {
           })}
         </p>
       </GuideSectionHeader>
-      <BuildSelectionSummary />
 
       <div className="mt-4">
         <GuideProgress
@@ -122,7 +120,7 @@ export function BuildBom() {
         </AccordionItem>
       </Accordion>
 
-      <p className="mt-4 max-w-2xl text-sm/relaxed text-foreground/70">
+      <p className="mt-4 max-w-md text-sm/relaxed text-foreground/70">
         {t("bom.affiliateDisclaimer")}
       </p>
     </section>

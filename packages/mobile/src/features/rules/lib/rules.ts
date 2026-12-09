@@ -3,15 +3,20 @@ import * as Crypto from "expo-crypto";
 import type { TFunction } from "i18next";
 import {
   COUNT_OPERATORS,
+  createDefaultRuleCondition,
   getAlphabetPassLabels,
   getCatchAllBin,
+  getOrderSortPass,
   isRuleGroup,
+  summarizeRuleCondition,
   type BinCondition,
   type BinConfig,
   type BinRuleGroup,
   type BinSet,
   type BinSetMode,
   type FieldMeta,
+  type RuleValueListJoin,
+  type RuleWarning,
 } from "@magic-vault/shared";
 import { VALUELESS_OPERATORS } from "@/lib/constants/rules";
 import type { ConditionDescription } from "@/lib/interfaces/rules";
@@ -125,6 +130,25 @@ export function binModeSummaries(
             : t("rules.alphabet.unusedBin"),
       );
     }
+  } else if (mode === "order-sort") {
+    const groups = new Map((getOrderSortPass(set, bins)?.groups ?? []).map((group) => [group.binNumber, group]));
+    for (const bin of bins) {
+      const group = groups.get(bin.binNumber);
+      summaries.set(
+        bin.binNumber,
+        bin.isCatchAll
+          ? t("rules.catchAllDescription")
+          : group
+            ? t("rules.orderSort.binSummary", {
+                first: group.firstPosition,
+                last: group.lastPosition,
+                from: group.firstName,
+                to: group.lastName,
+                count: group.cardCount,
+              })
+            : t("rules.alphabet.unusedBin"),
+      );
+    }
   } else if (mode === "chaos") {
     for (const bin of bins) {
       summaries.set(bin.binNumber, bin.isCatchAll ? t("rules.catchAllDescription") : t("rules.binSummary.chaos"));
@@ -149,5 +173,48 @@ export function binModeSummaries(
 }
 
 export function modeLocksBinRules(mode: BinSetMode): boolean {
-  return mode === "alphabet" || mode === "chaos" || mode === "repack" || mode === "auto-assign" || mode === "game-sort";
+  return mode === "alphabet" || mode === "order-sort" || mode === "chaos" || mode === "repack" || mode === "auto-assign" || mode === "game-sort";
+}
+
+export function createBuilderCondition(fields: FieldMeta[]): BinCondition {
+  return createDefaultRuleCondition(fields, () => Crypto.randomUUID()) ?? createCondition(fields);
+}
+
+export function joinRuleValues(values: string[], join: RuleValueListJoin, t: TFunction): string {
+  if (values.length <= 1) return values[0] ?? "";
+  return t(`rules.builder.list.${join}`, { items: values.slice(0, -1).join(", "), last: values[values.length - 1] });
+}
+
+export function describeConditionPlainly(condition: BinCondition, fields: FieldMeta[], t: TFunction): ConditionDescription {
+  const summary = summarizeRuleCondition(condition, fields);
+  const operatorLabel = t(`rules.builder.operators.${summary.operatorLabelKey}`);
+  const valueText = joinRuleValues(summary.values, summary.valueListJoin, t);
+  return { field: summary.fieldLabel, predicate: [operatorLabel, valueText].filter(Boolean).join(" ") };
+}
+
+export function summarizeRulesPlainly(group: BinRuleGroup, fields: FieldMeta[], t: TFunction): string {
+  const parts = group.conditions.map((item) => {
+    if (isRuleGroup(item)) return `(${summarizeRulesPlainly(item, fields, t)})`;
+    const { field, predicate } = describeConditionPlainly(item, fields, t);
+    return `${field} ${predicate}`;
+  });
+  return parts.join(t(group.combinator === "and" ? "rules.builder.joinAll" : "rules.builder.joinAny"));
+}
+
+export function ruleWarningText(warning: RuleWarning, t: TFunction): string {
+  switch (warning.kind) {
+    case "noCatchAll":
+      return t("rules.builder.warnings.noCatchAll");
+    case "incomplete":
+      return t("rules.builder.warnings.incomplete", { bin: warning.binNumber });
+    case "shadowed":
+      return t("rules.builder.warnings.shadowed", { bin: warning.binNumber, other: warning.shadowedByBinNumber });
+  }
+}
+
+export function parsePriceSteps(text: string): number[] {
+  return text
+    .split(/[\s;,]+/)
+    .map((part) => Number(part))
+    .filter((value) => Number.isFinite(value) && value > 0);
 }

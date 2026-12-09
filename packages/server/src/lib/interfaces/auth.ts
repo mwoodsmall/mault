@@ -19,6 +19,7 @@ export interface AuthProvider {
     userId: string,
   ): Promise<{ id: string; name: string; role: string }[]>;
   listOrgMemberUserIdsBySeat(orgId: string): Promise<string[]>;
+  listUserOrganisationIdsByJoinDate(userId: string): Promise<string[]>;
 
   getOrganisationName(orgId: string): Promise<string>;
   getOrganisationNames(orgIds: string[]): Promise<Map<string, string>>;
@@ -37,7 +38,9 @@ export interface AccountDeletionMembership {
 }
 
 export interface AccountDeletionSupport {
+  isConfigured(): boolean;
   listMemberships(userId: string): Promise<AccountDeletionMembership[]>;
+  deleteUser(userId: string): Promise<void>;
 }
 
 export interface InviteCapture {
@@ -62,4 +65,8 @@ export type RequestTokenVerifier = (token: string) => Promise<{ sub: string } | 
 export interface VerifiedLocalToken {
   sub: string;
   expiresAt: number;
+}
+
+export interface LocalAuthRateLimitContext {
+  clientAddress: string | undefined;
 }

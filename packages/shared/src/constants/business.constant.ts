@@ -162,6 +162,7 @@ export const ACTIVITY_ACTIONS = [
   "order.updated",
   "order.fulfilled",
   "order.cancelled",
+  "order.assigned",
   "order.sortPresetCreated",
   "order.sortPresetReused",
   "order.sorterPickCreated",
@@ -173,6 +174,7 @@ export const ACTIVITY_ACTIONS = [
   "catalog.created",
   "catalog.updated",
   "catalog.deleted",
+  "lookingForList.updated",
   "trade.recorded",
   "reservation.collected",
   "reservation.released",
@@ -225,6 +227,7 @@ export const ACTIVITY_ACTION_KEYS: Record<ActivityAction, string> = {
   "order.updated": "orderUpdated",
   "order.fulfilled": "orderFulfilled",
   "order.cancelled": "orderCancelled",
+  "order.assigned": "orderAssigned",
   "order.sortPresetCreated": "orderSortPresetCreated",
   "order.sortPresetReused": "orderSortPresetReused",
   "order.sorterPickCreated": "orderSorterPickCreated",
@@ -236,6 +239,7 @@ export const ACTIVITY_ACTION_KEYS: Record<ActivityAction, string> = {
   "catalog.created": "catalogCreated",
   "catalog.updated": "catalogUpdated",
   "catalog.deleted": "catalogDeleted",
+  "lookingForList.updated": "lookingForListUpdated",
   "trade.recorded": "tradeRecorded",
   "reservation.collected": "reservationCollected",
   "reservation.released": "reservationReleased",
@@ -247,6 +251,14 @@ export const BUSINESS_LIST_SEARCH_PARAM = "q";
 export const BUSINESS_LIST_STATUS_PARAM = "status";
 export const INTAKE_LOT_STATUSES = ["open", "accepted", "cancelled"] as const;
 export const FULFILMENT_ORDER_STATUSES = ["open", "fulfilled", "cancelled"] as const;
+export const FULFILMENT_ORDER_READY_FILTER = "ready";
+export const FULFILMENT_ORDER_LIST_FILTERS = [
+  ...FULFILMENT_ORDER_STATUSES,
+  FULFILMENT_ORDER_READY_FILTER,
+] as const;
+export const FULFILMENT_ORDER_ASSIGNEE_PARAM = "assignee";
+export const FULFILMENT_ORDER_ASSIGNED_TO_ME = "me";
+export const PICK_ASSIGNMENT_STATES = ["unassigned", "mine", "someoneElse"] as const;
 export const BUSINESS_LIST_SEARCH_MAX_LENGTH = 100;
 export const PAGED_LIST_DEFAULT_SIZE = 20;
 export const PAGED_LIST_MAX_SIZE = 100;

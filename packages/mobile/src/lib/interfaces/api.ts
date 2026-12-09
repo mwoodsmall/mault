@@ -1,8 +1,10 @@
-import type { MemberSeatLock } from "@magic-vault/shared";
+import type { OrgAccessLock } from "@magic-vault/shared";
 export interface LocalAuthResponse {
   success: boolean;
   message?: string;
+  errorCode?: string;
   data?: { token: string; user: { id: string; name: string | null; email: string } };
+
 }
 
 export interface LocalAuthRequestResult {
@@ -24,8 +26,8 @@ export interface ApiRequestOptions {
   timeoutMs?: number;
 }
 
-export type { MemberSeatLock };
+export type { OrgAccessLock };
 
-export interface MemberSeatLockedProps {
-  lock: MemberSeatLock;
+export interface OrgAccessLockedProps {
+  lock: OrgAccessLock;
 }

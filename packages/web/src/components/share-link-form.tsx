@@ -14,13 +14,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
 import { useFeatureFlag } from "@/features/feature-flags/api/use-feature-flag";
 import { useShareLinkLengths } from "@/features/share-links/api/use-share-link-lengths";
 import type { ShareLinkFormProps } from "@/lib/interfaces/share-links";
 import {
+  chosenShareLinkHours,
   HOURS_PER_DAY,
   longestMonitorLinkExpiryDays,
+  longestShareLinkHours,
+  SHARE_LINK_LABEL_MAX_LENGTH,
   shareLinkDurationOfHours,
+  shareLinkHourOptions,
 } from "@magic-vault/shared";
 import { useId } from "react";
 import { Controller, useWatch } from "react-hook-form";
@@ -29,6 +34,7 @@ import { useTranslation } from "react-i18next";
 export function ShareLinkForm({ formId, form, onSubmit }: ShareLinkFormProps) {
   const { t } = useTranslation("common");
   const expirySelectId = useId();
+  const expiryHoursSelectId = useId();
   const showPricesId = useId();
   const showPricesDescriptionId = useId();
   const showsScansId = useId();
@@ -39,8 +45,12 @@ export function ShareLinkForm({ formId, form, onSubmit }: ShareLinkFormProps) {
   const requireGuestAccountId = useId();
   const requireGuestAccountDescriptionId = useId();
   const purpose = useWatch({ control: form.control, name: "purpose" });
+  const labelId = useId();
+  const showsLabelField = useFeatureFlag("shareLinkLabels");
   const { lengths, allowsLongShareLinks } = useShareLinkLengths();
   const isFixedLengthLink = purpose === "trade" || !allowsLongShareLinks;
+  const hourOptions = shareLinkHourOptions(lengths, purpose);
+  const hasHourChoices = hourOptions.length > 1;
   const expiryLabel = (days: number) =>
     t("shareLink.expiryOption", { count: days });
   const durationLabel = (hours: number) => {
@@ -81,19 +91,55 @@ export function ShareLinkForm({ formId, form, onSubmit }: ShareLinkFormProps) {
           </Field>
         )}
       />
-      {isFixedLengthLink && (
+      {isFixedLengthLink && (purpose !== "trade" || !hasHourChoices) && (
         <Callout variant="info">
           {purpose === "trade"
             ? t("shareLink.tradeLengthNote", {
-                duration: durationLabel(lengths.tradeLinkHours),
+                duration: durationLabel(hourOptions[0]),
               })
-            : t("shareLink.monitorShortLengthNote", {
-                duration: durationLabel(lengths.restrictedShareLinkHours),
-                longestDuration: durationLabel(
-                  longestMonitorLinkExpiryDays(lengths.monitorLinkExpiryDays) * HOURS_PER_DAY,
-                ),
-              })}
+            : t(
+                hasHourChoices
+                  ? "shareLink.monitorShortLengthChoicesNote"
+                  : "shareLink.monitorShortLengthNote",
+                {
+                  duration: durationLabel(longestShareLinkHours(hourOptions)),
+                  longestDuration: durationLabel(
+                    longestMonitorLinkExpiryDays(lengths.monitorLinkExpiryDays) * HOURS_PER_DAY,
+                  ),
+                },
+              )}
         </Callout>
+      )}
+      {isFixedLengthLink && hasHourChoices && (
+        <Controller
+          name="expiresInHours"
+          control={form.control}
+          render={({ field }) => {
+            const chosenHours = chosenShareLinkHours(
+              hourOptions,
+              field.value ? Number(field.value) : null,
+            );
+            return (
+              <Field>
+                <FieldLabel htmlFor={expiryHoursSelectId}>
+                  {t("shareLink.expiryLabel")}
+                </FieldLabel>
+                <Select value={String(chosenHours)} onValueChange={field.onChange}>
+                  <SelectTrigger id={expiryHoursSelectId}>
+                    <SelectValue>{durationLabel(chosenHours)}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {hourOptions.map((hours) => (
+                      <SelectItem key={hours} value={String(hours)}>
+                        {durationLabel(hours)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+            );
+          }}
+        />
       )}
       {!isFixedLengthLink && (
         <Controller
@@ -119,6 +165,18 @@ export function ShareLinkForm({ formId, form, onSubmit }: ShareLinkFormProps) {
             </Field>
           )}
         />
+      )}
+      {showsLabelField && (
+        <Field>
+          <FieldLabel htmlFor={labelId}>{t("shareLink.labelLabel")}</FieldLabel>
+          <Input
+            id={labelId}
+            placeholder={t("shareLink.labelPlaceholder")}
+            maxLength={SHARE_LINK_LABEL_MAX_LENGTH}
+            {...form.register("label")}
+          />
+          <FieldDescription>{t("shareLink.labelDescription")}</FieldDescription>
+        </Field>
       )}
       <Controller
         name="showPrices"

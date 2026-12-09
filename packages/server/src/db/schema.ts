@@ -1,5 +1,7 @@
 import { CARD_SEARCH_FIELDS } from "../lib/constants/collections";
 import type { CardPriceDetails } from "../lib/interfaces/card-prices";
+import type { BulkJobPlan } from "../lib/interfaces/bulk-jobs";
+import type { AuditActor } from "../lib/interfaces/audit";
 import {
   REPACK_UNIQUE_BY_PRINTING,
   type AdminFeatureHighlightSlideInput,
@@ -7,6 +9,7 @@ import {
   type CardStatsAggregate,
   type PrintingMarkGroups,
   type CsvImportMapping,
+  type OrderSortList,
   type OrgProfileLink,
 } from "@magic-vault/shared";
 import { sql, type SQL } from "drizzle-orm";
@@ -278,6 +281,22 @@ export const featureHighlights = pgTable(
   ],
 ).enableRLS();
 
+export const organizationMembershipGrants = pgTable(
+  "organization_membership_grants",
+  {
+    userId: text("user_id").notNull(),
+    orgId: text("org_id").notNull(),
+    grantedAt: timestamp("granted_at").defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: "organization_membership_grants_user_org_pk",
+      columns: [table.userId, table.orgId],
+    }),
+    index("organization_membership_grants_org_idx").on(table.orgId),
+  ],
+).enableRLS();
+
 export const featureHighlightViews = pgTable(
   "feature_highlight_views",
   {
@@ -332,11 +351,18 @@ export const binSets = pgTable(
     repackUniqueBy: text("repack_unique_by").default(REPACK_UNIQUE_BY_PRINTING),
     repackSiftRules: jsonb("repack_sift_rules"),
     repackMultiplePacks: boolean("repack_multiple_packs").notNull().default(false),
+    repackAllowedDuplicates: integer("repack_allowed_duplicates").notNull().default(0),
     isAlphabetMode: boolean("is_alphabet_mode").notNull().default(false),
     alphabetPass: integer("alphabet_pass").notNull().default(0),
     alphabetPrefix: text("alphabet_prefix").notNull().default(""),
+    alphabetIgnoredWords: text("alphabet_ignored_words").array().notNull().default(sql`'{}'::text[]`),
     isChaosMode: boolean("is_chaos_mode").notNull().default(false),
     chaosBinSize: integer("chaos_bin_size"),
+    isOrderSortMode: boolean("is_order_sort_mode").notNull().default(false),
+    orderSort: jsonb("order_sort").$type<OrderSortList>(),
+    orderSortConditions: text("order_sort_conditions").array().notNull().default(sql`'{}'::text[]`),
+    orderSortPath: integer("order_sort_path").array().notNull().default(sql`'{}'::integer[]`),
+    orderSortStepStartedAt: timestamp("order_sort_step_started_at"),
     skipSaving: boolean("skip_saving").notNull().default(false),
     isResortMode: boolean("is_resort_mode").notNull().default(false),
     resortStartedAt: timestamp("resort_started_at"),
@@ -347,6 +373,7 @@ export const binSets = pgTable(
       .default(sql`'{}'::integer[]`),
     orgId: text("org_id").notNull(),
     isDeleted: boolean("is_deleted").notNull().default(false),
+    deletedAt: timestamp("deleted_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -373,6 +400,7 @@ export const presetWorkflows = pgTable(
     activeStepGuid: uuid("active_step_guid"),
     orgId: text("org_id").notNull(),
     isDeleted: boolean("is_deleted").notNull().default(false),
+    deletedAt: timestamp("deleted_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -400,6 +428,7 @@ export const presetWorkflowSteps = pgTable(
     isResortMode: boolean("is_resort_mode").notNull().default(true),
     orgId: text("org_id").notNull(),
     isDeleted: boolean("is_deleted").notNull().default(false),
+    deletedAt: timestamp("deleted_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -445,6 +474,7 @@ export const devices = pgTable(
     maintenanceAlertSentAt: timestamp("maintenance_alert_sent_at"),
     lastSeenAt: timestamp("last_seen_at"),
     isDeleted: boolean("is_deleted").notNull().default(false),
+    deletedAt: timestamp("deleted_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -538,6 +568,7 @@ export const bins = pgTable(
     ),
     orgId: text("org_id").notNull(),
     isDeleted: boolean("is_deleted").notNull().default(false),
+    deletedAt: timestamp("deleted_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -568,6 +599,7 @@ export const binRoutes = pgTable(
       .notNull()
       .references(() => devices.id),
     isDeleted: boolean("is_deleted").notNull().default(false),
+    deletedAt: timestamp("deleted_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -593,6 +625,7 @@ export const binHeights = pgTable(
       .notNull()
       .references(() => devices.id),
     isDeleted: boolean("is_deleted").notNull().default(false),
+    deletedAt: timestamp("deleted_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -627,6 +660,7 @@ export const moduleConfigs = pgTable(
     paddleCloseDelay: integer("paddle_close_delay").notNull().default(150),
     paddleOpenDelay: integer("paddle_open_delay").notNull().default(300),
     isDeleted: boolean("is_deleted").notNull().default(false),
+    deletedAt: timestamp("deleted_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -690,6 +724,7 @@ export const collections = pgTable(
     discordErrorThreadId: text("discord_error_thread_id"),
     monitorLinkVersion: integer("monitor_link_version").notNull().default(0),
     isDeleted: boolean("is_deleted").notNull().default(false),
+    deletedAt: timestamp("deleted_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -713,10 +748,11 @@ export const storageLocations = pgTable(
     name: text("name").notNull(),
     orgId: text("org_id").notNull(),
     shareLinkVersion: integer("share_link_version").notNull().default(0),
-    labelShortCode: text("label_short_code").notNull(),
+    labelShortCode: text("label_short_code"),
     capacity: integer("capacity"),
     batchSize: integer("batch_size"),
     isDeleted: boolean("is_deleted").notNull().default(false),
+    deletedAt: timestamp("deleted_at"),
     lastUsedAt: timestamp("last_used_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -764,6 +800,7 @@ export const intakeLots = pgTable(
     closedAt: timestamp("closed_at"),
     orgId: text("org_id").notNull(),
     isDeleted: boolean("is_deleted").notNull().default(false),
+    deletedAt: timestamp("deleted_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -779,6 +816,38 @@ export const intakeLots = pgTable(
       modify: orgRls(table.orgId),
     }),
     apiServiceOrgRead(table.orgId),
+  ],
+).enableRLS();
+
+export const bulkJobs = pgTable(
+  "bulk_jobs",
+  {
+    id: serial().primaryKey(),
+    guid: uuid("guid").defaultRandom().notNull(),
+    orgId: text("org_id").notNull(),
+    kind: text("kind").notNull(),
+    subjectGuid: uuid("subject_guid").notNull(),
+    subjectName: text("subject_name").notNull(),
+    targetGuid: uuid("target_guid"),
+    targetName: text("target_name"),
+    plan: jsonb("plan").$type<BulkJobPlan>().notNull(),
+    actor: jsonb("actor").$type<AuditActor>().notNull(),
+    processedCount: integer("processed_count").notNull().default(0),
+    totalCount: integer("total_count").notNull(),
+    status: text("status").notNull().default("running"),
+    failedAt: timestamp("failed_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    unique("bulk_jobs_guid_idx").on(table.guid),
+    index("bulk_jobs_org_idx").on(table.orgId),
+    index("bulk_jobs_subject_idx").on(table.subjectGuid),
+    crudPolicy({
+      role: authenticatedRole,
+      read: orgRls(table.orgId),
+      modify: orgRls(table.orgId),
+    }),
   ],
 ).enableRLS();
 
@@ -872,6 +941,7 @@ export const collectionCards = pgTable(
     ),
     isCorrected: boolean("is_corrected").notNull().default(false),
     lowConfidenceMatch: boolean("low_confidence_match").notNull().default(false),
+    routeReason: jsonb("route_reason"),
     isReviewed: boolean("is_reviewed").notNull().default(false),
     isAutoReviewed: boolean("is_auto_reviewed").notNull().default(false),
     diagnostics: jsonb("diagnostics"),
@@ -917,6 +987,7 @@ export const collectionCards = pgTable(
       table.orgId,
       table.updatedAt,
       table.id,
+      table.collectionId,
     ),
     index("collection_cards_location_idx").on(
       table.locationId,
@@ -941,7 +1012,35 @@ export const collectionCards = pgTable(
       .on(table.collectionId)
       .where(sql`${table.isReviewed} = false`),
     index("collection_cards_org_created_idx").on(table.orgId, table.createdAt),
-    index("collection_cards_org_id_idx").on(table.orgId, table.id),
+    index("collection_cards_org_id_idx").on(table.orgId, table.id, table.collectionId),
+    index("collection_cards_inventory_group_idx").on(
+      table.collectionId,
+      table.cardId,
+      table.cardLang,
+      table.isFoil,
+      table.foilType,
+      table.stamp,
+      table.condition,
+      table.cardSavedPrice,
+      table.cardSavedPriceFoil,
+      table.cardSavedPriceEur,
+      table.cardSavedPriceEurFoil,
+      table.cardSavedPriceCardKingdom,
+      table.cardSavedPriceCardKingdomFoil,
+      table.intakeLotId,
+      table.orgId,
+      table.createdAt,
+      table.isCorrected,
+      table.lowConfidenceMatch,
+      table.hasAlternativeMatches,
+      table.acquisitionCost,
+      table.acquisitionCurrency,
+    ),
+    index("collection_cards_needs_review_idx")
+      .on(table.collectionId, table.scannedAt)
+      .where(
+        sql`${table.isReviewed} = false AND (${table.lowConfidenceMatch} OR ${table.hasAlternativeMatches}) AND ${table.isCorrected} = false`,
+      ),
     index("collection_cards_org_unpriced_idx")
       .on(table.orgId, table.id)
       .where(sql`${table.rulePricedAt} IS NULL`),
@@ -1132,6 +1231,7 @@ export const importTemplates = pgTable(
     type: text("type").notNull(),
     mapping: jsonb("mapping").$type<CsvImportMapping>().notNull(),
     isDeleted: boolean("is_deleted").notNull().default(false),
+    deletedAt: timestamp("deleted_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -1173,6 +1273,7 @@ export const tradeOffers = pgTable(
     respondedByUserId: text("responded_by_user_id"),
     remainingPickScanIds: text("remaining_pick_scan_ids").array(),
     statusMessagedAt: timestamp("status_messaged_at"),
+    offeredCardsAddedAt: timestamp("offered_cards_added_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [
@@ -1189,6 +1290,7 @@ export const tradeOffers = pgTable(
       read: orgRls(table.orgId),
       modify: orgRls(table.orgId),
     }),
+    apiServiceOrgRead(table.orgId),
   ],
 ).enableRLS();
 
@@ -1214,6 +1316,7 @@ export const shareLinks = pgTable(
     createdByUserId: text("created_by_user_id").notNull(),
     revokedAt: timestamp("revoked_at"),
     shortCode: text("short_code").notNull(),
+    label: text("label"),
   },
   (table) => [
     unique("share_links_guid_idx").on(table.guid),
@@ -1249,6 +1352,7 @@ export const shopCatalogs = pgTable(
     shareLinkVersion: integer("share_link_version").notNull().default(0),
     shortCode: text("short_code").notNull(),
     isDeleted: boolean("is_deleted").notNull().default(false),
+    deletedAt: timestamp("deleted_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -1415,10 +1519,13 @@ export const fulfilmentOrders = pgTable(
     lines: jsonb("lines").notNull().default([]),
     orderBins: jsonb("order_bins").notNull().default({}),
     createdByUserId: text("created_by_user_id"),
+    assignedToUserId: text("assigned_to_user_id"),
+    assignedAt: timestamp("assigned_at"),
     closedByUserId: text("closed_by_user_id"),
     closedAt: timestamp("closed_at"),
     orgId: text("org_id").notNull(),
     isDeleted: boolean("is_deleted").notNull().default(false),
+    deletedAt: timestamp("deleted_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -1445,6 +1552,8 @@ export const cardSales = pgTable(
     scanId: uuid("scan_id"),
     orderRef: text("order_ref"),
     cardId: text("card_id").notNull(),
+    gameKey: text("game_key"),
+    lang: text("lang"),
     cardName: text("card_name").notNull(),
     setCode: text("set_code"),
     collectorNumber: text("collector_number"),
@@ -1514,6 +1623,7 @@ export const accuracyChecks = pgTable(
     completedAt: timestamp("completed_at"),
     orgId: text("org_id").notNull(),
     isDeleted: boolean("is_deleted").notNull().default(false),
+    deletedAt: timestamp("deleted_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -1598,6 +1708,7 @@ export const unmatchedCards = pgTable(
       { onDelete: "set null" },
     ),
     isDeleted: boolean("is_deleted").notNull().default(false),
+    deletedAt: timestamp("deleted_at"),
     orgId: text("org_id").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
@@ -1641,6 +1752,7 @@ export const soundClips = pgTable(
     waveform: jsonb("waveform"),
     orgId: text("org_id"),
     isDeleted: boolean("is_deleted").notNull().default(false),
+    deletedAt: timestamp("deleted_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -1670,6 +1782,7 @@ export const ledRules = pgTable(
     isEnabled: boolean("is_enabled").notNull().default(true),
     orgId: text("org_id").notNull(),
     isDeleted: boolean("is_deleted").notNull().default(false),
+    deletedAt: timestamp("deleted_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -1701,6 +1814,7 @@ export const soundRules = pgTable(
     }),
     orgId: text("org_id").notNull(),
     isDeleted: boolean("is_deleted").notNull().default(false),
+    deletedAt: timestamp("deleted_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -1731,6 +1845,7 @@ export const notificationRules = pgTable(
     roleId: text("role_id"),
     orgId: text("org_id").notNull(),
     isDeleted: boolean("is_deleted").notNull().default(false),
+    deletedAt: timestamp("deleted_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -1791,6 +1906,7 @@ export const orgSettings = pgTable(
     buylistConfig: jsonb("buylist_config"),
     sellConfig: jsonb("sell_config"),
     businessPermissions: jsonb("business_permissions"),
+    lookingForCards: jsonb("looking_for_cards"),
     discordGuildId: text("discord_guild_id"),
     discordLinkCode: text("discord_link_code"),
     discordLinkCodeExpiresAt: timestamp("discord_link_code_expires_at"),
@@ -1847,6 +1963,7 @@ export const orgDailyScanUsage = pgTable(
     orgId: text("org_id").notNull(),
     day: date("day", { mode: "string" }).notNull(),
     scanCount: integer("scan_count").notNull().default(0),
+    unmatchedScanCount: integer("unmatched_scan_count").notNull().default(0),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
   (table) => [
@@ -2165,7 +2282,15 @@ export const platformShareLinkSettings = pgTable("platform_share_link_settings",
   id: text("id").primaryKey(),
   tradeLinkHours: integer("trade_link_hours").notNull(),
   restrictedShareLinkHours: integer("restricted_share_link_hours").notNull(),
+  tradeLinkHourOptions: integer("trade_link_hour_options").array(),
+  restrictedShareLinkHourOptions: integer("restricted_share_link_hour_options").array(),
   monitorLinkExpiryDays: integer("monitor_link_expiry_days").array().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const platformAppSettings = pgTable("platform_app_settings", {
+  id: text("id").primaryKey(),
+  storageLocationsPerOrg: integer("storage_locations_per_org").notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 

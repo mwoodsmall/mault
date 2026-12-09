@@ -1,3 +1,4 @@
+import type { ExplainedBin, ScanRouteReason } from "./interfaces/scan-route-reason.interface";
 import type { SourceCard } from "./interfaces/card.interface";
 import type {
   AlphabetLetterRange,
@@ -14,6 +15,8 @@ import type {
 import { isRuleGroup } from "./interfaces/sort-bins.interface";
 import {
   ALPHABET_LETTERS,
+  ALPHABET_IGNORED_WORD_MAX_LENGTH,
+  ALPHABET_IGNORED_WORDS_MAX,
   ALPHABET_MIN_SORTING_BINS,
   ALPHABET_PREFIX_MAX_LENGTH,
   CUSTOM_BIN_HEIGHT_MAX_MM,
@@ -95,6 +98,16 @@ export function getCardValue(
     : (value as string | number);
 }
 
+function comparableCardNumber(
+  cardValue: string | number | string[] | null,
+  field: BinCondition["field"],
+  fieldDefinitions: FieldMeta[],
+): number | null {
+  if (cardValue !== null) return comparableConditionNumber(cardValue);
+  const meta = fieldDefinitions.find((f) => f.field === field);
+  return meta?.missingCountsAsZero ? 0 : null;
+}
+
 function isNullish(value: string | number | string[] | null): boolean {
   if (value === null) return true;
   if (typeof value === "string") return value === "";
@@ -141,6 +154,7 @@ export function evaluateCondition(
   const valueList = normalizeList(value);
   const valueIsList = Array.isArray(value);
   const cardListsAnyValue = cardList.some((v) => valueList.includes(v));
+  const cardNumber = comparableCardNumber(cardValue, condition.field, fieldDefinitions);
 
   switch (operator) {
     case "equals":
@@ -162,16 +176,16 @@ export function evaluateCondition(
       return cardText.endsWith(valueText);
 
     case "gt":
-      return cardValue !== null && comparableConditionNumber(cardValue) > comparableConditionNumber(value);
+      return cardNumber !== null && cardNumber > comparableConditionNumber(value);
 
     case "gte":
-      return cardValue !== null && comparableConditionNumber(cardValue) >= comparableConditionNumber(value);
+      return cardNumber !== null && cardNumber >= comparableConditionNumber(value);
 
     case "lt":
-      return cardValue !== null && comparableConditionNumber(cardValue) < comparableConditionNumber(value);
+      return cardNumber !== null && cardNumber < comparableConditionNumber(value);
 
     case "lte":
-      return cardValue !== null && comparableConditionNumber(cardValue) <= comparableConditionNumber(value);
+      return cardNumber !== null && cardNumber <= comparableConditionNumber(value);
 
     case "is_null":
       return isNullish(cardValue);
@@ -274,7 +288,7 @@ export function isRulesMode(
   set:
     | Pick<
         BinSet,
-        "scanOnly" | "isChaosMode" | "isAlphabetMode" | "isRepackMode"
+        "scanOnly" | "isChaosMode" | "isAlphabetMode" | "isRepackMode" | "isOrderSortMode"
       >
     | undefined,
 ): boolean {
@@ -282,6 +296,7 @@ export function isRulesMode(
     !set?.scanOnly &&
     !set?.isChaosMode &&
     !set?.isAlphabetMode &&
+    !set?.isOrderSortMode &&
     !set?.isRepackMode
   );
 }
@@ -382,9 +397,21 @@ export function evaluateCardBin(
   cardsInBin?: (bin: BinConfig) => number,
   isBinFull?: (bin: BinConfig) => boolean,
 ): BinConfig | undefined {
+  return explainCardBin(card, configs, fieldDefinitions, copiesInBin, cardsInBin, isBinFull).bin;
+}
+
+export function explainCardBin(
+  card: SourceCard,
+  configs: BinConfig[],
+  fieldDefinitions: FieldMeta[],
+  copiesInBin?: (bin: BinConfig) => number,
+  cardsInBin?: (bin: BinConfig) => number,
+  isBinFull?: (bin: BinConfig) => boolean,
+): ExplainedBin {
   let catchAll: BinConfig | undefined;
   let firstMatch: BinConfig | undefined;
   let override: BinConfig | undefined;
+  let skippedAtCopyLimit: BinConfig | undefined;
 
   for (const config of configs) {
     if (config.isCatchAll) catchAll = config;
@@ -400,11 +427,12 @@ export function evaluateCardBin(
     ) {
       continue;
     }
+    if (!evaluateRuleGroup(card, config.rules, fieldDefinitions)) continue;
     if (
-      !evaluateRuleGroup(card, config.rules, fieldDefinitions) ||
-      (hasReachedMaxCopies(config, copiesInBin) &&
-        !getOverflowTarget(config, configs))
+      hasReachedMaxCopies(config, copiesInBin) &&
+      !getOverflowTarget(config, configs)
     ) {
+      skippedAtCopyLimit ??= config;
       continue;
     }
     if (isOverride) override = config;
@@ -414,11 +442,40 @@ export function evaluateCardBin(
   const isBlocked = (bin: BinConfig) =>
     hasReachedMaxCopies(bin, copiesInBin) || !!isBinFull?.(bin);
   const matched = override ?? firstMatch;
+  let blockedAtCopyLimit: BinConfig | undefined;
   if (matched) {
     const target = resolveOverflowBin(matched, configs, isBlocked);
-    if (!hasReachedMaxCopies(target, copiesInBin)) return target;
+    if (!hasReachedMaxCopies(target, copiesInBin)) {
+      return { bin: target, reason: matchedBinReason(matched, target, skippedAtCopyLimit, copiesInBin) };
+    }
+    blockedAtCopyLimit = matched;
   }
-  return catchAll && resolveOverflowBin(catchAll, configs, isBlocked);
+  if (!catchAll) return { bin: undefined, reason: null };
+  const copyLimitSource = blockedAtCopyLimit ?? skippedAtCopyLimit;
+  return {
+    bin: resolveOverflowBin(catchAll, configs, isBlocked),
+    reason: copyLimitSource
+      ? { kind: "copyLimit", fromBinNumber: copyLimitSource.binNumber }
+      : { kind: "noRuleMatched" },
+  };
+}
+
+function matchedBinReason(
+  matched: BinConfig,
+  target: BinConfig,
+  skippedAtCopyLimit: BinConfig | undefined,
+  copiesInBin: ((bin: BinConfig) => number) | undefined,
+): ScanRouteReason {
+  if (target.binNumber !== matched.binNumber) {
+    return {
+      kind: hasReachedMaxCopies(matched, copiesInBin) ? "overflowCopyLimit" : "overflowFull",
+      fromBinNumber: matched.binNumber,
+    };
+  }
+  if (isOverrideBin(matched)) return { kind: "override" };
+  return skippedAtCopyLimit
+    ? { kind: "nextMatch", fromBinNumber: skippedAtCopyLimit.binNumber }
+    : { kind: "rule" };
 }
 
 export function isValidBinHeight(height: unknown): height is number {
@@ -585,19 +642,19 @@ export function repackDuplicateKey(
   return key.length > 0 ? key : null;
 }
 
-function isDuplicateInPack(
+function exceedsAllowedDuplicatesInPack(
   card: SourceCard,
   cardsInPack: SourceCard[],
   uniqueBy: string,
+  allowedDuplicates: number,
   fieldDefinitions: FieldMeta[],
 ): boolean {
   const key = repackDuplicateKey(card, uniqueBy, fieldDefinitions);
-  return (
-    key != null &&
-    cardsInPack.some(
-      (c) => repackDuplicateKey(c, uniqueBy, fieldDefinitions) === key,
-    )
-  );
+  if (key == null) return false;
+  const copiesInPack = cardsInPack.filter(
+    (c) => repackDuplicateKey(c, uniqueBy, fieldDefinitions) === key,
+  ).length;
+  return copiesInPack > allowedDuplicates;
 }
 
 export function getRepackSiftBin(configs: BinConfig[]): BinConfig | undefined {
@@ -624,6 +681,25 @@ export function getRepackPackBins(
   return configs.filter(
     (bin) => !bin.isCatchAll && !bin.isDisabled && bin !== siftBin,
   );
+}
+
+export function binFillDisplayCapacity(
+  capacity: number | null,
+  set:
+    | (Pick<BinSet, "repackSlots" | "repackSiftRules"> &
+        Partial<Pick<BinSet, "isRepackMode" | "repackMultiplePacks">>)
+    | null
+    | undefined,
+  configs: BinConfig[],
+  binNumber: number,
+): number | null {
+  if (!set?.isRepackMode || set.repackMultiplePacks) return capacity;
+  const isPackBin = getRepackPackBins(configs, set).some(
+    (bin) => bin.binNumber === binNumber,
+  );
+  const packSize = getRepackPackSize(set.repackSlots);
+  if (!isPackBin || packSize <= 0) return capacity;
+  return capacity == null ? packSize : Math.min(capacity, packSize);
 }
 
 export function sortRepackPackBins(bins: BinConfig[]): BinConfig[] {
@@ -664,7 +740,7 @@ export function evaluateRepackBin(
     BinSet,
     "repackSlots" | "repackUniqueBy" | "repackSiftRules"
   > &
-    Partial<Pick<BinSet, "repackMultiplePacks">>,
+    Partial<Pick<BinSet, "repackMultiplePacks" | "repackAllowedDuplicates">>,
   cardsInBin: (bin: BinConfig) => SourceCard[],
   binRoom: (bin: BinConfig) => number = unlimitedBinRoom,
 ): BinConfig | undefined {
@@ -688,7 +764,13 @@ export function evaluateRepackBin(
     if (!canStartRepackPack(bin, cardsInPack, binSet, binRoom)) continue;
     if (
       binSet.repackUniqueBy &&
-      isDuplicateInPack(card, cardsInPack, binSet.repackUniqueBy, fieldDefinitions)
+      exceedsAllowedDuplicatesInPack(
+        card,
+        cardsInPack,
+        binSet.repackUniqueBy,
+        binSet.repackAllowedDuplicates ?? 0,
+        fieldDefinitions,
+      )
     ) {
       continue;
     }
@@ -908,10 +990,68 @@ function toAlphabetSortKey(text: string): string {
     .replace(/[^A-Z]/g, "");
 }
 
-export function getCardSortKey(card: SourceCard): string | null {
+function toComparableWords(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase();
+}
+
+export function normalizeAlphabetIgnoredWords(words: string[]): string[] {
+  const seenWords = new Set<string>();
+  const normalizedWords: string[] = [];
+  for (const word of words) {
+    const trimmedWord = word
+      .trim()
+      .replace(/\s+/g, " ")
+      .slice(0, ALPHABET_IGNORED_WORD_MAX_LENGTH)
+      .trim();
+    const comparableWord = toComparableWords(trimmedWord);
+    if (!toAlphabetSortKey(trimmedWord) || seenWords.has(comparableWord)) continue;
+    seenWords.add(comparableWord);
+    normalizedWords.push(trimmedWord);
+    if (normalizedWords.length === ALPHABET_IGNORED_WORDS_MAX) break;
+  }
+  return normalizedWords;
+}
+
+export function alphabetIgnoredWordsFromText(text: string): string[] {
+  return normalizeAlphabetIgnoredWords(text.split(","));
+}
+
+export function alphabetIgnoredWordsText(words: string[]): string {
+  return words.join(", ");
+}
+
+export function missingAlphabetIgnoredWords(
+  currentWords: string[],
+  suggestedWords: string[],
+): string[] {
+  const currentComparableWords = new Set(currentWords.map(toComparableWords));
+  return suggestedWords.filter(
+    (word) => !currentComparableWords.has(toComparableWords(word)),
+  );
+}
+
+function withoutLeadingIgnoredWord(name: string, ignoredWords: string[]): string {
+  const comparableName = toComparableWords(name).trimStart();
+  for (const word of ignoredWords) {
+    const comparableWord = toComparableWords(word.trim());
+    if (!comparableWord || !comparableName.startsWith(comparableWord)) continue;
+    const remainingName = comparableName.slice(comparableWord.length);
+    if (/^[\p{L}\p{N}]/u.test(remainingName)) continue;
+    if (toAlphabetSortKey(remainingName)) return remainingName;
+  }
+  return name;
+}
+
+export function getCardSortKey(
+  card: SourceCard,
+  ignoredWords: string[] = [],
+): string | null {
   const name = (card as { name?: unknown }).name;
   if (typeof name !== "string") return null;
-  const key = toAlphabetSortKey(name);
+  const key = toAlphabetSortKey(withoutLeadingIgnoredWord(name, ignoredWords));
   return key.length > 0 ? key : null;
 }
 
@@ -920,9 +1060,10 @@ export function evaluateAlphabetBin(
   configs: BinConfig[],
   pass: number,
   prefix = "",
+  ignoredWords: string[] = [],
 ): BinConfig | undefined {
   const catchAll = getCatchAllBin(configs);
-  const key = getCardSortKey(card);
+  const key = getCardSortKey(card, ignoredWords);
   const normalizedPrefix = normalizeAlphabetPrefix(prefix);
   if (!key || !key.startsWith(normalizedPrefix)) return catchAll;
   if (key.length === normalizedPrefix.length) return catchAll;

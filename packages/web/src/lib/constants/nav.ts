@@ -1,4 +1,4 @@
-import { AUTH_PROVIDER } from "@/lib/constants/auth";
+import { IS_HOSTED_INSTANCE } from "@/lib/constants/hosting";
 import { DOWNLOAD_PATH } from "@/lib/constants/download";
 import { SELF_HOST_PATH } from "@/lib/constants/self-host";
 import { SETTINGS_PATHS } from "@/lib/constants/settings";
@@ -52,8 +52,16 @@ export const MOBILE_ICON_TILE_CLASS =
 export const MOBILE_SECTION_LABEL_CLASS =
   "font-heading text-sm leading-tight font-semibold text-foreground";
 export const MOBILE_SECTION_CLASS = "flex flex-col gap-2";
-export const MOBILE_SEARCH_INPUT_CLASS =
-  "h-11 rounded-lg pl-10 text-base";
+export const DEFERRED_SEARCH_INPUT_ICON_CLASS = {
+  desktop: "left-2.5",
+  mobile: "left-3",
+  responsive: "left-2.5 max-md:left-3",
+} as const;
+export const DEFERRED_SEARCH_INPUT_FIELD_CLASS = {
+  desktop: "pl-8",
+  mobile: "h-11 rounded-lg pl-10 text-base max-md:pl-10",
+  responsive: "pl-8 max-md:pl-10",
+} as const;
 export const MOBILE_ICON_BUTTON_CLASS =
   "size-10 shrink-0 rounded-lg border-border bg-card text-foreground hover:bg-foreground/6 active:bg-foreground/6 dark:bg-border/30 dark:hover:bg-border/30 aria-expanded:bg-foreground/6 [&_svg:not([class*='size-'])]:size-5";
 export const MOBILE_CIRCLE_BUTTON_CLASS =
@@ -82,22 +90,33 @@ export const MOBILE_SCAN_PATH = "/app/scan";
 export const MOBILE_SCAN_PAIR_PATH = "/app/scan/pair";
 export const MOBILE_SORTER_PATH = "/app/sorter";
 export const MOBILE_ACCOUNT_PATH = "/app/me";
+export const MOBILE_SETUP_PATH = "/app/setup";
 export const ACCOUNT_PATH = "/app/account";
 export const ACCOUNT_SETTINGS_PATH = `${ACCOUNT_PATH}/settings`;
 export const MOBILE_NAV_HIDDEN_PATTERN = /^\/app\/collections\/[^/]+\/camera\/?$/;
 export const MOBILE_IMMERSIVE_PATTERN = /^\/app\/scan\/?$/;
+export const PUBLIC_PATH_REDIRECTS: Record<string, string> = {
+  "/pricing": IS_HOSTED_INSTANCE ? "/#pricing" : "/",
+  "/sign-in": "/auth/sign-in",
+  "/signin": "/auth/sign-in",
+  "/login": "/auth/sign-in",
+  "/log-in": "/auth/sign-in",
+  "/sign-up": "/auth/sign-up",
+  "/signup": "/auth/sign-up",
+  "/register": "/auth/sign-up",
+};
 export const MOBILE_IMMERSIVE_PANEL_CLASS = "bg-black dark:bg-black";
 
 export const PUBLIC_NAV_MENU_TRIGGER_CLASS =
-  "h-auto rounded-md text-sm text-foreground/70 hover:bg-foreground/6 hover:text-foreground focus:bg-foreground/6 data-popup-open:bg-foreground/6 data-popup-open:text-foreground data-open:bg-foreground/6 data-open:text-foreground data-[active=true]:text-foreground";
-export const PUBLIC_NAV_FEATURED_LINK_CLASS = "font-semibold text-foreground";
+  "h-auto rounded-md text-sm text-foreground/70 hover:bg-foreground/6 hover:text-foreground focus:bg-foreground/6 data-popup-open:bg-foreground/6 data-popup-open:text-foreground data-open:bg-foreground/6 data-open:text-foreground data-[active=true]:font-semibold data-[active=true]:text-foreground";
 export const PUBLIC_NAV_MENU_LINK_CLASS =
-  "px-3 py-2 text-sm font-medium text-foreground/70 hover:bg-foreground/6 hover:text-foreground focus:bg-foreground/6 data-[active=true]:bg-foreground/6 data-[active=true]:text-foreground";
+  "px-3 py-2 text-sm font-medium text-foreground/70 hover:bg-foreground/6 hover:text-foreground focus:bg-foreground/6 data-[active=true]:bg-foreground/6 data-[active=true]:font-semibold data-[active=true]:text-foreground";
 export const PUBLIC_NAV_DRAWER_LINK_CLASS =
   "rounded-md px-3 py-2.5 text-sm font-medium transition-colors hover:bg-foreground/6 hover:text-foreground";
 
 export const PUBLIC_NAV_ENTRIES: PublicNavEntry[] = [
-  { kind: "link", key: "build", to: "/build", isFeatured: true },
+  { kind: "link", key: "features", to: "/features" },
+  { kind: "link", key: "build", to: "/build" },
   { kind: "link", key: "pricing", to: "/#pricing", isHostedOnly: true },
   {
     kind: "group",
@@ -120,7 +139,7 @@ export const PUBLIC_NAV_ENTRIES: PublicNavEntry[] = [
 ];
 
 const isPublicNavLinkVisible = (link: PublicNavLink) =>
-  !(link.isHostedOnly && AUTH_PROVIDER === "local");
+  !(link.isHostedOnly && !IS_HOSTED_INSTANCE);
 
 export const PUBLIC_NAV_VISIBLE_ENTRIES: PublicNavEntry[] = PUBLIC_NAV_ENTRIES.flatMap<PublicNavEntry>((entry) => {
   if (entry.kind === "link") return isPublicNavLinkVisible(entry) ? [entry] : [];
@@ -136,3 +155,10 @@ export const PLAN_GATED_PATHS: readonly PlanGatedPath[] = [
   { pathPrefix: ORDERS_PATH, feature: "businessTools" },
   { pathPrefix: SETTINGS_PATHS.business, feature: "businessTools" },
 ];
+
+export const SIDEBAR_EXPANDED_BY_DEFAULT_MEDIA_QUERY = "(min-width: 80rem)";
+
+export const SEGMENT_THUMB_SLIDE_TIMING: KeyframeAnimationOptions = {
+  duration: 220,
+  easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+};

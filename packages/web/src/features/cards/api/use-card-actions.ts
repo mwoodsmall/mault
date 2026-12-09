@@ -4,7 +4,7 @@ import { useMoveTargetCollections } from "@/features/collections/api/use-move-ta
 import { useViewedCollection } from "@/features/collections/api/use-viewed-collection";
 import { useStorageAccess } from "@/features/storage/api/use-storage-access";
 import { useMoveCardsToLocation } from "@/features/storage/api/use-storage-locations";
-import { useScannedCards } from "@/features/scanner/api/use-scanned-cards";
+import { useViewedCollectionBulkEdits } from "@/features/collections/api/use-viewed-collection-bulk-edits";
 import {
   cardFoilTypeOptions,
   cardTagsSetOn,
@@ -12,6 +12,7 @@ import {
   toCardCondition,
   type CardCondition,
   type GroupedScannedCard,
+  hasAlternativeMatches,
 } from "@magic-vault/shared";
 import { useTranslation } from "react-i18next";
 import { copyWithToast } from "@/lib/clipboard";
@@ -24,7 +25,7 @@ export function useCardActions(entry: GroupedScannedCard) {
     setCardsCondition,
     setCardsTags,
     removeCardsWithUndo,
-  } = useScannedCards();
+  } = useViewedCollectionBulkEdits();
   const gameFoilOptions = useFoilOptions();
   const { collection: viewedCollection } = useViewedCollection();
   const { isLocked: storageLocked } = useStorageAccess();
@@ -41,7 +42,7 @@ export function useCardActions(entry: GroupedScannedCard) {
       entry.foilType,
     ),
     canConfirm:
-      (entry.lowConfidenceMatch || !!entry.alternativeMatches?.length) &&
+      (entry.lowConfidenceMatch || hasAlternativeMatches(entry)) &&
       !entry.corrected,
     currentFoil: entry.foilType ?? (entry.isFoil ? t("foil") : null),
     currentCondition: toCardCondition(entry.condition),

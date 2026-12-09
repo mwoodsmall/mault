@@ -1,4 +1,5 @@
 import {
+  parseScanRouteReason,
   COLLECTION_PREVIEW_IMAGE_COUNT,
   toCardCondition,
   type CardStorageLocation,
@@ -85,6 +86,7 @@ export function toScannedCard(row: {
   alternativeMatches?: unknown;
   isCorrected?: boolean | null;
   lowConfidenceMatch?: boolean | null;
+  routeReason?: unknown;
   isReviewed?: boolean | null;
   isAutoReviewed?: boolean | null;
   storageLocation?: CardStorageLocation | null;
@@ -108,6 +110,7 @@ export function toScannedCard(row: {
       (row.alternativeMatches as PlayingCardWithDistance[] | null) ?? undefined,
     corrected: row.isCorrected ?? undefined,
     lowConfidenceMatch: row.lowConfidenceMatch || undefined,
+    routeReason: parseScanRouteReason(row.routeReason) ?? undefined,
     reviewed: row.isReviewed || undefined,
     autoReviewed: (row.isReviewed && row.isAutoReviewed) || undefined,
     storageLocation: row.storageLocation ?? undefined,
@@ -133,41 +136,10 @@ export function toUnmatchedCard(row: {
   };
 }
 
-export async function loadCollections(
+export async function loadCollectionPreviewImages(
   tx: Transaction,
   orgId: string,
-  storedCardCountsByCollectionId: ReadonlyMap<number, number> = new Map(),
-): Promise<{ success: true; data: Collection[] }> {
-  const collectionIdsWithStoredCardCount = integerArraySql([
-    ...storedCardCountsByCollectionId.keys(),
-  ]);
-  const rows = await tx
-    .select({
-      id: collections.id,
-      guid: collections.guid,
-      name: collections.name,
-      isActive: collections.isActive,
-      cardCount: sql<number>`CASE WHEN ${collections.id} = ANY(${collectionIdsWithStoredCardCount}) THEN 0 ELSE (SELECT count(*)::int FROM ${collectionCards} cc WHERE cc.collection_id = ${collections.id}) END`,
-      lang: collections.lang,
-      matchAllLanguages: collections.matchAllLanguages,
-      createdAt: collections.createdAt,
-      updatedAt: collections.updatedAt,
-      gameGuid: games.guid,
-      gameKey: games.key,
-      gameName: games.name,
-      gameIsActive: games.isActive,
-      gameFieldDefinitions: games.fieldDefinitions,
-      gameFoilTypes: games.foilTypes,
-      gameApiDocsUrl: games.apiDocsUrl,
-      gameCardThickness: games.cardThickness,
-      gameCreatedAt: games.createdAt,
-      gameUpdatedAt: games.updatedAt,
-    })
-    .from(collections)
-    .leftJoin(games, eq(games.id, collections.gameId))
-    .where(and(eq(collections.orgId, orgId), eq(collections.isDeleted, false)))
-    .orderBy(desc(collections.updatedAt));
-
+): Promise<Map<string, string[]>> {
   const previews = await tx.execute(sql`
     SELECT c.guid, COALESCE(p.images, ARRAY[]::text[]) AS images
     FROM ${collections} c
@@ -192,12 +164,52 @@ export async function loadCollections(
     WHERE c.org_id = ${orgId}
       AND c.is_deleted = false
   `);
-  const imagesByGuid = new Map(
+  return new Map(
     (previews.rows as { guid: string; images: string[] }[]).map((r) => [
       r.guid,
       r.images,
     ]),
   );
+}
+
+export async function loadCollections(
+  tx: Transaction,
+  orgId: string,
+  storedCardCountsByCollectionId: ReadonlyMap<number, number> = new Map(),
+  cachedPreviewImagesByGuid?: ReadonlyMap<string, string[]>,
+): Promise<{ success: true; data: Collection[] }> {
+  const collectionIdsWithStoredCardCount = integerArraySql([
+    ...storedCardCountsByCollectionId.keys(),
+  ]);
+  const rows = await tx
+    .select({
+      id: collections.id,
+      guid: collections.guid,
+      name: collections.name,
+      isActive: collections.isActive,
+      cardCount: sql<number>`CASE WHEN ${collections.id} = ANY(${collectionIdsWithStoredCardCount}) THEN 0 ELSE (SELECT count(*)::int FROM ${collectionCards} cc WHERE cc.collection_id = ${collections.id} AND cc.org_id = ${orgId}) END`,
+      lang: collections.lang,
+      matchAllLanguages: collections.matchAllLanguages,
+      createdAt: collections.createdAt,
+      updatedAt: collections.updatedAt,
+      gameGuid: games.guid,
+      gameKey: games.key,
+      gameName: games.name,
+      gameIsActive: games.isActive,
+      gameFieldDefinitions: games.fieldDefinitions,
+      gameFoilTypes: games.foilTypes,
+      gameApiDocsUrl: games.apiDocsUrl,
+      gameCardThickness: games.cardThickness,
+      gameCreatedAt: games.createdAt,
+      gameUpdatedAt: games.updatedAt,
+    })
+    .from(collections)
+    .leftJoin(games, eq(games.id, collections.gameId))
+    .where(and(eq(collections.orgId, orgId), eq(collections.isDeleted, false)))
+    .orderBy(desc(collections.updatedAt));
+
+  const imagesByGuid =
+    cachedPreviewImagesByGuid ?? (await loadCollectionPreviewImages(tx, orgId));
 
   return {
     success: true,

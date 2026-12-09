@@ -46,6 +46,7 @@ export function CardPrintingsGrid({ game, openedCardId, selectedCardId, onSelect
               label={t("recovery.retry")}
               loading={printingsQuery.isFetching}
               onPress={() => void printingsQuery.refetch()}
+          error={printingsQuery.error}
             />
           }
         />
@@ -79,6 +80,7 @@ export function CardPrintingsGrid({ game, openedCardId, selectedCardId, onSelect
                     extraCaptions={prices.foil ? [prices.regular, prices.foil] : [prices.regular]}
                     {...cardArtSources(printing.image)}
                     isFoil={savedCardFinish(printing).isFoil}
+                    foilType={savedCardFinish(printing).foilType}
                     selected={printing.id === selectedCardId}
                     onPress={() => {
                       if (printing.id === selectedCardId) return;

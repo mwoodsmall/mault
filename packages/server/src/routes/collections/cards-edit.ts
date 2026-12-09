@@ -17,7 +17,8 @@ import { emitToSession } from "../../lib/session-stream";
 import { requireAuth, requireOrg, type AppEnv } from "../../middleware/auth";
 import { toScannedCard } from "./shared";
 import { databaseErrorResponse } from "../../lib/database-error-response";
-import { findFoilPrinting } from "../../lib/card-search/foil-printing";
+import { findFoilPrintings } from "../../lib/card-search/foil-printing";
+import { findLanguagePrinting } from "../../lib/card-search/language-printing";
 import { resolveGameKeyAndLang } from "../../lib/card-search/resolve";
 import { hydrateSavedCards, toSavedCardSnapshots } from "../../lib/saved-cards";
 
@@ -75,6 +76,7 @@ export const editCollectionCardRoute = new Hono<AppEnv>().put(
             language: true,
             isCorrected: true,
             lowConfidenceMatch: true,
+            routeReason: true,
             isReviewed: true,
             isAutoReviewed: true,
           },
@@ -91,17 +93,31 @@ export const editCollectionCardRoute = new Hono<AppEnv>().put(
         );
         const foilPrinting =
           foilPrintingScope && foilType !== undefined
-            ? await findFoilPrinting(
-                foilPrintingScope.gameKey,
-                existingCard,
-                foilType,
+            ? (
+                await findFoilPrintings(
+                  tx,
+                  foilPrintingScope.gameKey,
+                  [existingCard],
+                  foilType,
+                )
+              )[0]
+            : null;
+        const languagePrinting =
+          card === undefined && language !== undefined && scope.gameKey
+            ? await findLanguagePrinting(
+                tx,
+                scope.gameKey,
+                foilPrinting ?? existingCard,
+                existingCard.lang ?? scope.lang,
+                language,
               )
             : null;
+        const swappedPrinting = languagePrinting ?? foilPrinting;
 
         const updates: Partial<typeof collectionCards.$inferInsert> = {};
-        if (foilPrinting) {
-          updates.card = (await toSavedCardSnapshots(scope, foilPrinting, null)).card;
-          updates.cardId = foilPrinting.id;
+        if (swappedPrinting) {
+          updates.card = (await toSavedCardSnapshots(scope, swappedPrinting, null)).card;
+          updates.cardId = swappedPrinting.id;
         }
         if (card !== undefined) {
           updates.card = (await toSavedCardSnapshots(scope, card, null)).card;
@@ -112,6 +128,8 @@ export const editCollectionCardRoute = new Hono<AppEnv>().put(
           updates.binNumber = binNumber;
         }
         if (confirmed) updates.isCorrected = true;
+        const clearsRouteReason = binNumber !== undefined;
+        if (clearsRouteReason) updates.routeReason = null;
         const resolvesReview = card !== undefined || !!confirmed || !!reviewed;
         if (resolvesReview) {
           updates.isReviewed = true;
@@ -156,7 +174,7 @@ export const editCollectionCardRoute = new Hono<AppEnv>().put(
           success: true,
           data: toScannedCard({
             guid: scanId,
-            card: card ?? foilPrinting ?? existingCard,
+            card: card ?? swappedPrinting ?? existingCard,
             scannedAt: existing.scannedAt,
             binNumber: binNumber !== undefined ? binNumber : existing.binNumber,
             isBinEmptied: binNumber === undefined && existing.binEmptiedAt != null,
@@ -170,6 +188,7 @@ export const editCollectionCardRoute = new Hono<AppEnv>().put(
             isCorrected:
               card !== undefined || confirmed ? true : existing.isCorrected,
             lowConfidenceMatch: resolvesReview ? false : existing.lowConfidenceMatch,
+            routeReason: clearsRouteReason ? null : existing.routeReason,
             isReviewed: resolvesReview ? true : existing.isReviewed,
             isAutoReviewed: resolvesReview ? false : existing.isAutoReviewed,
           }),

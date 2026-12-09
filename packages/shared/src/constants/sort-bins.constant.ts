@@ -41,6 +41,8 @@ export const DEFAULT_CARD_THICKNESS_MM = 0.3;
 export const ALPHABET_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 export const ALPHABET_PREFIX_MAX_LENGTH = 10;
 export const ALPHABET_MIN_SORTING_BINS = 2;
+export const ALPHABET_IGNORED_WORDS_MAX = 10;
+export const ALPHABET_IGNORED_WORD_MAX_LENGTH = 30;
 
 export const SORTABLE_FIELD_TYPES: FieldType[] = ["string", "numeric", "enum", "boolean", "date"];
 
@@ -66,6 +68,7 @@ export function createDefaultCatchAllOnlyBins(
 
 export const REPACK_UNIQUE_BY_PRINTING = "$printing";
 export const REPACK_UNIQUE_BY_NAME = "$name";
+export const REPACK_ALLOWED_DUPLICATES_MAX = 99;
 
 export const SCAN_ONLY_DEFAULT_BIN = 7;
 
@@ -78,3 +81,5 @@ export const MULTI_VALUE_OPERATORS: ConditionOperator[] = [
 ];
 
 export const RULE_ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})(?:$|T)/;
+
+export const PRESET_PASS_SOURCES = ["empty", "copy", "existing"] as const;

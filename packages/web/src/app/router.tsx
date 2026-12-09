@@ -9,9 +9,11 @@ import {
   HOME_PATH,
   LIBRARY_PATH,
   MOBILE_ACCOUNT_PATH,
+  MOBILE_SETUP_PATH,
   MOBILE_SCAN_PAIR_PATH,
   MOBILE_SCAN_PATH,
   MOBILE_SORTER_PATH,
+  PUBLIC_PATH_REDIRECTS,
 } from "@/lib/constants/nav";
 import type { LegacyMonitorRedirectProps } from "@/lib/interfaces/collections";
 import { WATCH_DISPLAY_ROUTE_PATH } from "@/lib/constants/public-cards";
@@ -24,7 +26,6 @@ import {
 import ErrorPage from "@/app/routes/error";
 import { MarketingRoute } from "@/app/marketing-route";
 import { MARKETING_PAGE_PATHS } from "@/lib/constants/marketing-pages";
-import NotFoundPage from "@/app/routes/not-found";
 import { RouteLoadingFallback } from "@/components/route-loading-fallback";
 import { CALIBRATE_PATH } from "@/lib/constants/calibration";
 import { useIsMobile } from "@/hooks/use-is-mobile";
@@ -139,6 +140,9 @@ const OrgProfilePage = lazyRoute(
     () => import("@/app/routes/org-profile"),
     ["common", "org-profile", "cards"],
   ),
+);
+const NotFoundPage = lazyRoute(
+  withNamespaces(() => import("@/app/routes/not-found"), ["common", "landing"]),
 );
 const LinkNotFoundPage = lazyRoute(
   withNamespaces(() => import("@/app/routes/link-not-found"), ["common"]),
@@ -270,9 +274,9 @@ const AdminShortLinksPage = lazyRoute(
     ["admin"],
   ),
 );
-const AdminShareLinksPage = lazyRoute(
+const AdminAppSettingsPage = lazyRoute(
   withNamespaces(
-    () => import("@/app/routes/app/admin/share-links"),
+    () => import("@/app/routes/app/admin/app-settings"),
     ["admin"],
   ),
 );
@@ -301,6 +305,9 @@ const ScanPairPage = lazyRoute(() => import("@/app/routes/app/scan-pair"));
 const SorterPage = lazyRoute(() => import("@/app/routes/app/sorter"));
 const MePage = lazyRoute(
   withNamespaces(() => import("@/app/routes/app/me"), ["health"]),
+);
+const MobileSetupPage = lazyRoute(
+  withNamespaces(() => import("@/app/routes/app/setup"), ["onboarding", "collections"]),
 );
 const SettingsLayout = lazyRoute(() => import("@/app/routes/app/settings/layout"));
 const SettingsIndexRedirect = lazyRoute(
@@ -332,6 +339,9 @@ const SettingsBusinessPage = lazyRoute(
 );
 const SettingsProfilePage = lazyRoute(
   withNamespaces(() => import("@/app/routes/app/settings/profile"), ["org-profile"]),
+);
+const SettingsLookingForPage = lazyRoute(
+  withNamespaces(() => import("@/app/routes/app/settings/looking-for"), ["org-profile"]),
 );
 const SettingsSoundsPage = lazyRoute(
   withNamespaces(() => import("@/app/routes/app/settings/sounds"), ["sounds"]),
@@ -546,6 +556,10 @@ const marketingPageRoutes: RouteObject[] = [
     element: <MarketingRoute path={MARKETING_PAGE_PATHS.home} />,
   },
   {
+    path: MARKETING_PAGE_PATHS.features,
+    element: <MarketingRoute path={MARKETING_PAGE_PATHS.features} />,
+  },
+  {
     path: MARKETING_PAGE_PATHS.build,
     element: <MarketingRoute path={MARKETING_PAGE_PATHS.build} />,
   },
@@ -618,13 +632,17 @@ export const routes: RouteObject[] = [
             path: SHORT_LINK_NOT_FOUND_PATH,
             element: <LinkNotFoundPage />,
           },
-          {
-            path: ORG_PROFILE_ROUTE_PATH,
-            element: <OrgProfilePage />,
-          },
         ],
       },
+      {
+        path: ORG_PROFILE_ROUTE_PATH,
+        element: <OrgProfilePage />,
+      },
       ...(SERVED_FROM_PI_BUNDLE ? [] : legalPageRoutes),
+      ...Object.entries(PUBLIC_PATH_REDIRECTS).map(([path, target]) => ({
+        path,
+        element: <Navigate to={target} replace />,
+      })),
       ...(AUTH_PROVIDER === "neon"
         ? [
             {
@@ -840,8 +858,8 @@ export const routes: RouteObject[] = [
                         element: <AdminGuard />,
                         children: [
                           {
-                            path: "share-links",
-                            element: <AdminShareLinksPage />,
+                            path: "app-settings",
+                            element: <AdminAppSettingsPage />,
                           },
                         ],
                       },
@@ -1038,6 +1056,10 @@ export const routes: RouteObject[] = [
                 element: <MePage />,
               },
               {
+                path: MOBILE_SETUP_PATH,
+                element: <MobileSetupPage />,
+              },
+              {
                 path: PRICING_RULE_PATH_PATTERN,
                 element: <PricingRulePage />,
               },
@@ -1060,6 +1082,7 @@ export const routes: RouteObject[] = [
                   { path: "pricing", element: <SettingsPricingPage /> },
                   { path: "business", element: <SettingsBusinessPage /> },
                   { path: "profile", element: <SettingsProfilePage /> },
+                  { path: "looking-for", element: <SettingsLookingForPage /> },
                   { path: "sounds", element: <SettingsSoundsPage /> },
                   { path: "led-rules", element: <SettingsLedRulesPage /> },
                   {

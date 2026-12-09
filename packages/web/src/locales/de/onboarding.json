@@ -10,7 +10,7 @@
   "steps": {
     "welcome": {
       "title": "Willkommen bei Mault",
-      "content": "Eine kurze Tour durch Scannen, Sammlungen und Sortierregeln. Du kannst jederzeit überspringen und die Tour später über die Einstellungen neu starten."
+      "content": "Eine kurze Tour durch Scannen, Sammlungen und Sortierregeln. Du kannst jederzeit überspringen und die Tour später über Konto neu starten."
     },
     "connectCamera": {
       "title": "Kamera verbinden",
@@ -53,7 +53,7 @@
     },
     "done": {
       "title": "Fertig!",
-      "content": "Das war die Tour. Du kannst sie jederzeit über Einstellungen > Geführte Tour neu starten."
+      "content": "Das war die Tour. Du kannst sie jederzeit über Konto > Geführte Tour neu starten."
     }
   },
   "sortingRulesTour": {
@@ -193,15 +193,15 @@
       },
       "todo": {
         "title": "Zu erledigen",
-        "content": "Deine nächsten Aufgaben, zum Beispiel Picks zum Abschließen oder Reservierungen, die abgeholt werden, darunter deine offenen Wareneingänge und Picks. Klicke auf eine Zeile, um direkt hinzugelangen."
+        "content": "Deine nächsten Aufgaben, zum Beispiel Picks zum Abschließen oder Reservierungen, die abgeholt werden. Klicke auf eine Zeile, um direkt hinzugelangen."
       },
-      "performance": {
-        "title": "Leistung",
-        "content": "Umsatz und Gewinn der letzten 30 Tage neben dem aktuellen Wert deines Bestands und dem Gewinn, der noch darin steckt."
+      "sales": {
+        "title": "Letzte 30 Tage",
+        "content": "Was du verkauft hast, mit Umsatz und Gewinn und einem Diagramm pro Tag."
       },
-      "charts": {
-        "title": "Verkäufe und Bestandswert",
-        "content": "Sieh, wie viel du pro Tag verkauft hast und wie sich der Wert deines Bestands entwickelt."
+      "stock": {
+        "title": "Dein Bestand",
+        "content": "Was deine Karten jetzt wert sind, welchen Gewinn du zu deinen Preisen machen würdest und wie viele bereit zum Einstellen oder schon eingestellt sind."
       },
       "views": {
         "title": "Team und Genauigkeit",
@@ -467,6 +467,36 @@
         "title": "Regel speichern",
         "content": "Speichere, um die Regel deiner Liste hinzuzufügen. Bepreise danach deinen Bestand unter Preise neu, um sie auf vorhandene Karten anzuwenden."
       }
+    }
+  },
+  "mobileSetup": {
+    "title": "Mault einrichten",
+    "progress": "Schritt {{current}} von {{total}}",
+    "skip": "Einrichtung überspringen",
+    "continue": "Weiter",
+    "welcome": {
+      "title": "Willkommen bei Mault",
+      "description": "Scanne Karten mit deinem Handy, um sie zu erkennen, ihren Wert zu sehen und alle Sammlungen an einem Ort zu verwalten. Die Einrichtung dauert etwa eine Minute.",
+      "start": "Los geht's"
+    },
+    "collection": {
+      "title": "Lege deine erste Sammlung an",
+      "description": "Sammlungen halten deine Karten geordnet, zum Beispiel eine pro Spiel, Ordner oder Box. Deine Scans werden in einer Sammlung gespeichert.",
+      "create": "Neue Sammlung",
+      "createdDescription": "Deine Scans werden hier gespeichert. Du kannst jederzeit weitere Sammlungen anlegen.",
+      "created": "{{name}} ist bereit"
+    },
+    "camera": {
+      "title": "Kamerazugriff erlauben",
+      "description": "Mault nutzt die Kamera deines Handys, um Karten beim Scannen zu erkennen.",
+      "allow": "Kamera erlauben",
+      "granted": "Kamerazugriff ist aktiv",
+      "blocked": "Der Kamerazugriff ist blockiert. Erlaube ihn für diese Seite in den Einstellungen deines Browsers."
+    },
+    "done": {
+      "title": "Bereit zum Scannen",
+      "description": "Lege eine Karte bei gutem Licht flach hin und halte dein Handy darüber. Mault erkennt die Karte und speichert sie in deiner Sammlung.",
+      "startScanning": "Scannen starten"
     }
   }
 }

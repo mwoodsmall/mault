@@ -18,7 +18,8 @@
     "accepted": "Finished",
     "cancelled": "Cancelled",
     "fulfilled": "Completed",
-    "completed": "Finished"
+    "completed": "Finished",
+    "ready": "Ready to complete"
   },
   "table": {
     "status": "Status",
@@ -89,50 +90,30 @@
     }
   },
   "overview": {
-    "back": "Overview",
-    "title": "Buy & sell",
-    "description": "What needs doing today and how your store is performing.",
+    "title": "Buy and sell",
+    "description": "What needs doing today, what you sold and what your stock is worth.",
     "cards_one": "{{count}} card",
     "cards_other": "{{count}} cards",
-    "intake": {
-      "empty": "No open intakes.",
-      "link": "Go to intakes",
-      "summary": "{{lots}} open, {{cards}}"
-    },
-    "picks": {
-      "empty": "No open picks.",
-      "progress": "{{picked}} of {{total}} picked",
-      "link": "Go to picks",
-      "summary": "{{picks}} open, {{cards}} to pick"
-    },
-    "catalogs": {
-      "summary_one": "{{count}} catalog customers can browse",
-      "summary_other": "{{count}} catalogs customers can browse",
-      "link": "Go to catalogs"
-    },
     "views": {
       "overview": "Summary",
       "staff": "Staff",
       "accuracy": "Accuracy"
     },
     "tiles": {
-      "openIntake": "Open intakes",
-      "openPicks": "Open picks",
       "soldCards": "Cards sold",
       "revenue": "Revenue",
       "profit": "Profit",
-      "profitNoCosts": "No costs recorded",
+      "profitNoCosts": "Record what you paid to see this",
       "lastDays": "Last {{days}} days",
-      "salesPeriod": "{{cards}} sold in the last {{days}} days",
-      "profitMarginPeriod": "{{percent}}% margin, last {{days}} days",
       "marketplaceListed": "Listed on {{marketplace}}",
       "marketplaceRecentlyListed": "{{count}} in the last {{hours}} hours",
       "readyToList": "Ready to list",
-      "notReadyToList": "{{count}} not marked ready"
+      "notReadyToList": "{{count}} not marked ready",
+      "soldCount": "{{cards}} sold",
+      "profitMargin": "{{percent}}% margin"
     },
     "sales": {
-      "title": "Sales",
-      "description": "Cards sold each day over the last {{days}} days, from picks and reservation pickups.",
+      "title": "Sales each day",
       "metrics": {
         "count": "Cards",
         "revenue": "Revenue"
@@ -159,54 +140,43 @@
       "openIntake": {
         "title_one": "{{count}} open intake",
         "title_other": "{{count}} open intakes",
-        "detail": "Review the cards, make an offer, then finish the intake."
+        "detail": "Cards you are buying from a customer. Review them, make an offer, then finish the intake."
       },
       "allClear": {
         "title": "All caught up",
         "detail": "Nothing needs your attention right now."
       }
     },
-    "inventory": {
-      "value": "Inventory value",
-      "uncosted": "Cards without a cost",
-      "historyDescription": "Daily market value of everything you own, with cards in open intakes left out.",
-      "collectionsTitle": "Costs by collection",
-      "collectionsDescription": "What you paid for each collection against what it is worth now.",
-      "rowSummary": "Worth {{value}}, cost {{cost}}",
-      "columns": {
-        "name": "Collection",
-        "cardCount": "Cards",
-        "totalValue": "Value",
-        "costBasis": "Cost",
-        "margin": "Margin"
-      },
-      "setCostsHint": "To record what you paid, select cards in a collection and use Set prices.",
-      "sellValueOfCosted": "Sell value",
-      "unrealizedProfit": "Unrealized profit",
-      "marginPercent": "{{percent}}% margin",
-      "uncostedValue": "{{cards}} ({{percent}}%)"
-    },
     "todo": {
       "heading": "To do"
     },
-    "performance": {
-      "heading": "Performance"
+    "salesSection": {
+      "description": "Cards sold through completed picks and reservation pickups."
+    },
+    "stock": {
+      "heading": "Your stock",
+      "description": "What the cards you own are worth now. Cards in an open intake are not counted yet.",
+      "value": "Stock value",
+      "profitIfSold": "Profit if sold",
+      "profitIfSoldMargin": "{{percent}}% margin at your selling prices",
+      "chartTitle": "Stock value over time",
+      "loadFailed": "Couldn't load your stock value"
+    },
+    "picks": {
+      "progress": "{{picked}} of {{total}} picked"
     },
     "listing": {
       "heading": "Cards to list",
-      "summary": "{{ready}} ready to list, {{notReady}} not marked ready",
-      "link": "Collections",
-      "empty": "No inventory cards yet.",
-      "collectionHint": "Select cards, then choose Ready to list.",
+      "description": "Only cards marked Ready to list are offered to your marketplaces. Open a collection, select cards and add the Ready to list tag.",
       "collectionCounts": "{{ready}} ready · {{notReady}} not ready · {{listed}} listed"
     },
-    "priceChanges": {
-      "heading": "Recent price changes",
-      "description": "The latest selling prices Mault set or changed.",
-      "link": "See all",
-      "empty": "No price changes yet.",
-      "to": "to",
-      "tcgplayerHint": "Update these on TCGplayer with the Mault Pricing Tool: choose Update changed prices."
+    "catalogs": {
+      "summary_one": "{{count}} catalog customers can browse",
+      "summary_other": "{{count}} catalogs customers can browse",
+      "loadFailed": "Couldn't load your catalogs"
+    },
+    "setup": {
+      "heading": "Setup"
     }
   },
   "views": {
@@ -226,14 +196,15 @@
     "useBuylist": "Use buylist price",
     "buylistPrice": "Buylist price: {{price}}",
     "manual": "Set by hand",
-    "edit": "Change offer for {{name}}"
+    "edit": "Change offer for {{name}}",
+    "saveFailed": "Couldn't save the offer"
   },
   "intake": {
     "description": "Record every buy, from counter purchases to vendor deliveries, with what each card cost.",
     "subtitle": "Scanning into {{collection}} · started {{date}}",
     "new": "New intake",
     "newTitle": "Start an intake",
-    "newDescription": "Use an intake whenever new inventory comes in: a customer at the counter, a vendor delivery, a bulk lot or opened product. Cards you scan into the collection are added to the intake until you finish or cancel it, so you can track what each card cost and what it sells for.",
+    "newDescription": "Cards you scan into the intake's collection are added to it until you finish or cancel it.",
     "customerContact": "Contact (optional)",
     "customerContactPlaceholder": "Email or phone",
     "collection": "Scan into",
@@ -247,7 +218,11 @@
     "pickDescription": "Choose an intake on the left or start a new one.",
     "cardCount_one": "{{count, compact}} card",
     "cardCount_other": "{{count, compact}} cards",
-    "openScanner": "Open scanner",
+    "openScanner": "Open the Sort page",
+    "scanCards": "Scan cards into this intake",
+    "scanShort": "Scan",
+    "select": "Select",
+    "selectDone": "Done",
     "addCard": "Add card",
     "printReceipt": "Receipt",
     "accept": "Finish",
@@ -271,13 +246,18 @@
       "credit": "Store credit to give"
     },
     "noCardsTitle": "No cards in this intake",
-    "noCardsOpen": "Open the scanner and scan the cards. Offers update as each card is saved.",
+    "noCardsOpen": "Open the Sort page and scan the cards. Offers update as each card is saved.",
     "noCardsClosed": "This intake was closed without any cards.",
     "acceptTitle": "Finish this intake",
     "acceptDescription_one": "Add {{count}} card from {{name}} to your stock. Each card's cost is set from its offer.",
     "acceptDescription_other": "Add {{count}} cards from {{name}} to your stock. Each card's cost is set from its offer.",
     "costBasisNote": "Cost basis recorded: {{amount}}",
     "accepted": "Intake finished",
+    "acceptProgress": {
+      "finishedTitle": "Intake finished",
+      "finished_one": "{{count}} card now has its cost set and counts as stock.",
+      "finished_other": "All {{count}} cards now have their cost set and count as stock."
+    },
     "cancelTitle": "Cancel this intake",
     "cancelDescription": "{{name}} keeps their cards and nothing is paid.",
     "removeCards_one": "Remove the {{count}} scanned card",
@@ -438,8 +418,6 @@
       "picked": "Picked",
       "revenue": "Revenue"
     },
-    "shortLines_one": "{{count}} line isn't fully in stock. Re-allocate after scanning more cards, pick a substitute from the line's menu, or complete what you have.",
-    "shortLines_other": "{{count}} lines aren't fully in stock. Re-allocate after scanning more cards, pick substitutes from each line's menu, or complete what you have.",
     "lines": "Cards to pull",
     "markPicked": "Picked",
     "pickLine": "Mark every copy of {{name}} as picked",
@@ -450,7 +428,19 @@
     "downloadPullSheet": "Pull sheet CSV",
     "reallocate": "Re-allocate",
     "reallocated": "Pick re-allocated",
-    "fulfil": "Complete",
+    "fulfil": "Complete pick",
+    "scanToPick": {
+      "open": "Scan to pick",
+      "close": "Hide camera",
+      "hint": "Hold a card from the pick in the frame and tap Scan card.",
+      "picked": "Picked {{name}} from {{spot}}",
+      "alreadyPicked": "Every copy of {{name}} on this pick is already picked.",
+      "notOnPick": "{{name}} isn't left on this pick."
+    },
+    "lineCards": {
+      "moreSpots_one": "+{{count}} more",
+      "moreSpots_other": "+{{count}} more"
+    },
     "fulfilTitle": "Complete this pick",
     "fulfilDescription_one": "Removes {{count}} card from inventory, since it's leaving with the order.",
     "fulfilDescription_other": "Removes {{count}} cards from inventory, since they're leaving with the order.",
@@ -524,10 +514,27 @@
         "cancel_one": "{{count}} pick cancelled",
         "cancel_other": "{{count}} picks cancelled",
         "delete_one": "{{count}} pick deleted",
-        "delete_other": "{{count}} picks deleted"
+        "delete_other": "{{count}} picks deleted",
+        "assigned_one": "Assigned {{count}} pick.",
+        "assigned_other": "Assigned {{count}} picks.",
+        "unassigned_one": "Unassigned {{count}} pick.",
+        "unassigned_other": "Unassigned {{count}} picks."
       },
       "pickTogether": "Pick together ({{count}})",
-      "packingSlips": "Packing slips ({{count}})"
+      "packingSlips": "Packing slips ({{count}})",
+      "complete": "Complete ({{count}})",
+      "completeTitle_one": "Complete {{count}} pick?",
+      "completeTitle_other": "Complete {{count}} picks?",
+      "completeDescription_one": "Its picked cards are marked sold and removed from inventory. Picks that aren't fully picked are left as they are.",
+      "completeDescription_other": "Their picked cards are marked sold and removed from inventory. Picks that aren't fully picked are left as they are.",
+      "completeConfirm_one": "Complete {{count}} pick",
+      "completeConfirm_other": "Complete {{count}} picks",
+      "completed_one": "{{count}} pick completed",
+      "completed_other": "{{count}} picks completed",
+      "assign": "Assign ({{count}})",
+      "assignToMe": "Assign to me ({{count}})",
+      "assignSkipped_one": "{{count}} pick was skipped because it's assigned to someone else.",
+      "assignSkipped_other": "{{count}} picks were skipped because they're assigned to someone else or can't be assigned to that person."
     },
     "batch": {
       "title": "Pick together",
@@ -541,6 +548,8 @@
       "emptyDescription": "None of these picks are open or have cards set aside. Re-allocate them from the Picks list first.",
       "closedSkipped_one": "{{count}} selected pick is already closed and was left out.",
       "closedSkipped_other": "{{count}} selected picks are already closed and were left out.",
+      "assignedElsewhereSkipped_one": "{{count}} pick is assigned to someone else and was left out.",
+      "assignedElsewhereSkipped_other": "{{count}} picks are assigned to someone else and were left out.",
       "shortPicks_one": "{{count}} pick isn't fully in stock. Open it to find substitutes:",
       "shortPicks_other": "{{count}} picks aren't fully in stock. Open them to find substitutes:",
       "sortStillToPick_one": "{{count}} card still to pick",
@@ -603,7 +612,8 @@
         "printing": "Other printing",
         "condition": "Other condition",
         "finish": "Other finish"
-      }
+      },
+      "findFor": "Substitute for {{name}}"
     },
     "packingSlips": {
       "print": "Print packing slip",
@@ -711,7 +721,34 @@
     },
     "fulfilDescriptionWithReservations_one": "{{count}} reserved card is marked ready for pickup and stays in stock until the customer picks it up. Cards that aren't reserved leave inventory: {{removed}}.",
     "fulfilDescriptionWithReservations_other": "{{count}} reserved cards are marked ready for pickup and stay in stock until the customer picks them up. Cards that aren't reserved leave inventory: {{removed}}.",
-    "reservationCardsNote": "Cards held for reservations stay in stock and are marked ready for pickup."
+    "reservationCardsNote": "Cards held for reservations stay in stock and are marked ready for pickup.",
+    "pickedOf": "{{picked}} of {{allocated}} picked",
+    "shortLinesSummary_one": "{{count}} line isn't fully in stock. Re-allocate after scanning more cards, find a substitute, or complete what you have.",
+    "shortLinesSummary_other": "{{count}} lines aren't fully in stock. Re-allocate after scanning more cards, find substitutes, or complete what you have.",
+    "walkKeys": {
+      "move": "Next card",
+      "pick": "Picked",
+      "missing": "Can't find"
+    },
+    "assignment": {
+      "assignee": "Assigned to",
+      "me": "Me",
+      "nobody": "Nobody",
+      "assignToMe": "Assign to me",
+      "unassign": "Unassign",
+      "unassignedTitle": "Nobody is picking this yet",
+      "unassignedDescription": "Assign it to yourself to start picking.",
+      "mineTitle": "Assigned to you",
+      "someoneElseTitle": "Assigned to {{name}}",
+      "someoneElseDescription": "Only they can pick it. Ask an owner or admin to reassign it.",
+      "someoneElseManagerDescription": "Reassign it to yourself to pick it.",
+      "assignedToYou": "Pick assigned to you.",
+      "assignedTo": "Pick assigned to {{name}}.",
+      "unassigned": "Pick unassigned.",
+      "onlyMine": "Assigned to me",
+      "rowAssignee": "Assigned to {{name}}",
+      "rowUnassigned": "Not assigned"
+    }
   },
   "reports": {
     "noCostAccess": "Your role can't see costs and margins. Ask an owner or admin to allow it in Settings > Business.",
@@ -759,7 +796,8 @@
         "reason": "Why",
         "changedBy": "By"
       },
-      "cardMissing": "This card is no longer in that collection."
+      "cardMissing": "This card is no longer in that collection.",
+      "searchPlaceholder": "Search by card name"
     }
   },
   "activity": {
@@ -780,6 +818,7 @@
       "orderUpdated": "Pick edited",
       "orderFulfilled": "Pick completed",
       "orderCancelled": "Pick cancelled",
+      "orderAssigned": "Pick assigned",
       "accuracyCompleted": "Spot check finished",
       "deviceServiced": "Sorter serviced",
       "businessSettings": "Business settings changed",
@@ -787,6 +826,7 @@
       "catalogCreated": "Shop catalog created",
       "catalogUpdated": "Shop catalog changed",
       "catalogDeleted": "Shop catalog deleted",
+      "lookingForListUpdated": "Looking for list changed",
       "orderSortPresetCreated": "Sort preset created",
       "orderSortPresetReused": "Sort preset reused",
       "orderSorterPickCreated": "Sorter pick started",
@@ -820,6 +860,7 @@
       "orderUpdated": "Edited the pick {{summary}}",
       "orderFulfilled": "Completed {{summary}} ({{sold}} cards)",
       "orderCancelled": "Cancelled the pick {{summary}}",
+      "orderAssigned": "Changed who is picking {{summary}}",
       "accuracyCompleted": "Finished a spot check on {{summary}}: {{incorrect}} wrong out of {{checked}}",
       "deviceServiced": "Serviced {{summary}}",
       "businessSettings": "Changed the business settings",
@@ -827,6 +868,7 @@
       "catalogCreated": "Created the shop catalog {{summary}}",
       "catalogUpdated": "Changed the shop catalog {{summary}}",
       "catalogDeleted": "Deleted the shop catalog {{summary}}",
+      "lookingForListUpdated": "Changed the looking for list ({{summary}} cards)",
       "orderSortPresetCreated": "Created a sort preset for {{summary}}",
       "orderSortPresetReused": "Reused the sort preset {{summary}}",
       "orderSorterPickCreated": "Started a sorter pick from {{summary}}",
@@ -1031,14 +1073,13 @@
     "description": "Print price stickers for cards from a collection, storage location or intake.",
     "printForLot": "Print price labels",
     "form": {
-      "title": "Labels",
-      "description": "Pick the cards and the labels you are printing on.",
+      "cardsTitle": "Cards to label",
       "source": "Cards from",
       "showPrices": "Show prices",
       "showPricesHint": "Turn off to print labels with the card and its storage code only.",
       "showBarcodes": "Show barcodes",
       "showBarcodesHint": "Prints a Code 128 barcode of the card's SKU. Import the SKUs into your POS with Export for POS, then scan labels at the register.",
-      "sellPriceHint": "Labels print each card's sell price, set in <settingsLink>Buy & sell > Pricing</settingsLink> and with Set prices on selected cards. Type a custom price below to override one."
+      "sellPriceHint": "Labels print each card's sell price, set in <settingsLink>Buy and sell > Pricing</settingsLink> and with Set prices on selected cards. Type a custom price in the card list to override one."
     },
     "sources": {
       "collection": "Collection",
@@ -1188,7 +1229,9 @@
     "pullSectionDescription": "These customers are first in line. Create a pick to pull their cards from storage. Completing it marks the cards ready for pickup.",
     "description": "Cards customers reserved from your shop catalogs. Create a pick to pull a customer's cards, and they're ready for pickup once the pick is completed. Anyone in line moves up when a reservation is released or runs out.",
     "createPickFor_one": "Create a pick for 1 card held for {{name}}",
-    "createPickFor_other": "Create a pick for {{count}} cards held for {{name}}"
+    "createPickFor_other": "Create a pick for {{count}} cards held for {{name}}",
+    "pickAllTogether_one": "Pick {{count}} request together",
+    "pickAllTogether_other": "Pick all {{count}} requests together"
   },
   "filters": {
     "status": "Status",
@@ -1200,7 +1243,8 @@
     "noResultsDescription": "Nothing matches \"{{query}}\". Try another name or word.",
     "intakePlaceholder": "Search intakes by name or note",
     "picksPlaceholder": "Search picks by name, card or order",
-    "reservationsPlaceholder": "Search by customer, card or catalog"
+    "reservationsPlaceholder": "Search by customer, card or catalog",
+    "salesPlaceholder": "Search sales by card, set or number"
   },
   "setPrices": {
     "button": "Set prices",
@@ -1225,7 +1269,7 @@
       "apply_other": "Set sell price for {{count}} cards",
       "applied_one": "Sell price set for {{count}} card",
       "applied_other": "Sell price set for {{count}} cards",
-      "rulesHint": "The card follows your pricing rules from Buy & sell > Pricing."
+      "rulesHint": "The card follows your pricing rules from Buy and sell > Pricing."
     },
     "cost": {
       "modeLabel": "Amount is",
@@ -1310,13 +1354,14 @@
       "description": "Start an intake and every card you scan into this collection is added to it, with offers worked out as you go.",
       "start": "Start an intake",
       "hide": "Hide",
-      "show": "Show intake bar on the scanner",
+      "show": "Show intake bar on the Sort page",
       "showShort": "Show intake"
     },
     "panelLabel": "Intake in progress",
     "finish": "Finish intake",
     "recentCards": "Recent cards",
     "noRecentCards": "No cards in this intake yet. Scan cards to add them.",
+    "savingCard": "Saving card…",
     "finishedTitle": "Intake finished: {{name}}",
     "finishedCards_one": "{{count}} card",
     "finishedCards_other": "{{count}} cards",
@@ -1338,7 +1383,13 @@
     "openingWithCount_other": "Opening {{name}} · {{count}} cards",
     "cardCount_one": "{{count}} card",
     "cardCount_other": "{{count}} cards",
-    "offer": "Offer {{amount}}"
+    "offer": "Offer {{amount}}",
+    "chipTitle_one": "{{name}} · {{count}} card",
+    "chipTitle_other": "{{name}} · {{count}} cards",
+    "chipCash": "Cash {{amount}}",
+    "chipCredit": "Credit {{amount}}",
+    "chipMarket": "Market {{amount}}",
+    "chipOpen": "Show the running intake"
   },
   "pricingRules": {
     "heading": "Pricing rules",
@@ -1358,7 +1409,7 @@
     "moveUp": "Move {{name}} up",
     "moveDown": "Move {{name}} down",
     "autoReprice": "Reprice automatically after the nightly price update",
-    "autoRepriceHint": "Applies your rules to all inventory once new prices arrive. Every price change shows up in Buy & sell, on the Pricing tab.",
+    "autoRepriceHint": "Applies your rules to all inventory once new prices arrive. Every price change shows up in Buy and sell, on the Pricing tab.",
     "changedSinceReprice": "Your rules changed after the last full reprice. Reprice your inventory to use them.",
     "editOnDesktop": "Rules can be created and edited on a larger screen.",
     "reprice": "Reprice inventory",
@@ -1596,7 +1647,15 @@
     "apply_other": "Apply {{count}} new prices",
     "applied_one": "Repriced {{count}} card",
     "applied_other": "Repriced {{count}} cards",
-    "noRule": "No price"
+    "noRule": "No price",
+    "seeChanges": "See changes",
+    "applyTo": "Apply the new price to {{name}}",
+    "untickHint": "Untick a card to keep its current price. It stays at that price until you change it.",
+    "keptHint_one": "{{count}} card keeps its current price as a fixed price.",
+    "keptHint_other": "{{count}} cards keep their current price as a fixed price.",
+    "undo": "Undo",
+    "undone_one": "Put {{count}} card back to its old price",
+    "undone_other": "Put {{count}} cards back to their old prices"
   },
   "pricingPage": {
     "description": "Market prices, your selling rules, your buylist and every price change.",

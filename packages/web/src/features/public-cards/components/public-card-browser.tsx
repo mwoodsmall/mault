@@ -1,7 +1,15 @@
 import { CountDot } from "@/components/count-dot";
+import { ViewTabs } from "@/components/view-tabs";
+import { publicLookingForQueryOptions } from "@/features/looking-for-list/api/looking-for-list";
+import { PublicLookingForPanel } from "@/features/looking-for-list/components/public-looking-for-panel";
+import {
+  PUBLIC_BROWSE_LOOKING_FOR_VIEW_PARAM_VALUE,
+  PUBLIC_BROWSE_VIEW_PARAM,
+} from "@/lib/constants/looking-for-list";
+import type { PublicBrowseView } from "@/lib/interfaces/looking-for-list";
+import { DeferredSearchInput } from "@/components/deferred-search-input";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-is-mobile";
-import { Input } from "@/components/ui/input";
 import { DynamicDialog } from "@/components/ui/responsive-dialog";
 import {
   publicCardsFacetsQueryOptions,
@@ -29,6 +37,7 @@ import {
   parsePriceInput,
 } from "@/features/public-cards/lib/public-card-filters";
 import { useDebouncedSearchParamText } from "@/hooks/use-debounced-search-param-text";
+import { CARD_LIST_SEARCH_DEBOUNCE_MS } from "@/lib/constants/timing";
 import {
   clearPublicCardPriceSearchParams,
   readPageNumberSearchParam,
@@ -70,7 +79,7 @@ import {
   type PublicCardFilters,
   type PublicCardSort,
 } from "@magic-vault/shared";
-import { IconAdjustmentsHorizontal, IconSearch } from "@tabler/icons-react";
+import { IconAdjustmentsHorizontal } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -84,6 +93,7 @@ export function PublicCardBrowser({
   titleBadge,
   headerNote,
   sidebarTop,
+  lookingForSource,
   tradeOfferLink,
   reservationHoldDays = null,
   reservationsRequireAccount = false,
@@ -98,6 +108,7 @@ export function PublicCardBrowser({
     debouncedText: debouncedSearchText,
   } = useDebouncedSearchParamText(PUBLIC_CARD_SEARCH_QUERY_PARAM, {
     paramNamesClearedOnChange: PUBLIC_CARD_PARAM_NAMES_CLEARED_ON_TEXT_CHANGE,
+    debounceMs: 0,
   });
   const {
     text: minPriceInput,
@@ -225,6 +236,30 @@ export function PublicCardBrowser({
       next.delete(PUBLIC_CARD_PARAM);
       return next;
     });
+
+  const { data: lookingForCards = [] } = useQuery({
+    ...publicLookingForQueryOptions(lookingForSource ?? { path: "", params: {} }),
+    enabled: !!lookingForSource,
+  });
+  const hasLookingForList = lookingForCards.length > 0;
+  const browseView: PublicBrowseView =
+    hasLookingForList &&
+    searchParams.get(PUBLIC_BROWSE_VIEW_PARAM) === PUBLIC_BROWSE_LOOKING_FOR_VIEW_PARAM_VALUE
+      ? "lookingFor"
+      : "cards";
+  const changeBrowseView = (view: PublicBrowseView) =>
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        if (view === "lookingFor") {
+          next.set(PUBLIC_BROWSE_VIEW_PARAM, PUBLIC_BROWSE_LOOKING_FOR_VIEW_PARAM_VALUE);
+        } else {
+          next.delete(PUBLIC_BROWSE_VIEW_PARAM);
+        }
+        return next;
+      },
+      { replace: true },
+    );
 
   const leaveCardForResults = () => {
     lastOpenedScanId.current = null;
@@ -359,24 +394,19 @@ export function PublicCardBrowser({
           </div>
         </div>
         <div className="flex w-full min-w-0 items-center gap-1.5">
-          <div className="relative min-w-0 flex-1">
-            <IconSearch
-              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-foreground/70 max-md:left-3"
-              aria-hidden
-            />
-            <Input
-              type="search"
-              placeholder={t("publicBrowse.searchPlaceholder")}
-              aria-label={t("publicBrowse.searchPlaceholder")}
-              maxLength={PUBLIC_CARDS_SEARCH_MAX_LENGTH}
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                if (openScanId || showsComposer) leaveCardForResults();
-              }}
-              className="pl-8 max-md:pl-10"
-            />
-          </div>
+          <DeferredSearchInput
+            value={search}
+            onValueChange={setSearch}
+            onDraftChange={() => {
+              if (openScanId || showsComposer) leaveCardForResults();
+              if (browseView === "lookingFor") changeBrowseView("cards");
+            }}
+            placeholder={t("publicBrowse.searchPlaceholder")}
+            maxLength={PUBLIC_CARDS_SEARCH_MAX_LENGTH}
+            delayMs={CARD_LIST_SEARCH_DEBOUNCE_MS}
+            isLoading={cards.isPlaceholderData}
+            variant="responsive"
+          />
           {isMobile && (
             <>
               <TradeOfferHeaderButton isIconOnly />
@@ -408,23 +438,48 @@ export function PublicCardBrowser({
         )}
       </header>
       <div className={cn("flex min-h-0 flex-1", (openScanId || showsComposer) && "hidden")}>
-        <aside className="hidden w-64 shrink-0 overflow-y-auto border-r bg-muted p-4 md:flex md:flex-col md:gap-5 lg:w-72">
-          {sidebarTop}
-          {filterPanel}
-        </aside>
-        <div ref={resultsRef} className="min-w-0 flex-1 overflow-y-auto p-4 md:px-3 md:py-2">
-          <PublicCardResults
-            info={info}
-            page={cards.data}
-            isPending={cards.isPending}
-            isError={cards.isError}
-            onRetry={() => void cards.refetch()}
-            onPageChange={(next) => {
-              changePage(next);
-              resultsRef.current?.scrollTo({ top: 0 });
-            }}
-            onOpenCard={openCard}
-          />
+        {browseView === "cards" && (
+          <aside className="hidden w-64 shrink-0 overflow-y-auto border-r bg-muted p-4 md:flex md:flex-col md:gap-5 lg:w-72">
+            {sidebarTop}
+            {filterPanel}
+          </aside>
+        )}
+        <div
+          ref={resultsRef}
+          aria-busy={cards.isPlaceholderData}
+          className={cn(
+            "min-w-0 flex-1 overflow-y-auto p-4 transition-opacity duration-150 motion-reduce:transition-none md:px-3 md:py-2",
+            cards.isPlaceholderData && "opacity-60",
+          )}
+        >
+          {hasLookingForList && (
+            <ViewTabs<PublicBrowseView>
+              label={t("lookingFor.tabsLabel")}
+              className="mb-4 md:mb-2"
+              items={[
+                { key: "cards", label: t("lookingFor.cardsTab") },
+                { key: "lookingFor", label: t("lookingFor.heading") },
+              ]}
+              value={browseView}
+              onChange={changeBrowseView}
+            />
+          )}
+          {browseView === "lookingFor" ? (
+            <PublicLookingForPanel cards={lookingForCards} />
+          ) : (
+            <PublicCardResults
+              info={info}
+              page={cards.data}
+              isPending={cards.isPending}
+              isError={cards.isError}
+              onRetry={() => void cards.refetch()}
+              onPageChange={(next) => {
+                changePage(next);
+                resultsRef.current?.scrollTo({ top: 0 });
+              }}
+              onOpenCard={openCard}
+            />
+          )}
         </div>
       </div>
       {tradeOfferLink && (

@@ -68,6 +68,7 @@ export interface TcgplayerPricing {
   subTypes(card: PlayingCard): TcgplayerSubTypes;
   finishProducts?(card: PlayingCard): TcgplayerFinishProduct[];
   stampProducts?(card: PlayingCard): TcgplayerStampProduct[];
+  stampSubTypes?: Record<string, string[]>;
   productIdFromRaw?(card: PlayingCard): string | number | null | undefined;
   productIdSql?: SQL;
   productMatch?(card: PlayingCard): TcgplayerProductMatch | null;
@@ -94,6 +95,7 @@ export interface CardSearchAdapter {
   defaultUrl: string;
   urlForLang?(lang: string): string;
   normalizeStored(raw: unknown, id: string, lang: string): PlayingCard | null;
+  priceRefreshDataSql?: SQL;
   rarePrintingSql?: SQL;
   promoPrintingSql?: SQL;
   printedLanguageCodeSql?: SQL;
@@ -253,4 +255,9 @@ export interface CardTextMatchResult extends CardMatchSearchResult {
 export interface OrientedCardMatch {
   embedding: number[];
   result: CardMatchSearchResult;
+}
+
+export interface LanguagePrintingRow extends Record<string, unknown> {
+  card_id: string;
+  data: unknown;
 }

@@ -1,6 +1,7 @@
 import type { SelectToggleOptions } from "@/lib/interfaces/cards";
+import type { ICON_BADGE_TONE_CLASS } from "@/lib/constants/ui";
 import type {
-  BUSINESS_INVENTORY_COLUMNS,
+  BUSINESS_MOBILE_PAGE_VIEWS,
   BUSINESS_OVERVIEW_VIEWS,
   BUSINESS_PAGE_VIEWS,
   BUSINESS_SALES_METRICS,
@@ -26,7 +27,6 @@ import type {
   IntakeLot,
   IntakeLotCard,
   IntakeLotStatus,
-  InventoryMargin,
   SaleRow,
   SalesReport,
   ComposedCsvOrder,
@@ -44,7 +44,6 @@ import type {
   PlayingCardImage,
   PickWalkEntry,
   PickWalkStop,
-  PullSheetEntry,
   StatsRange,
   StatsReport,
 } from "@magic-vault/shared";
@@ -105,6 +104,7 @@ export interface BuyStartDialogProps {
 
 export interface OpenBuyState {
   openBuy: IntakeLot | null;
+  acceptingBuy: IntakeLot | null;
   hasLoaded: boolean;
   canStartBuy: boolean;
 }
@@ -162,6 +162,7 @@ export interface ScannerBuyDialogsProps {
 
 export interface MobileScannerBuyTriggerContext {
   openBuy: IntakeLot | null;
+  acceptingBuy: IntakeLot | null;
   canStartBuy: boolean;
   canFinish: boolean;
   openSheet: () => void;
@@ -196,11 +197,56 @@ export interface IntakeOfferEditorProps {
   card: IntakeLotCard;
 }
 
+export interface IntakeOfferChange {
+  card: IntakeLotCard;
+  offer: number | null;
+}
+
+export type IntakeCardAmountMode = "editOffer" | "showOffer" | "showCost" | "none";
+
+export interface IntakeOfferInlineFormProps {
+  card: IntakeLotCard;
+  buylistOffer: number | null;
+  onCancel: () => void;
+  onSave: (offer: number | null) => void;
+}
+
+export interface MobileIntakeCardRowProps {
+  card: IntakeLotCard;
+  amountMode: IntakeCardAmountMode;
+  showsMarket: boolean;
+  buylistOffer: number | null;
+  isEditing: boolean;
+  isSelecting: boolean;
+  isChecked: boolean;
+  onOpen: () => void;
+  onToggleChecked: () => void;
+  onStartEdit: () => void;
+  onCancelEdit: () => void;
+  onSaveOffer: (offer: number | null) => void;
+}
+
+export interface IntakeOfferFiguresProps {
+  lot: IntakeLot;
+  showsMoney: boolean;
+  isLive: boolean;
+}
+
+export interface IntakeStatusBadgeProps {
+  status: IntakeLot["status"];
+}
+
+export interface MobileScanBuyChipProps {
+  collectionGuid: string;
+  isRemoveModeActive: boolean;
+}
+
 export interface BuyFinishDialogProps {
   lot: IntakeLot;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onFinished: () => void;
+  onAcceptStarted?: () => void;
 }
 
 export interface BuyPerformanceSectionProps {
@@ -211,6 +257,7 @@ export interface SalesReportFilters {
   from: string;
   to: string;
   buyGuid: string | null;
+  search: string;
 }
 
 export interface SalesReportListProps {
@@ -255,6 +302,11 @@ export interface OrderListProps {
   isFiltered?: boolean;
 }
 
+export interface OrderBulkAssignButtonProps {
+  openOrders: FulfilmentOrder[];
+  onAssigned: () => void;
+}
+
 export interface OrderSelectionBarProps {
   checkedOrders: FulfilmentOrder[];
   onClear: () => void;
@@ -271,6 +323,14 @@ export interface OrderEditDialogProps {
 export interface OrderDetailProps {
   guid: string;
   onDeleted: () => void;
+}
+
+export interface OrderLineCardsProps {
+  order: FulfilmentOrderDetail;
+  pickedScanIds: ReadonlySet<string>;
+  canAct: boolean;
+  onFindSubstitute: (lineIndex: number) => void;
+  onRemoveLine: (lineIndex: number) => void;
 }
 
 export interface OrderBinsDialogProps {
@@ -297,15 +357,6 @@ export interface PickWalkStopListProps {
   onToggle: (scanId: string, isPicked: boolean) => void;
   onMissing?: (scanId: string) => void;
   onSorterPick?: (stop: PickWalkStop) => void;
-}
-
-export interface OrderPickByLocationProps {
-  entries: PullSheetEntry[];
-  orderBinOf: (entry: PullSheetEntry) => number | null;
-  pickNameOf?: (entry: PullSheetEntry) => string;
-  pickedScanIds: ReadonlySet<string>;
-  canPick: boolean;
-  onPickedChange: (scanIds: string[], isPicked: boolean) => void;
 }
 
 export interface OrderSubstituteDialogProps {
@@ -492,6 +543,11 @@ export type BusinessView = (typeof BUSINESS_SECTION_VIEWS)[number];
 export type BusinessOverviewView = (typeof BUSINESS_OVERVIEW_VIEWS)[number];
 
 export type BusinessPageView = (typeof BUSINESS_PAGE_VIEWS)[number];
+export type BusinessMobilePageView = (typeof BUSINESS_MOBILE_PAGE_VIEWS)[number];
+
+export interface BusinessMobileSectionTabsProps {
+  view: BusinessMobilePageView;
+}
 
 export interface BusinessPageHeaderProps {
   view: BusinessPageView;
@@ -500,7 +556,6 @@ export interface BusinessPageHeaderProps {
   children?: ReactNode;
 }
 export type BusinessSalesMetric = (typeof BUSINESS_SALES_METRICS)[number];
-export type BusinessInventoryColumn = (typeof BUSINESS_INVENTORY_COLUMNS)[number];
 
 export interface SetPricesActionProps {
   scanIds: string[];
@@ -561,6 +616,14 @@ export interface BusinessOverviewBodyProps {
   overview: BusinessOverview;
 }
 
+export interface BusinessOverviewOpenWorkProps {
+  overview: BusinessOverview;
+}
+
+export interface BusinessOverviewSetupProps {
+  listingReadiness: BusinessOverview["listingReadiness"];
+}
+
 export interface BusinessSalesChartProps {
   sales: BusinessOverview["sales"];
 }
@@ -569,30 +632,12 @@ export interface BusinessInventoryValueChartProps {
   report: StatsReport;
 }
 
-export interface BusinessInventoryCostsProps {
-  report: StatsReport;
-  margin: InventoryMargin | null;
-}
-
-export interface BusinessOverviewListPanelProps {
-  heading: string;
-  description: string;
-  to: string;
-  linkLabel: string;
-  emptyText: string;
-  children?: ReactNode;
-}
-
 export interface BusinessOverviewRowProps {
   to: string;
   title: string;
-  detail?: string;
-  description?: string;
-  icon?: ComponentType<{ className?: string }>;
-}
-
-export interface OrdersWorkspaceProps {
-  mobileBackToOverview: ReactNode;
+  description: string;
+  icon: ComponentType<{ className?: string }>;
+  tone?: keyof typeof ICON_BADGE_TONE_CLASS;
 }
 
 export interface IntakeCardDetailProps {
@@ -745,4 +790,13 @@ export interface RepriceDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   scope: RepriceScope;
+}
+
+export interface PickAssignmentBarProps {
+  order: FulfilmentOrder;
+}
+
+export interface AssignedToMeToggleProps {
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
 }

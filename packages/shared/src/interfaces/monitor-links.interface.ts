@@ -1,13 +1,22 @@
 import type {
   CUSTOM_SHORT_LINK_FAILURE_REASONS,
   SHARE_LINK_KINDS,
+  SHARE_LINK_CREATION_RATE_LIMITED_ERROR_CODE,
+  SHARE_LINK_LIMIT_REACHED_ERROR_CODE,
   SHARE_LINK_PURPOSES,
 } from "../constants/monitor-links.constant";
+import type { Result } from "./result.interface";
 import type { ConditionMultipliers } from "./card-condition.interface";
 import type { PriceSource } from "./price-source.interface";
 
 export type ShareLinkPurpose = (typeof SHARE_LINK_PURPOSES)[number];
 export type ShareLinkKind = (typeof SHARE_LINK_KINDS)[number];
+
+export interface ShareLinkCreateResult<T> extends Result<T> {
+  errorCode?:
+    | typeof SHARE_LINK_LIMIT_REACHED_ERROR_CODE
+    | typeof SHARE_LINK_CREATION_RATE_LIMITED_ERROR_CODE;
+}
 
 export interface MonitorLink {
   guid: string;
@@ -26,6 +35,7 @@ export interface SharedCardLink extends ShareableLink {
   setCode: string | null;
   createdAt: string;
   shortCode: string;
+  clickCount?: number;
 }
 
 export interface CardShareLinkInfo {
@@ -68,6 +78,15 @@ export interface ShortenerDeleteLinksRequest {
   codes: string[];
 }
 
+export type ShortenerLinkClicksRequest = ShortenerDeleteLinksRequest;
+
+export interface ShortLinkClicks {
+  clickCount: number;
+  lastClickedAt: string | null;
+}
+
+export type ShortLinkClicksByCode = Record<string, ShortLinkClicks>;
+
 export interface MonitorLinkInfo {
   collectionGuid: string;
   collectionName: string;
@@ -102,9 +121,11 @@ export interface OrgShareLink {
   token: string;
   shortCode: string;
   shortUrl?: string | null;
+  label?: string | null;
+  clickCount?: number;
 }
 
-export interface ShortenerCustomLink {
+export interface ShortenerCustomLink extends ShortLinkClicks {
   code: string;
   targetUrl: string;
   createdAt: string;

@@ -10,7 +10,7 @@
     "discord": "Discord",
     "sounds": "Sounds",
     "shortLinks": "Short links",
-    "shareLinks": "Share links",
+    "appSettings": "App settings",
     "hardware": "Hardware",
     "developer": "Developer",
     "whatsNew": "What's new",
@@ -476,6 +476,10 @@
         "label": "Chaos sort",
         "description": "Fill bins in order, ignoring rules. Turning it off only stops new presets from switching it on."
       },
+      "orderSort": {
+        "label": "RI order sort",
+        "description": "Split the cards on a TCGplayer RI across the bins in packing slip order. Turning it off only stops new presets from switching it on."
+      },
       "storage": {
         "label": "Storage locations",
         "description": "Create locations and record bins into them. Existing locations stay viewable either way."
@@ -531,8 +535,8 @@
         "description": "Discord notification rules across all games. Only checked when adding a rule."
       },
       "organizations": {
-        "label": "Owned organizations",
-        "description": "Organizations a user may own. Checked in the app against the plan of the organization the user has open when creating a new one."
+        "label": "Organization memberships",
+        "description": "How many organizations with a limit a member can use. Memberships count in join order, and an organization on this plan is locked for anyone who already has this many earlier memberships in organizations with a limit. Leave it unlimited for plans that don't count, like Business. Memberships used while the organizationMembershipLimit flag was off, or while the organization had no limit, stay unlocked."
       },
       "membersPerOrg": {
         "label": "Members per organization",
@@ -726,6 +730,9 @@
     "disabledDescription": "Set SHORT_LINK_BASE_URL on the API and run the shortener service to create custom short links.",
     "empty": "No custom short links yet.",
     "updatedOn": "Updated {{date}}",
+    "clicks_one": "{{count}} click",
+    "clicks_other": "{{count}} clicks",
+    "lastClicked": "Last clicked {{date}}",
     "copyLink": "Copy {{url}}",
     "copied": "Short link copied.",
     "copyFailed": "Couldn't copy the link. Select it and copy it manually.",
@@ -744,22 +751,35 @@
   "shareLinkLengths": {
     "heading": "Share link lengths",
     "description": "How long new monitor and trade links last. A shorter length also cuts links that are already shared. A longer one applies to links made after you save.",
-    "restoreDefaults": "Restore defaults",
-    "saved": "Share link lengths saved.",
-    "saveFailed": "Couldn't save the share link lengths.",
-    "loadFailed": "Couldn't load the share link lengths.",
     "fields": {
       "tradeLinkHours": {
-        "label": "Trade links (hours)",
-        "description": "Every trade link lasts this long. Up to {{max}} hours."
+        "label": "Trade link choices (hours)",
+        "description": "The lengths people can pick for trade links, separated by commas. Up to {{maxOptions}} choices of 1 to {{max}} hours. The longest one also caps links already shared."
       },
       "restrictedShareLinkHours": {
-        "label": "Monitor links without longer links (hours)",
-        "description": "How long monitor links last on plans without longer monitor links. Up to {{max}} hours."
+        "label": "Short monitor link choices (hours)",
+        "description": "The lengths plans without longer monitor links can pick from, separated by commas. Up to {{maxOptions}} choices of 1 to {{max}} hours. The longest one also caps links already shared."
       },
       "monitorLinkExpiryDays": {
         "label": "Monitor link choices (days)",
-        "description": "The lengths plans with longer monitor links can pick from, separated by commas. Up to {{maxOptions}} choices of 1 to {{maxDays}} days. The longest one also caps links already shared."
+        "description": "The lengths plans with longer monitor links can pick from, separated by commas. Up to {{maxOptions}} choices of 1 to {{max}} days. The longest one also caps links already shared."
+      }
+    }
+  },
+  "appSettings": {
+    "heading": "App settings",
+    "restoreDefaults": "Restore defaults",
+    "saved": "App settings saved.",
+    "saveFailed": "Couldn't save the app settings.",
+    "loadFailed": "Couldn't load the app settings."
+  },
+  "appLimits": {
+    "heading": "Limits",
+    "description": "Caps that apply to every organization. Lowering a limit never removes anything: organizations already over it just can't add more.",
+    "fields": {
+      "storageLocationsPerOrg": {
+        "label": "Storage locations per organization",
+        "description": "How many storage locations one organization can have. Up to {{max}}."
       }
     }
   },
@@ -809,7 +829,14 @@
       "uploading": "Uploading...",
       "cancel": "Cancel",
       "save": "Save",
-      "saving": "Saving..."
+      "saving": "Saving...",
+      "discord": {
+        "postToDiscord": "Post to Discord",
+        "hint": "Posts the highlight to a Discord channel when you save it, optionally pinging a role.",
+        "publishFirst": "Publish the highlight to post it to Discord.",
+        "pingRole": "Role to ping",
+        "loadFailed": "Couldn't load the Discord servers."
+      }
     },
     "preview": {
       "label": "Preview",
@@ -823,7 +850,9 @@
       "uploadSuccess": "Media uploaded.",
       "uploadError": "Couldn't upload the file.",
       "unsupportedFile": "Use a PNG, JPEG, WebP, GIF, MP4 or WebM file.",
-      "fileTooLarge": "Keep the file under {{size}} MB."
+      "fileTooLarge": "Keep the file under {{size}} MB.",
+      "savedAndPosted": "Highlight saved and posted to Discord.",
+      "discordPostError": "Highlight saved, but it couldn't be posted to Discord."
     },
     "deleteDialog": {
       "title": "Delete highlight?",
@@ -858,6 +887,10 @@
       "none": "No organizations added."
     },
     "flags": {
+      "rollerCleaning": {
+        "name": "Roller cleaning",
+        "description": "A Clean rollers button in the Sorter setup toolbar that spins the feeder until you stop it, so the rollers can be wiped (web, mobile app and Raspberry Pi host)."
+      },
       "marketplaceListings": {
         "name": "Marketplace listings",
         "description": "Ready to list, listed badges, tags and filters, the Buy and sell listing panel, and the Mault Pricing Tool extension's API."
@@ -872,7 +905,7 @@
       },
       "priceChangeHistory": {
         "name": "Price change history",
-        "description": "Adds the Pricing tab to the Buy & sell overview, listing each card's selling price changes from repricing, new cards and prices set by hand."
+        "description": "Adds the Pricing tab to the Buy and sell overview, listing each card's selling price changes from repricing, new cards and prices set by hand."
       },
       "shareLinkScanVisibility": {
         "name": "Scanned photo visibility on share links",
@@ -921,6 +954,94 @@
       "cameraExposureLock": {
         "name": "Camera exposure and white balance lock",
         "description": "Exposure and white balance controls on the Camera calibration page, each with an Auto switch and a slider, for webcams and the Raspberry Pi camera (desktop web only). Locked values are kept per camera and reapplied when it starts."
+      },
+      "mobileSetupGuide": {
+        "name": "Mobile setup guide",
+        "description": "Setup wizard shown once on phones (mobile app and mobile web) to new organizations with no cards: welcome, first collection, camera access, then the Scan tab. Restart it from the menu > Setup guide."
+      },
+      "missingNumbersAsZero": {
+        "name": "Missing numbers count as 0",
+        "description": "Adds an option to numeric game fields (admin game editor, web and app) so cards without a value count as 0 in greater-than and less-than rules, for example Pokémon cards without HP. Fields without the option keep sending such cards to other bins."
+      },
+      "repackDuplicates": {
+        "name": "Repack duplicates",
+        "description": "Lets repack presets allow a set number of extra copies of each card per pack, on the web and in the mobile app."
+      },
+      "yugiohEditions": {
+        "name": "Yu-Gi-Oh editions",
+        "description": "Lets people set a Yu-Gi-Oh card's edition (1st Edition, Unlimited or Limited Edition) in card details and review, priced from TCGplayer, on the web and in the mobile app."
+      },
+      "backgroundBulkActions": {
+        "name": "Background bulk actions",
+        "description": "Runs large actions (more than 500 cards) in the background in steps, with live progress: finishing, moving and cancelling intakes, bulk card edits in collections (condition, finish, tags, move, accept reviews, remove) and storing a whole collection in a location. Off runs them in one request like before."
+      },
+      "sortingRulesBuilder": {
+        "name": "Sorting rules builder",
+        "description": "The reworked sorting rules page: plain-language conditions, one draft for all bins, a live preview with recent cards, rule warnings and a visible check order (web and mobile app)."
+      },
+      "sortingPasses": {
+        "name": "Sorting passes",
+        "description": "Multi-stage presets shown as pass tabs on the sorting rules page (desktop web): add a pass with Sort again, manage passes in a dialog, and presets used as passes are hidden from the preset picker. Off keeps the separate multi-stage page."
+      },
+      "desktopSetupChecklist": {
+        "name": "Desktop setup checklist",
+        "description": "A Get set up card at the top of Home on desktop web: collection, first scan, sorter and sorting rules, ticked from real progress and hideable. Mobile web and the app keep the setup guide."
+      },
+      "shareLinkLabels": {
+        "name": "Share link labels",
+        "description": "An optional label when creating a collection or storage share link, shown in the link list so owners can tell links apart. Guests never see it."
+      },
+      "tradeReceivedCards": {
+        "name": "Add received trade cards",
+        "description": "After accepting a trade link offer, owners can add the offered cards to a collection once from the offer page (desktop and mobile web). The Expo app doesn't show it yet."
+      },
+      "repriceReview": {
+        "name": "Reprice review and undo",
+        "description": "In the reprice preview (desktop and mobile web), untick cards to keep their current price as a fixed price, and undo a whole reprice from its success message, which puts every changed card back at its old price as a fixed price."
+      },
+      "shortLinkClicks": {
+        "name": "Short link clicks",
+        "description": "Shows how many times each share link's short link was opened, in the share link lists on the web and in the mobile app. Link previews from chat apps and bots don't count."
+      },
+      "pickAssignment": {
+        "name": "Pick assignment",
+        "description": "Picks are assigned to the person picking them. Open picks need Assign to me before picking, owners and admins can assign anyone, and the picks list has an Assigned to me switch. Picking together claims unassigned picks and leaves out other people's. Web and mobile app."
+      },
+      "routeReasons": {
+        "name": "Route reasons",
+        "description": "Saves why each sorted card went to its bin (the rule it matched, an override, an overflow, a copy limit, no matching rule, a low match, a pick list, auto-assign or the sort mode). Card details show the reason under the bin location, and scan tiles show a Rerouted badge when a full or copy-limited bin sent the card elsewhere. Only cards scanned while the flag is on have a reason. Web, Pi host and mobile app."
+      },
+      "gridPriceChange": {
+        "name": "Price change in grids",
+        "description": "Card grids show how much each copy's price has moved since it was scanned, next to its current price (green up, red down, with a + or - sign). Hovering shows the price at scan, and the sort menu gains Price change since scan (by percent, cards without a scan price last). Collection and storage grids on desktop and mobile web and in the mobile app."
+      },
+      "lookingForList": {
+        "name": "Looking for list",
+        "description": "Owners and admins build a list of cards they want under Settings, Looking for (up to 60 catalog cards, in their own order). Trade links and shop catalogs show it to visitors, and someone making a trade offer can add a wanted card to their offer in one tap. Desktop and mobile web and the mobile app. Public pages only show the list once the flag is on for that organization, not for staff alone."
+      },
+      "alphabetIgnoredWords": {
+        "name": "Ignore leading words in alphabetical sort",
+        "description": "Alphabetical presets get a list of words to skip at the start of card names (such as The), so The Ur-Dragon sorts under U. Desktop and mobile web and the mobile app; the sorter, Pi host and rule preview all route with the list."
+      },
+      "sortTestCardSearch": {
+        "name": "Search for a card in the sort test",
+        "description": "The preset page's sort test opens with a card search, so you can test the card you have in mind, with a Random card button for the old behaviour. Desktop and mobile web."
+      },
+      "cardPrintingsTable": {
+        "name": "Other printings table",
+        "description": "Adds a table of every printing of a card with its price to the card details page on desktop. Selecting a row changes the copy to that printing, and hovering a thumbnail shows a larger image."
+      },
+      "collectionCopyRules": {
+        "name": "Collection copy rules",
+        "description": "Adds sorting rule conditions for how many copies of a card the collection already holds (same printing or same name), so extra copies can go to another bin. Works on the web, in the mobile app and on Raspberry Pi hosts."
+      },
+      "orderSort": {
+        "name": "TCGplayer RI order sort",
+        "description": "A sorting mode that imports a TCGplayer Direct RI packing slip CSV and splits the chosen sections across the bins in RI order, with refeed passes, a stop for cards not on the RI and a list of what is missing. Desktop and mobile web, the mobile app and the Pi host."
+      },
+      "organizationMembershipLimit": {
+        "name": "Organization membership limit",
+        "description": "Each member can use as many organizations outside the Business plan as the plans' Organization memberships limit allows (one by default), plus any number of Business organizations. Organizations past the limit stay locked for that member until they move to Business, and memberships used before the flag turned on keep working. Desktop and mobile web, the mobile app and the Pi host."
       }
     }
   },

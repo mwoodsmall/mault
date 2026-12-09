@@ -32,7 +32,10 @@
     "pickListProgress": "Karten der Pickliste, {{found}} von {{total}} gefunden",
     "pickListAll_one": "Jede Kopie der Pickliste, {{count}} gefunden",
     "pickListAll_other": "Jede Kopie der Pickliste, {{count}} gefunden",
-    "maxCards": "Fasst {{count}}"
+    "maxCards": "Fasst {{count}}",
+    "orderSortLabel": "#{{first}}-{{last}}",
+    "orderSortLines_one": "{{from}} bis {{to}}, {{count}} Karte",
+    "orderSortLines_other": "{{from}} bis {{to}}, {{count}} Karten"
   },
   "binConfigPanel": {
     "overflowLabel": "Wenn voll, überlaufen in",
@@ -153,7 +156,8 @@
       "repack": "Repacks",
       "alphabet": "Alphabetisch",
       "chaos": "Chaos-Sortierung",
-      "game-sort": "Nach Spiel"
+      "game-sort": "Nach Spiel",
+      "order-sort": "RI-Reihenfolge"
     },
     "save": "Speichern",
     "descriptionLabel": "Beschreibung",
@@ -181,7 +185,18 @@
       "cardsStored_other": "{{count}} Karten eingelagert",
       "matchGamesFailed": "Spiele konnten nicht aktualisiert werden",
       "fillLocationsFailed": "Lagerorte konnten nicht aktualisiert werden",
-      "nextFillLocation": "Fach {{bin}} füllt jetzt {{location}}"
+      "nextFillLocation": "Fach {{bin}} füllt jetzt {{location}}",
+      "orderSortFailed": "RI-Sortierung konnte nicht aktualisiert werden",
+      "orderSortErrors": {
+        "missingHeaders": "Diese Datei ist keine TCGplayer-RI-CSV. Sie braucht die Spalten Card Name und Condition.",
+        "noLines": "Diese RI enthält keine Karten.",
+        "tooManyLines": "Diese RI hat zu viele Zeilen.",
+        "tooLarge": "Diese Datei ist zu groß.",
+        "invalidRequest": "RI-Sortierung konnte nicht aktualisiert werden",
+        "notFound": "Diese Vorlage existiert nicht mehr.",
+        "disabled": "Die RI-Sortierung ist für diese Organisation nicht verfügbar.",
+        "upgradeRequired": "RI-Sortierung ist nicht Teil deines Tarifs."
+      }
     }
   },
   "binsPage": {},
@@ -221,6 +236,14 @@
     "uniqueByPrinting": "Keine doppelten Drucke",
     "uniqueByName": "Keine doppelten Namen",
     "uniqueByField": "Keine Duplikate bei {{field}}",
+    "copyLimitLabel": "Kopien einer Karte in einem Pack",
+    "copyLimitDescription": "Wähle, wann zwei Karten als dieselbe Karte gelten, und lege dann fest, wie viele zusätzliche Kopien davon ein Pack enthalten darf. Nach Name begrenzen zählt jede Druckversion einer Karte als dieselbe Karte.",
+    "copyLimitAllow": "Keine Begrenzung",
+    "copyLimitPrinting": "Nach Druckversion begrenzen",
+    "copyLimitName": "Nach Name begrenzen",
+    "copyLimitField": "Nach {{field}} begrenzen",
+    "allowedDuplicatesLabel": "Erlaubte zusätzliche Kopien pro Karte",
+    "allowedDuplicatesDescription": "Wie oft dieselbe Karte zusätzlich in ein Pack darf. 0 hält jede Karte einzigartig, 1 erlaubt jede Karte zweimal.",
     "slotsLabel": "Pack-Slots",
     "slotCountLabel": "Anzahl",
     "addSlot": "Slot hinzufügen",
@@ -270,7 +293,12 @@
     "confirmPileDescription": "Leere alle Fächer, halte die Stapel in Reihenfolge und lege dann den Stapel {{pile}} in den Einzug. Alle Fächer werden als geleert markiert.",
     "sortDeeper": "Tiefer sortieren",
     "sortDeeperItem": "Stapel {{label}} nach nächstem Buchstaben",
-    "pileDoneHint": "Das ist der letzte Durchgang für den Stapel {{prefix}}. Mit „Von vorn beginnen“ geht es zurück zum ganzen Alphabet."
+    "pileDoneHint": "Das ist der letzte Durchgang für den Stapel {{prefix}}. Mit „Von vorn beginnen“ geht es zurück zum ganzen Alphabet.",
+    "ignoredWordsLabel": "Wörter am Anfang ignorieren",
+    "ignoredWordsPlaceholder": "Zum Beispiel: Der, Die, Das",
+    "ignoredWordsDescription": "Trenne Wörter mit Kommas, bis zu {{max}}. Ein Name, der mit einem davon beginnt, wird nach dem nächsten Wort sortiert, also kommt The Ur-Dragon unter U. Beim Speichern einer Änderung beginnt die alphabetische Sortierung von vorn.",
+    "suggestedIgnoredWords": "Der, Die, Das",
+    "ignoreSuggestedWords": "{{words}} ignorieren"
   },
   "presetWorkflows": {
     "toasts": {
@@ -310,7 +338,7 @@
     "confirmMoveDescription": "Leere vorher alle Fächer und lege bei Bedarf Lagerorte fest. Lege dann die Karten für {{name}} in den Einzug. Fächer, in denen noch Karten liegen, werden als geleert markiert.",
     "binsAreEmpty": "Fächer sind leer",
     "editStages": "Stufen bearbeiten",
-    "stopFirst": "Stoppe den Scanner, bevor du die Stufe wechselst.",
+    "stopFirst": "Stoppe das Sortieren, bevor du die Stufe wechselst.",
     "previousStage": "Vorherige Stufe",
     "nextStage": "Nächste Stufe",
     "lastStage": "Letzte Stufe",
@@ -370,8 +398,13 @@
       "alphabet": "Namen, die mit {{letter}} beginnen, kommen in diesem Durchgang in Fach {{bin}}.",
       "alphabetCatchAll": "Dieser Name gehört nicht zu den aktuellen Buchstaben, daher kommt er ins Auffangfach.",
       "repack": "Repacks erstellen legt diese Karte in ein Pack in Fach {{bin}}.",
-      "noBin": "Kein Fach nimmt diese Karte. Lege ein Auffangfach an, damit solche Karten einen Platz haben."
-    }
+      "noBin": "Kein Fach nimmt diese Karte. Lege ein Auffangfach an, damit solche Karten einen Platz haben.",
+      "orderSort": "Die RI-Reihenfolge legt diese Karte in diesem Durchgang in Fach {{bin}}."
+    },
+    "searchButton": "Karte testen",
+    "searchDescription": "Suche eine Karte oder nimm eine zufällige. Sie läuft durch {{name}}, so wie der Scanner sie sortieren würde. Nichts wird gespeichert und der Sortierer bewegt sich nicht.",
+    "randomCard": "Zufällige Karte",
+    "searchAgain": "Karte suchen"
   },
   "binLabel": "Fach {{number}}",
   "catchAll": "Auffangfach",
@@ -406,7 +439,9 @@
     "marketValueEur": "Marktwert (EUR)",
     "collectorNumber": "Sammlernummer (numerisch)",
     "game": "Spiel",
-    "stamp": "Stempel"
+    "stamp": "Stempel",
+    "collectionPrintingCopies": "Kopien in der Sammlung (gleicher Druck)",
+    "collectionNameCopies": "Kopien in der Sammlung (gleicher Name)"
   },
   "pickList": {
     "modeLabel": "Wenn eine Karte gefunden wird",
@@ -459,7 +494,8 @@
       "game-sort": "Jedes Spiel bekommt ein eigenes Fach. Karten werden nicht gespeichert.",
       "repack": "Jedes Fach baut ein Pack aus den Slots, die du festlegst.",
       "alphabet": "Zuerst Buchstabenbereiche, dann ein Buchstabe pro Fach, sodass jede Karte zweimal sortiert wird.",
-      "chaos": "Füllt die Fächer der Reihe nach und merkt sich, wo jede Karte liegt."
+      "chaos": "Füllt die Fächer der Reihe nach und merkt sich, wo jede Karte liegt.",
+      "order-sort": "Verteilt die Karten einer TCGplayer-RI in Packzettel-Reihenfolge auf die Fächer."
     }
   },
   "mobileBins": {
@@ -534,5 +570,211 @@
       "submit_one": "{{count}} Lagerort hinzufügen",
       "submit_other": "{{count}} Lagerorte hinzufügen"
     }
+  },
+  "ruleBuilder": {
+    "operators": {
+      "is": "ist",
+      "isNot": "ist nicht",
+      "equals": "ist gleich",
+      "doesNotEqual": "ist ungleich",
+      "isExactly": "ist genau",
+      "isNotExactly": "ist nicht genau",
+      "contains": "enthält",
+      "notContains": "enthält nicht",
+      "startsWith": "beginnt mit",
+      "endsWith": "endet mit",
+      "moreThan": "ist mehr als",
+      "atLeast": "ist mindestens",
+      "lessThan": "ist weniger als",
+      "atMost": "ist höchstens",
+      "after": "ist nach dem",
+      "onOrAfter": "ist am oder nach dem",
+      "before": "ist vor dem",
+      "onOrBefore": "ist am oder vor dem",
+      "includesAny": "enthält eines von",
+      "includesAll": "enthält alle von",
+      "includesNone": "enthält keines von",
+      "countIs": "hat genau so viele",
+      "countMoreThan": "hat mehr als so viele",
+      "countLessThan": "hat weniger als so viele",
+      "isEmpty": "ist leer",
+      "isNotEmpty": "ist nicht leer",
+      "isUnknown": "ist unbekannt",
+      "isKnown": "ist bekannt"
+    },
+    "sentence": "{{field}} {{operator}} {{value}}",
+    "sentenceWithoutValue": "{{field}} {{operator}}",
+    "missingValue": "…",
+    "listOr": "{{items}} oder {{last}}",
+    "listAnd": "{{items}} und {{last}}",
+    "joinAll": " und außerdem ",
+    "joinAny": " oder sonst ",
+    "fieldLabel": "Kartendetail",
+    "commonFields": "Häufig",
+    "moreOperators": "Mehr",
+    "pickValue": "Wert wählen",
+    "pickValueHint": "Diese Bedingung hat noch keinen Wert und trifft deshalb auf nichts zu.",
+    "noValues": "Keine passenden Werte",
+    "unsaved": "Ungespeichert",
+    "everythingElse": "Alles andere",
+    "useForEverythingElse": "Für alles andere verwenden",
+    "takesEverythingElse": "Nimmt alles andere",
+    "everythingElseDescription": "Karten, die zu keinem anderen Fach passen, kommen hierher.",
+    "everythingElseRulesLabel": "Außerdem hierher",
+    "everythingElseRulesDescription": "Karten, die diese Bedingungen erfüllen, kommen hierher, auch wenn ein anderes Fach passt. Leer lassen, um nur zu nehmen, was kein anderes Fach will.",
+    "warnings": {
+      "title": "Prüfe diese Regeln",
+      "noCatchAll": "Wähle ein Fach für alles andere, damit Karten ohne passendes Fach irgendwohin können.",
+      "incomplete_one": "Fach {{bin}} hat eine Bedingung ohne Wert und trifft deshalb auf nichts zu.",
+      "incomplete_other": "Fach {{bin}} hat {{count}} Bedingungen ohne Wert, die auf nichts zutreffen.",
+      "shadowed": "Fach {{bin}} bekommt nie Karten. Fach {{other}} wird früher geprüft und nimmt dieselben Karten.",
+      "badge": "Prüfen"
+    },
+    "order": {
+      "hint": "Eine Karte kommt in das erste Fach, zu dem sie passt."
+    },
+    "checkFirst": {
+      "label": "Dieses Fach zuerst prüfen",
+      "description": "Karten, die zu diesem Fach passen, kommen hierher, auch wenn ein früheres Fach ebenfalls passt. So ziehst du besondere Karten heraus, bevor der Rest sortiert wird.",
+      "positionLabel": "Reihenfolge unter den zuerst geprüften Fächern",
+      "position": "{{position}} von {{count}}",
+      "earlier": "Früher prüfen",
+      "later": "Später prüfen"
+    },
+    "preview": {
+      "title": "Deine letzten Karten",
+      "landsHere_one": "{{count}} deiner letzten {{total}} Karten würde hier landen",
+      "landsHere_other": "{{count}} deiner letzten {{total}} Karten würden hier landen",
+      "none": "Keine deiner letzten {{total}} Karten würde hier landen.",
+      "noCards": "Scanne Karten in diese Sammlung, um zu sehen, wohin sie kämen.",
+      "tileCount_one": "{{count}} letzte Karte",
+      "tileCount_other": "{{count}} letzte Karten",
+      "more": "und {{count}} weitere",
+      "loadFailed": "Deine letzten Karten konnten nicht geladen werden.",
+      "why": "Warum {{name}} hier landet"
+    },
+    "flow": {
+      "hint": "Jede Karte wird von oben nach unten mit diesen Regeln geprüft. Die erste passende Regel bestimmt das Fach.",
+      "mobileHint": "Eine Karte landet im ersten Fach, zu dem sie passt. Was nirgends passt, kommt ins Fach für alles andere.",
+      "question": "Regel {{number}}",
+      "pickListQuestion": "Steht sie auf der Pickliste dieses Fachs?",
+      "lowMatchQuestion": "Wurde sie mit weniger als {{percent}} % Sicherheit erkannt?",
+      "addAnd": "und außerdem",
+      "addOr": "oder stattdessen",
+      "addAndTo": "Bedingung zu dieser Regel hinzufügen",
+      "addOrTo": "Alternative zu dieser Regel hinzufügen",
+      "addStep": "Regel hinzufügen",
+      "noFreeBin": "Alle Fächer sind belegt. Entferne eine Regel, um ein Fach freizugeben.",
+      "moveUp": "Diese Regel früher prüfen",
+      "moveDown": "Diese Regel später prüfen",
+      "pickDetail": "Welches Kartendetail soll die Regel prüfen?",
+      "searchDetails": "Kartendetails durchsuchen",
+      "otherDetails": "Alle anderen Details",
+      "removeChip": "Entfernen: {{rule}}",
+      "done": "Fertig",
+      "off": "Ausgeschaltet",
+      "pickList": "Karten auf der Pickliste dieses Fachs",
+      "overflow": "Nimmt den Überlauf eines anderen Fachs auf",
+      "nothing": "Noch nichts",
+      "everythingElseWhen": "Alles andere, wenn",
+      "allGroup": "Alle müssen zutreffen",
+      "anyGroup": "Eine davon muss zutreffen",
+      "newQuestion": "Neue Regel",
+      "emptyQuestion": "Dieses Fach hat noch keine Regel, daher landen hier keine Karten.",
+      "noRule": "Noch keine Regel",
+      "addGroup": "Gruppe hinzufügen",
+      "addGroupTo": "Gruppe zu dieser Regel hinzufügen",
+      "addGroupInside": "Gruppe in dieser Gruppe hinzufügen",
+      "anyOf": "eine von",
+      "allOf": "alle von",
+      "switchGroup": "Diese Gruppe zwischen „alle von“ und „eine von“ umschalten"
+    }
+  },
+  "passes": {
+    "label": "Durchgänge",
+    "tab": "Durchgang {{number}}",
+    "running": "Läuft",
+    "add": "Erneut sortieren",
+    "saveFirst": "Speichere zuerst deine Änderungen.",
+    "start": "Mit Durchgang 1 starten",
+    "switchHere": "Sortierer auf Durchgang {{number}} umstellen",
+    "manage": "Durchgänge verwalten",
+    "count_one": "{{count}} Durchgang",
+    "count_other": "{{count}} Durchgänge",
+    "introSingle": "Mehr Gruppen als Fächer? Füge einen Durchgang hinzu, um die Karten ein zweites Mal mit anderen Regeln zu sortieren.",
+    "introFirst_one": "Jede Karte durchläuft diese Regeln.",
+    "introFirst_other": "Durchgang 1 sortiert den ganzen Stapel. Leere danach die Fächer und lege die Karten, die du weiter aufteilen möchtest, zurück in den Einzug.",
+    "introLater": "Durchgang {{number}} sortiert die Karten, die du nach Durchgang {{previous}} zurück in den Einzug legst. Sie werden als neue Scans gespeichert.",
+    "introLaterResort": "Durchgang {{number}} sortiert die Karten, die du nach Durchgang {{previous}} zurück in den Einzug legst. Bereits gespeicherte Karten werden in ihr neues Fach verschoben und nicht doppelt gespeichert.",
+    "presetName": "{{name}}, Durchgang {{number}}",
+    "addTitle": "Durchgang {{number}} hinzufügen",
+    "addDescription": "Leere nach dem vorherigen Durchgang die Fächer, lege Karten zurück in den Einzug und sortiere sie erneut mit den Regeln von Durchgang {{number}}.",
+    "addConfirm": "Durchgang {{number}} hinzufügen",
+    "sourceLabel": "Regeln für den neuen Durchgang",
+    "sources": {
+      "empty": {
+        "label": "Leer beginnen",
+        "description": "Beginne ohne Regeln und lege sie für diesen Durchgang an."
+      },
+      "copy": {
+        "label": "Diesen Durchgang kopieren",
+        "description": "Beginne mit einer Kopie der angezeigten Regeln und passe sie an."
+      },
+      "existing": {
+        "label": "Vorlage nutzen",
+        "description": "Nutze die Regeln einer vorhandenen Vorlage. Änderungen daran gelten überall, wo sie verwendet wird."
+      }
+    },
+    "existingLabel": "Vorlage",
+    "existingRequired": "Wähle eine Vorlage.",
+    "manageTitle": "Durchgänge verwalten",
+    "manageDescription": "Ändere die Reihenfolge der Durchgänge oder entferne einen. Die Regeln eines entfernten Durchgangs bleiben als Vorlage erhalten.",
+    "manageSave": "Durchgänge speichern",
+    "resort": "Gespeicherte Karten verschieben",
+    "resortFor": "Gespeicherte Karten in Durchgang {{number}} verschieben",
+    "resortHelp": "Ist „Gespeicherte Karten verschieben“ an, wird eine in einem früheren Durchgang gescannte Karte in ihr neues Fach verschoben. Schalte es aus, um jeden Scan als neue Karte zu speichern.",
+    "moveEarlier": "Durchgang {{number}} früher ausführen",
+    "moveLater": "Durchgang {{number}} später ausführen",
+    "remove": "Durchgang {{number}} entfernen",
+    "removeThis": "Diesen Durchgang entfernen",
+    "removeRunning": "Der Sortierer führt diesen Durchgang gerade aus. Stelle zuerst auf einen anderen Durchgang um.",
+    "removeTitle": "Durchgang {{number}} entfernen?",
+    "removeDescription": "Die anderen Durchgänge bleiben unverändert. Bleibt nur ein Durchgang übrig, wird er wieder zu einer normalen Vorlage.",
+    "removeDeleteRules": "Auch die Regeln dieses Durchgangs löschen",
+    "removeDeleteRulesHelp": "Aus behält sie als Vorlage „{{name}}“.",
+    "removeUsedElsewhere": "Die Regeln bleiben erhalten, weil die Vorlage „{{name}}“ noch anderswo verwendet wird.",
+    "removeConfirm": "Durchgang entfernen"
+  },
+  "orderSortPanel": {
+    "heading": "TCGplayer-RI-Reihenfolge",
+    "notInPlan": "RI-Sortierung ist nicht Teil deines Tarifs.",
+    "description": "Importiere die CSV einer TCGplayer Direct Reimbursement Invoice (RI), wähle die Abschnitte, die du einlegst, und der Sortierer verteilt diese Karten gleichmäßig in Packzettel-Reihenfolge auf die Fächer. Lege ein Fach erneut ein, um seinen Stapel weiter aufzuteilen. Karten werden nicht gespeichert, und eine Karte, die nicht auf der RI steht, hält den Sortierer an, damit du sie prüfen kannst.",
+    "imported_one": "{{fileName}}, importiert am {{date}}, {{count}} Zeile",
+    "imported_other": "{{fileName}}, importiert am {{date}}, {{count}} Zeilen",
+    "untitledFile": "RI",
+    "noList": "Importiere zum Start die Packzettel-CSV der RI von TCGplayer.",
+    "importFile": "RI-CSV importieren",
+    "replaceFile": "RI ersetzen",
+    "noSectionsForGame": "Diese RI enthält keine Karten für das Spiel dieser Vorlage.",
+    "sectionsLabel": "Zu sortierende Abschnitte",
+    "noCondition": "Kein Zustand",
+    "cardCount_one": "{{count}} Karte",
+    "cardCount_other": "{{count}} Karten",
+    "sectionsDescription": "Wähle die Abschnitte, die du einlegst, zum Beispiel nur Near Mint Foil. Ihre Karten werden in RI-Reihenfolge aufgeteilt.",
+    "needBins": "Aktiviere neben dem Auffangfach mindestens zwei Fächer, um die RI aufzuteilen.",
+    "passRange_one": "RI-Zeilen {{first}} bis {{last}}, {{count}} Karte",
+    "passRange_other": "RI-Zeilen {{first}} bis {{last}}, {{count}} Karten",
+    "pileLabel": "Stapel {{pile}}",
+    "sectionHint": "Lege alle Karten der gewählten Abschnitte ein. Jedes Fach erhält den nächsten Abschnitt der RI, in Reihenfolge.",
+    "pileHint": "Lege nur die Karten der RI-Zeilen {{first}} bis {{last}} ein. Sie werden in kleinere Abschnitte auf die Fächer verteilt.",
+    "upLevel": "Eine Ebene zurück",
+    "refeedBin": "Fach erneut einlegen",
+    "refeedBinItem": "Fach {{bin}} (Zeilen {{first}} bis {{last}})",
+    "nextPile": "Nächster Stapel",
+    "confirmTitle": "RI-Zeilen {{first}} bis {{last}} sortieren?",
+    "confirmDescription_one": "Leere zuerst die Fächer und lege dann die {{count}} Karte dieser Zeilen in den Kartenschacht.",
+    "confirmDescription_other": "Leere zuerst die Fächer und lege dann die {{count}} Karten dieser Zeilen in den Kartenschacht.",
+    "cancel": "Abbrechen",
+    "confirm": "Starten"
   }
 }

@@ -1,3 +1,4 @@
+import { BusinessMobileSectionTabs } from "@/features/business/components/business-mobile-section-tabs";
 import { BusinessPageHeader } from "@/features/business/components/business-page-header";
 import { EmptyState } from "@/components/empty-state";
 import { LoadErrorCallout } from "@/components/load-error-callout";
@@ -11,6 +12,8 @@ import { BUSINESS_PICKS_TOUR } from "@/features/business/lib/business-tours";
 import { OrderDetail } from "@/features/business/components/order-detail";
 import { OrderList } from "@/features/business/components/order-list";
 import { OrderSelectionBar } from "@/features/business/components/order-selection-bar";
+import { AssignedToMeToggle } from "@/features/business/components/assigned-to-me-toggle";
+import { useFeatureFlag } from "@/features/feature-flags/api/use-feature-flag";
 import {
   clearActivePickBatch,
   readActivePickBatch,
@@ -19,28 +22,27 @@ import { toast } from "@/lib/toast";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import {
   BUSINESS_LIST_SEARCH_MAX_LENGTH,
-  FULFILMENT_ORDER_STATUSES,
+  BUSINESS_LIST_STATUS_PARAM,
+  FULFILMENT_ORDER_ASSIGNED_TO_ME,
+  FULFILMENT_ORDER_LIST_FILTERS,
+  type FulfilmentOrderListFilter,
   type FulfilmentOrder,
-  type FulfilmentOrderStatus,
 } from "@magic-vault/shared";
 import { BusinessListFilters, BusinessStatusFilter } from "@/features/business/components/business-status-filter";
 import { useRef, useState } from "react";
 import type { SelectToggleOptions } from "@/lib/interfaces/cards";
 import {
-  BUSINESS_LIST_SEARCH_DEBOUNCE_MS,
   ORDER_PARAM,
   PICK_IMPORT_PATH,
   pickBatchPath,
 } from "@/lib/constants/business";
 import { ListSearchInput } from "@/components/list-search-input";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import {
   MOBILE_CIRCLE_BUTTON_CLASS,
   MOBILE_NAV_SCROLL_PADDING_CLASS,
 } from "@/lib/constants/nav";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { cn } from "@/lib/utils";
-import type { OrdersWorkspaceProps } from "@/lib/interfaces/business";
 import {
   IconFileImport,
   IconListCheck,
@@ -51,15 +53,23 @@ import { useServerPagedList } from "@/hooks/use-server-paged-list";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
-export function OrdersWorkspace({ mobileBackToOverview }: OrdersWorkspaceProps) {
+export function OrdersWorkspace() {
   const { t } = useTranslation("business");
   const isMobile = useIsMobile();
   const { orgId, access } = useBusinessAccess();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedParam = searchParams.get(ORDER_PARAM);
   const [listSearch, setListSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<FulfilmentOrderStatus | null>(null);
-  const debouncedListSearch = useDebouncedValue(listSearch.trim(), BUSINESS_LIST_SEARCH_DEBOUNCE_MS);
+  const [statusFilter, setStatusFilter] = useState<FulfilmentOrderListFilter | null>(
+    () =>
+      FULFILMENT_ORDER_LIST_FILTERS.find(
+        (filter) => filter === searchParams.get(BUSINESS_LIST_STATUS_PARAM),
+      ) ?? null,
+  );
+  const debouncedListSearch = listSearch.trim();
+  const tracksPickAssignment = useFeatureFlag("pickAssignment");
+  const [onlyAssignedToMe, setOnlyAssignedToMe] = useState(false);
+  const showsOnlyMine = tracksPickAssignment && onlyAssignedToMe;
   const {
     items: orders,
     pagination,
@@ -67,30 +77,36 @@ export function OrdersWorkspace({ mobileBackToOverview }: OrdersWorkspaceProps) 
     isError,
     refetch,
   } = useServerPagedList(
-    (request) => ordersQueryOptions(orgId, request),
+    (request) => ordersQueryOptions(orgId, request, showsOnlyMine),
     selectedParam,
     debouncedListSearch,
     statusFilter ?? "",
+    showsOnlyMine ? FULFILMENT_ORDER_ASSIGNED_TO_ME : "",
   );
   const listSearchInput = (
-    <BusinessListFilters
-      search={
-        <ListSearchInput
-          value={listSearch}
-          onChange={setListSearch}
-          placeholder={t("search.picksPlaceholder")}
-          maxLength={BUSINESS_LIST_SEARCH_MAX_LENGTH}
-        />
-      }
-      filter={
-        <BusinessStatusFilter<FulfilmentOrderStatus>
-          statuses={FULFILMENT_ORDER_STATUSES}
-          value={statusFilter}
-          onChange={setStatusFilter}
-          labelOf={(status) => t(`status.${status}`)}
-        />
-      }
-    />
+    <>
+      <BusinessListFilters
+        search={
+          <ListSearchInput
+            value={listSearch}
+            onChange={setListSearch}
+            placeholder={t("search.picksPlaceholder")}
+            maxLength={BUSINESS_LIST_SEARCH_MAX_LENGTH}
+          />
+        }
+        filter={
+          <BusinessStatusFilter<FulfilmentOrderListFilter>
+            statuses={FULFILMENT_ORDER_LIST_FILTERS}
+            value={statusFilter}
+            onChange={setStatusFilter}
+            labelOf={(status) => t(`status.${status}`)}
+          />
+        }
+      />
+      {tracksPickAssignment && (
+        <AssignedToMeToggle checked={onlyAssignedToMe} onCheckedChange={setOnlyAssignedToMe} />
+      )}
+    </>
   );
   const selectedGuid = isMobile
     ? (selectedParam ?? undefined)
@@ -217,7 +233,9 @@ export function OrdersWorkspace({ mobileBackToOverview }: OrdersWorkspaceProps) 
               </Button>
             </>
           }
-        />
+        >
+          <BusinessMobileSectionTabs view="picks" />
+        </MobilePageHeader>
         <div
           className={cn(
             "flex min-h-0 flex-1 flex-col",
@@ -225,7 +243,6 @@ export function OrdersWorkspace({ mobileBackToOverview }: OrdersWorkspaceProps) 
           )}
         >
           <div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
-            {mobileBackToOverview}
             {resumeBatch}
             {access?.isLocked && <BusinessUpgradeCallout />}
             <div data-tour="picks-list" className="flex min-h-0 flex-1 flex-col gap-4">
@@ -239,7 +256,7 @@ export function OrdersWorkspace({ mobileBackToOverview }: OrdersWorkspaceProps) 
                 checkedOrderGuids={checkedOrderGuids}
                 onToggleOrderChecked={toggleOrderChecked}
                 search={debouncedListSearch}
-                isFiltered={statusFilter !== null}
+                isFiltered={statusFilter !== null || showsOnlyMine}
               />
             </div>
             {selectionBar()}
@@ -283,7 +300,7 @@ export function OrdersWorkspace({ mobileBackToOverview }: OrdersWorkspaceProps) 
               checkedOrderGuids={checkedOrderGuids}
               onToggleOrderChecked={toggleOrderChecked}
               search={debouncedListSearch}
-              isFiltered={statusFilter !== null}
+              isFiltered={statusFilter !== null || showsOnlyMine}
             />
           </div>
         </section>

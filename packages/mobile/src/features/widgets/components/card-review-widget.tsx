@@ -17,6 +17,7 @@ import {
   monospacedDigit,
   resizable,
   tint,
+  widgetAccentedRenderingMode,
   widgetURL,
 } from "@expo/ui/swift-ui/modifiers";
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
@@ -109,7 +110,7 @@ const cardReviewLayout = (props: CardReviewWidgetProps, environment: WidgetEnvir
         {header}
         <Spacer />
         <HStack spacing={6} modifiers={[accessibilityElement("combine")]}>
-          {isDone ? <Image systemName="checkmark.circle.fill" size={18} color="#15803d" modifiers={[accessibilityHidden()]} /> : null}
+          {isDone ? <Image systemName="checkmark.circle.fill" size={18} color={environment.colorScheme === "dark" ? "#4ade80" : "#15803d"} modifiers={[accessibilityHidden()]} /> : null}
           <Text modifiers={[font({ textStyle: "headline" }), lineLimit(2)]}>
             {isDone ? props.doneTitle : isReady ? props.moreInAppMessage : props.message}
           </Text>
@@ -126,7 +127,7 @@ const cardReviewLayout = (props: CardReviewWidgetProps, environment: WidgetEnvir
         label={props.acceptLabel}
         systemImage="checkmark"
         onPress={acceptCurrentCard}
-        modifiers={[buttonStyle("borderedProminent"), controlSize("small"), tint("#6366f1")]}
+        modifiers={[buttonStyle("borderedProminent"), controlSize("small"), tint("#4f46e5")]}
       />
       <Button
         label={props.laterLabel}
@@ -142,6 +143,7 @@ const cardReviewLayout = (props: CardReviewWidgetProps, environment: WidgetEnvir
       uiImage={currentCard.imageUri}
       modifiers={[
         resizable(),
+        widgetAccentedRenderingMode("fullColor"),
         aspectRatio({ ratio: 0.716, contentMode: "fit" }),
         clipShape("roundedRectangle", 5),
         isMedium ? frame({ maxHeight: 10_000, alignment: "top" }) : frame({ height: 56 }),
@@ -170,7 +172,7 @@ const cardReviewLayout = (props: CardReviewWidgetProps, environment: WidgetEnvir
             systemImage="checkmark"
             label={props.acceptLabel}
             onPress={acceptCurrentCard}
-            modifiers={[buttonStyle("borderedProminent"), controlSize("small"), tint("#6366f1"), labelStyle("iconOnly"), frame({ maxWidth: 10_000 })]}
+            modifiers={[buttonStyle("borderedProminent"), controlSize("small"), tint("#4f46e5"), labelStyle("iconOnly"), frame({ maxWidth: 10_000 })]}
           />
           <Button
             systemImage="clock"

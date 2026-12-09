@@ -1,4 +1,17 @@
 {
+  "rollerCleaning": {
+    "servicePrompt": {
+      "title": "Mark {{name}} as serviced?",
+      "description": "This resets its service reminder in Fleet health, so the card count starts again from now.",
+      "confirm": "Mark serviced",
+      "cancel": "Not now",
+      "serviced": "Service recorded"
+    },
+    "start": "Clean rollers",
+    "stop": "Stop rollers",
+    "activeTitle": "Rollers are spinning",
+    "activeDescription": "Hold a damp, lint-free cloth against the rollers. Press Stop rollers when they are clean."
+  },
   "page": {
     "title": "Sorter setup",
     "subtitle": "Work through these steps in order to get a sorter ready to sort."
@@ -622,6 +635,12 @@
       "body": "These delays control how a card is pushed off this module. The defaults suit most sorters, so only change them if cards are pushed before the paddle is down or the pusher pulls back too early. Hover the info icons for what each one does.",
       "testHint": "Use the push test to watch a full push with these values. It runs on an empty module.",
       "offlineHint": "Push tests need a connected sorter. You can tune these later from Sorter setup."
+    },
+    "finished": {
+      "title": "Sorter set up",
+      "description": "Next, line up the camera on the card, then decide which cards go in which bin.",
+      "cameraSettings": "Camera settings",
+      "sortingRules": "Sorting rules"
     }
   },
   "connectionSettings": {
@@ -686,7 +705,8 @@
       "pusher": "Pushes the card left or right off the platform.",
       "feeder": "Feeds one card from the hopper onto module 1."
     },
-    "xray": "X-ray"
+    "xray": "X-ray",
+    "selectedServoOnly": "Selected servo only"
   },
   "systemBenchmark": {
     "heading": "System benchmark",

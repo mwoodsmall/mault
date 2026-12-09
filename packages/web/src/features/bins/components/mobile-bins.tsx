@@ -3,6 +3,7 @@ import { MobilePageHeader } from "@/components/mobile-page-header";
 import { useBinConfigs } from "@/features/bins/api/use-bin-configs";
 import { AlphabetPanel } from "@/features/bins/components/alphabet-panel";
 import { AutoAssignPanel } from "@/features/bins/components/auto-assign-panel";
+import { OrderSortPanel } from "@/features/bins/components/order-sort-panel";
 import { BinConfigPanel } from "@/features/bins/components/bin-config-panel";
 import { BinList } from "@/features/bins/components/bin-list";
 import { BinRulesMenu } from "@/features/bins/components/bin-rules-menu";
@@ -10,6 +11,8 @@ import { MobilePresetSelector } from "@/features/bins/components/mobile-preset-s
 import { MobileStoragePlan } from "@/features/bins/components/mobile-storage-plan";
 import { PresetDescriptionNote } from "@/features/bins/components/preset-description-note";
 import { RepackPanel } from "@/features/bins/components/repack-panel";
+import { BinBoard } from "@/features/bins/components/bin-board";
+import { useShowsRuleList } from "@/features/bins/api/use-shows-rule-list";
 import {
   MOBILE_BINS_BIN_PARAM,
   MOBILE_BINS_SCREEN_PARAM,
@@ -94,6 +97,8 @@ export function MobileBins() {
       <div className={cn(MOBILE_PAGE_BODY_CLASS, "gap-4")}>{content}</div>
     </div>
   );
+
+  const showsRuleList = useShowsRuleList();
 
   if (screen === "bin" && openBinNumber != null) {
     return (
@@ -190,16 +195,25 @@ export function MobileBins() {
             </div>
           )}
           <AlphabetPanel />
+          <OrderSortPanel />
           <section className="flex flex-col gap-2">
             <h2 className="font-heading text-sm font-semibold text-foreground">
               {t("mobileBins.binsTitle")}
             </h2>
-            <BinList
-              onOpenBin={(binNumber) => {
-                setSelectedBin(binNumber);
-                openScreen({ [MOBILE_BINS_BIN_PARAM]: String(binNumber) });
-              }}
-            />
+            {showsRuleList ? (
+              <BinBoard
+                onOpenBin={(binNumber) =>
+                  openScreen({ [MOBILE_BINS_BIN_PARAM]: String(binNumber) })
+                }
+              />
+            ) : (
+              <BinList
+                onOpenBin={(binNumber) => {
+                  setSelectedBin(binNumber);
+                  openScreen({ [MOBILE_BINS_BIN_PARAM]: String(binNumber) });
+                }}
+              />
+            )}
           </section>
         </>,
       )}

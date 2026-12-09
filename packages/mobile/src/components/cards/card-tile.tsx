@@ -2,12 +2,15 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { CardArt } from "@/components/cards/card-art";
+import { FoilGradient } from "@/components/cards/foil-gradient";
+import { FoilPill } from "@/components/cards/foil-pill";
 import { AppText } from "@/components/ui/app-text";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { useTheme } from "@/hooks/use-theme";
 import { CARD_ASPECT_RATIO, NO_EXTRA_CAPTIONS, NO_LISTED_MARKETPLACES } from "@/lib/constants/collections";
-import { CARD_ART_RADIUS, CARD_THUMBNAIL_RADIUS, RADIUS, SPACING } from "@/lib/constants/theme";
+import { FOIL_FRAME_WIDTH } from "@/lib/constants/ui";
+import { CARD_ART_BADGE_RADIUS, CARD_ART_RADIUS, RADIUS, SPACING } from "@/lib/constants/theme";
 import type { CardTileProps } from "@/lib/interfaces/ui";
 
 export const CardTile = memo(function CardTile({
@@ -17,10 +20,13 @@ export const CardTile = memo(function CardTile({
   extraCaptions = NO_EXTRA_CAPTIONS,
   imageUrl,
   placeholderUrl,
+  isFoil = false,
+  foilType = null,
   quantity,
   listedMarketplaceNames = NO_LISTED_MARKETPLACES,
   isReadyToList = false,
   reviewStatus = null,
+  reroutedLabel = null,
   selected = false,
   disabled = false,
   onPress,
@@ -30,15 +36,19 @@ export const CardTile = memo(function CardTile({
   const { t } = useTranslation();
   const colors = useTheme();
   const isAwaitingListing = isReadyToList && listedMarketplaceNames.length === 0;
+  const hasTopLeftPills = isFoil || isAwaitingListing || listedMarketplaceNames.length > 0;
+  const overlayInset = SPACING.xs + (isFoil ? FOIL_FRAME_WIDTH : 0);
   const accessibilityLabel = [
     name,
-    captionHighlight?.text,
+    captionHighlight?.accessibilityText ?? captionHighlight?.text,
     caption,
     ...extraCaptions,
+    isFoil ? (foilType ?? t("cards.foil")) : null,
     quantity && quantity > 1 ? t("cards.quantity", { count: quantity }) : null,
     ...listedMarketplaceNames.map((marketplace) => t("cards.listedOnMarketplace", { marketplace })),
     isAwaitingListing ? t("cards.readyToList") : null,
     reviewStatus === "reviewed" ? t("cards.reviewed") : reviewStatus === "needsAttention" ? t("cards.needsReview") : null,
+    reroutedLabel,
   ]
     .filter(Boolean)
     .join(", ");
@@ -74,16 +84,35 @@ export const CardTile = memo(function CardTile({
           opacity: disabled ? 0.5 : 1,
         }}
       >
+        {isFoil ? <FoilGradient borderRadius={CARD_ART_RADIUS} /> : null}
         {imageUrl ? (
-          <CardArt imageUrl={imageUrl} placeholderUrl={placeholderUrl} style={{ flex: 1 }} contentFit="cover" />
+          <CardArt
+            imageUrl={imageUrl}
+            placeholderUrl={placeholderUrl}
+            style={
+              isFoil
+                ? { flex: 1, margin: FOIL_FRAME_WIDTH, borderRadius: CARD_ART_RADIUS - FOIL_FRAME_WIDTH, overflow: "hidden" }
+                : { flex: 1 }
+            }
+            contentFit="cover"
+          />
+        ) : null}
+        {!selected && (reviewStatus === "needsAttention" || reroutedLabel) ? (
+          <View
+            accessible={false}
+            style={{ position: "absolute", bottom: overlayInset, left: overlayInset, gap: SPACING.xs, alignItems: "flex-start" }}
+          >
+            {reroutedLabel ? <Pill tone="warning" icon="sorter" label={t("cards.rerouted")} floatsOverCardArt /> : null}
+            {reviewStatus === "needsAttention" ? <Pill tone="warning" icon="help" label={t("cards.needsCheck")} floatsOverCardArt /> : null}
+          </View>
         ) : null}
         {selected ? (
           <View
             accessible={false}
             style={{
               position: "absolute",
-              bottom: SPACING.xs,
-              right: SPACING.xs,
+              bottom: overlayInset,
+              right: overlayInset,
               padding: 2,
               borderRadius: RADIUS.full,
               backgroundColor: colors.primary,
@@ -92,18 +121,15 @@ export const CardTile = memo(function CardTile({
             <Icon name="check" size={12} color={colors.primaryForeground} />
           </View>
         ) : null}
-        {isAwaitingListing ? (
-          <View accessible={false} style={{ position: "absolute", top: SPACING.xs, left: SPACING.xs }}>
-            <Pill tone="info" icon="store" label={t("cards.readyToListShort")} />
-          </View>
-        ) : null}
-        {listedMarketplaceNames.length > 0 ? (
+        {hasTopLeftPills ? (
           <View
             accessible={false}
-            style={{ position: "absolute", top: SPACING.xs, left: SPACING.xs, gap: SPACING.xs }}
+            style={{ position: "absolute", top: overlayInset, left: overlayInset, maxWidth: "80%", gap: SPACING.xs }}
           >
+            {isFoil ? <FoilPill foilType={foilType} floatsOverCardArt /> : null}
+            {isAwaitingListing ? <Pill tone="info" icon="store" label={t("cards.readyToListShort")} floatsOverCardArt /> : null}
             {listedMarketplaceNames.map((marketplace) => (
-              <Pill key={marketplace} tone="success" icon="store" label={marketplace} />
+              <Pill key={marketplace} tone="success" icon="store" label={marketplace} floatsOverCardArt />
             ))}
           </View>
         ) : null}
@@ -111,10 +137,10 @@ export const CardTile = memo(function CardTile({
           <View
             style={{
               position: "absolute",
-              top: SPACING.xs,
-              right: SPACING.xs,
+              top: overlayInset,
+              right: overlayInset,
               paddingHorizontal: SPACING.xs,
-              borderRadius: CARD_THUMBNAIL_RADIUS,
+              borderRadius: CARD_ART_BADGE_RADIUS,
               backgroundColor: colors.background,
               opacity: 0.92,
             }}

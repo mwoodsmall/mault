@@ -1,6 +1,16 @@
 {
+  "mobileMenu": {
+    "searchPlaceholder": "Einstellungen durchsuchen",
+    "noResults": "Keine Einstellungen passen zu „{{query}}“"
+  },
   "title": "Einstellungen",
   "subtitle": "Lege fest, wie deine Organisation arbeitet. Wähle einen Bereich aus, um ihn zu ändern.",
+  "groups": {
+    "organization": "Organisation",
+    "scanning": "Scannen und Sortierer",
+    "selling": "Preise und Verkauf",
+    "connections": "Verbindungen"
+  },
   "sections": {
     "general": "Allgemein",
     "organization": "Organisation",
@@ -10,10 +20,11 @@
     "notifications": "Discord",
     "integrations": "API & Webhooks",
     "pricing": "Preise",
-    "business": "Business",
+    "business": "An- & Verkauf",
     "raspberryPis": "Raspberry Pis",
     "profile": "Profilseite",
-    "ledRules": "LED-Regeln"
+    "ledRules": "LED-Regeln",
+    "lookingFor": "Suchliste"
   },
   "organizations": {
     "heading": "Organisationen"
@@ -106,7 +117,8 @@
     "business": "Lege fest, was Mitglieder sehen und tun dürfen.",
     "raspberry-pis": "Verbinde einen Raspberry-Pi-Sortierer mit dieser Organisation und starte oder stoppe seine Scans von hier aus.",
     "profile": "Deine öffentliche Seite unter mault.xyz/@handle mit deinen Links, Shop-Katalogen und Lieblingskarten.",
-    "led-rules": "Lass die LEDs des Sortierers in einer Farbe leuchten, wenn eine Karte einer Regel entspricht oder beim Scannen etwas passiert."
+    "led-rules": "Lass die LEDs des Sortierers in einer Farbe leuchten, wenn eine Karte einer Regel entspricht oder beim Scannen etwas passiert.",
+    "looking-for": "Karten, die du suchst. Besucher sehen diese Liste auf deinen Tauschlinks und Shop-Katalogen."
   },
   "invites": {
     "heading": "Einladungen"
@@ -193,6 +205,89 @@
       "retry": "Erneut versuchen",
       "started": "Update gestartet",
       "failedToStart": "Das Update konnte nicht gestartet werden."
+    }
+  },
+  "timing": {
+    "heading": "Scan-Zeitdiagnose",
+    "description": "Scan-Schritte vorübergehend aufzeichnen, um langsame Scans zu untersuchen. Standardmäßig aus. Änderungen werden sofort für diese Organisation gespeichert. Browser-Scanner übernehmen sie beim erneuten Öffnen oder Fokussieren.",
+    "retention": "Die neuesten {{count}} Einträge bleiben im Serverspeicher. Bei einem Serverneustart oder beim Leeren des Diagnose-Caches werden die Aufzeichnung deaktiviert und die Berichte gelöscht.",
+    "reportTitle": "Scan-Zeitbericht",
+    "reportDescription": "Eine Sitzung auswählen, um die Zeiten der Schritte und einzelner Karten zu vergleichen.",
+    "view": "Zeitbericht anzeigen",
+    "toggle": "Zeitaufzeichnung aktivieren",
+    "loadFailed": "Die Scan-Zeitdiagnose konnte nicht geladen werden.",
+    "saveFailed": "Die Zeitaufzeichnung konnte nicht geändert werden. Erneut versuchen.",
+    "clearFailed": "Der Zeitbericht konnte nicht gelöscht werden.",
+    "refresh": "Aktualisieren",
+    "download": "Bericht herunterladen",
+    "clear": "Einträge löschen",
+    "session": "Scan-Sitzung",
+    "empty": "Noch keine Zeiteinträge. Aufzeichnung aktivieren, Karten scannen und den Bericht aktualisieren.",
+    "dropped": "{{count}} ältere Einträge wurden entfernt, um das Berichtslimit einzuhalten.",
+    "recorded": "{{cards}} Karteneinträge · {{records}} Einträge insgesamt",
+    "latency": "Zeit pro Karte",
+    "stageSummary": "Zeiten der Schritte",
+    "cardDetails": "Kartendetails",
+    "cardTimeline": "Zeitablauf der Karte",
+    "showMore": "20 weitere Einträge anzeigen",
+    "overlap": "Schritte überlappen und sind verschachtelt; ihre Zeiten nicht addieren. Durchschnittswerte berücksichtigen nur Karten mit diesem Schritt. Bei vorgezogener Zuführung beginnt die Messung nach der Zuführungsbestätigung. Die Sortierzeit endet mit der Bestätigung, nicht an einem separaten Positionssensor.",
+    "measurement": "Messgröße",
+    "cards": "Karten",
+    "average": "Durchschnitt",
+    "median": "Median",
+    "p95": "95. Perzentil",
+    "slowest": "Langsamste",
+    "stage": "Schritt",
+    "calls": "Messungen",
+    "start": "Beginn bei",
+    "duration": "Dauer",
+    "result": "Ergebnis",
+    "sortedAtMs": "Bis zur Sortierbestätigung",
+    "totalMs": "Bis zum Ablaufabschluss",
+    "card": "Karte",
+    "bin": "Fach",
+    "scan": "Scan",
+    "origin": "Messbeginn",
+    "pending": "Bei der Aufzeichnung noch aktiv",
+    "truncated": "Das Messlimit dieser Karte wurde erreicht; einige Schritte fehlen.",
+    "sources": {
+      "host": "Host-Scanner",
+      "browser": "Browser-Scanner"
+    },
+    "origins": {
+      "feed-request": "Zuführungsanfrage",
+      "pipelined-feed-confirmed": "Vorgezogene Zuführung bestätigt",
+      "browser-capture": "Browser-Aufnahme"
+    },
+    "outcomes": {
+      "matched": "Erkannt",
+      "unmatched": "Nicht erkannt",
+      "control": "Steuerkarte",
+      "removal": "Entnahme",
+      "duplicate": "Duplikat",
+      "stopped": "Gestoppt",
+      "failed": "Fehlgeschlagen",
+      "incomplete": "Unvollständig",
+      "abandoned": "Verworfen",
+      "ok": "OK"
+    },
+    "stages": {
+      "feed": "Zuführung / gepuffertes Ergebnis",
+      "captureAndSettle": "Kameraaufnahme und Beruhigung",
+      "decode": "Kamerabild dekodieren",
+      "detectCorners": "Kartenecken erkennen",
+      "dewarpAndEncode": "Bild entzerren und kodieren",
+      "detectAndDewarp": "Karte erkennen und entzerren",
+      "embedding": "Bild-Embedding erstellen",
+      "imageSearch": "Bildsuche (einschließlich Embedding)",
+      "ocrAndTextSearch": "OCR und Textsuche",
+      "identify": "Erkennung / gepuffertes Ergebnis",
+      "readControl": "Steuer-QR-Code prüfen",
+      "foilNudge": "Foil-Prüfung / Bewegung",
+      "plan": "Zielfach auswählen",
+      "route": "Sortierbestätigung",
+      "persist": "Scan speichern",
+      "pauseOrRefresh": "Pause / Einstellungen aktualisieren"
     }
   }
 }

@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { INTAKE_LOT_STATUSES, type IntakeLotStatus } from "@magic-vault/shared";
+import { INTAKE_LOT_STATUSES, bulkJobLabel, bulkJobPercent, type IntakeLotStatus } from "@magic-vault/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
@@ -30,6 +30,7 @@ import {
   BUSINESS_LIST_SKELETON_ROWS,
   BUSINESS_STATUS_TONES,
   BUY_SOURCE_ICONS,
+  INTAKE_STATUS_ICONS,
 } from "@/lib/constants/business";
 import { SPACING } from "@/lib/constants/theme";
 import type { BusinessListViewProps, IntakeLotRowProps } from "@/lib/interfaces/business";
@@ -37,23 +38,39 @@ import type { BusinessListViewProps, IntakeLotRowProps } from "@/lib/interfaces/
 function IntakeLotRow({ lot, onPress, onPressIn }: IntakeLotRowProps) {
   const { t, i18n } = useTranslation();
   const { format } = usePricing();
-  const offer = lot.status === "accepted" ? lot.paidTotal : lot.sourceType === "opened" ? null : lot.cashOffer;
+  const amount = lot.status === "accepted" ? lot.paidTotal : lot.sourceType === "opened" ? null : lot.cashOffer;
   return (
     <ListRow
       icon={BUY_SOURCE_ICONS[lot.sourceType]}
       title={lot.customerName}
-      subtitle={`${t("business.intake.rowDetails", { count: lot.cardCount, collection: lot.collectionName })}\n${new Date(
-        lot.createdAt,
-      ).toLocaleDateString(i18n.language, { dateStyle: "medium" })}`}
-      subtitleNumberOfLines={2}
+      subtitle={t("business.intake.rowSummary", {
+        count: lot.cardCount,
+        date: new Date(lot.createdAt).toLocaleDateString(i18n.language, { dateStyle: "medium" }),
+      })}
       right={
         <View style={{ alignItems: "flex-end", gap: SPACING.xs, flexShrink: 0 }}>
-          {offer != null ? (
-            <AppText weight="semibold" numberOfLines={1}>
-              {format(offer)}
+          {amount != null ? (
+            <AppText weight="semibold" numberOfLines={1} style={{ fontVariant: ["tabular-nums"] }}>
+              {format(amount)}
             </AppText>
           ) : null}
-          <Pill label={t(`business.status.${lot.status}`)} tone={BUSINESS_STATUS_TONES[lot.status]} />
+          {lot.bulkJob?.hasFailed ? (
+            <Pill label={t("bulkJobs.stopped")} tone="destructive" icon="warning" />
+          ) : lot.bulkJob ? (
+            <Pill
+              label={t(`bulkJobs.status.${bulkJobLabel(lot.bulkJob)}`, {
+                percent: bulkJobPercent(lot.bulkJob),
+              })}
+              tone="info"
+              icon="refresh"
+            />
+          ) : (
+            <Pill
+              label={t(`business.status.${lot.status}`)}
+              tone={BUSINESS_STATUS_TONES[lot.status]}
+              icon={INTAKE_STATUS_ICONS[lot.status]}
+            />
+          )}
         </View>
       }
       accessibilityHint={t("business.intake.openHint")}
@@ -88,7 +105,7 @@ export function IntakeLotsView({ canAct }: BusinessListViewProps) {
   );
   const prefetchIntakeLot = (guid: string) => {
     void queryClient.prefetchQuery(intakeLotQueryOptions(guid));
-    void queryClient.prefetchInfiniteQuery(intakeLotCardsQueryOptions(guid, false));
+    void queryClient.prefetchInfiniteQuery(intakeLotCardsQueryOptions(guid));
   };
   const items = lots.data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -96,7 +113,7 @@ export function IntakeLotsView({ canAct }: BusinessListViewProps) {
     return (
       <View style={{ gap: SPACING.md }}>
         {searchInput}
-        <ListSkeleton rows={BUSINESS_LIST_SKELETON_ROWS} hasSubtitle subtitleLines={2} />
+        <ListSkeleton rows={BUSINESS_LIST_SKELETON_ROWS} hasSubtitle />
       </View>
     );
   }

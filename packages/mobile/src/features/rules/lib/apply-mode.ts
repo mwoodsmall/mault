@@ -1,4 +1,4 @@
-import { SCAN_RULE_GAME_FIELD, type BinConfig, type BinSet } from "@magic-vault/shared";
+import { alphabetIgnoredWordsFromText, SCAN_RULE_GAME_FIELD, type BinConfig, type BinSet } from "@magic-vault/shared";
 import {
   saveBinConfig,
   setAlphabetConfig,
@@ -6,6 +6,7 @@ import {
   setChaosMode,
   setRepackConfig,
   setMatchGames,
+  setOrderSortConfig,
   setScanOnly,
   setFillStorageLocations,
   setResortMode,
@@ -37,6 +38,8 @@ async function turnOff(set: BinSet, mode: BinSetMode): Promise<BinSet[] | null> 
       });
     case "alphabet":
       return setAlphabetConfig(set.guid, { isAlphabetMode: false, pass: 0, prefix: "" });
+    case "order-sort":
+      return setOrderSortConfig(set.guid, { isOrderSortMode: false });
     case "chaos":
       return setChaosMode(set.guid, { isChaosMode: false, chaosBinSize: set.chaosBinSize });
     default:
@@ -104,9 +107,17 @@ export async function applyMode(
         if (lastBin && !lastBin.isCatchAll) await saveCatchAll(lastBin, gameGuid);
       }
       break;
-    case "alphabet":
+    case "alphabet": {
+      const ignoredWords = alphabetIgnoredWordsFromText(values.alphabetIgnoredWordsText);
+      if (modeChanged || ignoredWords.join("\n") !== set.alphabetIgnoredWords.join("\n")) {
+        latest = await setAlphabetConfig(set.guid, { isAlphabetMode: true, pass: 0, prefix: "", ignoredWords });
+        if (modeChanged && lastBin && !hasCatchAll) await saveCatchAll(lastBin, gameGuid);
+      }
+      break;
+    }
+    case "order-sort":
       if (modeChanged) {
-        latest = await setAlphabetConfig(set.guid, { isAlphabetMode: true, pass: 0, prefix: "" });
+        latest = await setOrderSortConfig(set.guid, { isOrderSortMode: true });
         if (lastBin && !hasCatchAll) await saveCatchAll(lastBin, gameGuid);
       }
       break;

@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  salesMarginPercent,
-  salesReportFiltersFrom,
-} from "@/features/business/lib/sales-report";
+import { salesMarginPercent } from "@magic-vault/shared";
+import { salesReportFiltersFrom } from "@/features/business/lib/sales-report";
 
 const TODAY = new Date(2026, 10, 22);
 
@@ -12,6 +10,7 @@ describe("salesReportFiltersFrom", () => {
       from: "2026-10-24",
       to: "2026-11-22",
       buyGuid: null,
+      search: "",
     });
   });
 
@@ -20,6 +19,7 @@ describe("salesReportFiltersFrom", () => {
       from: "",
       to: "",
       buyGuid: "abc",
+      search: "",
     });
   });
 
@@ -28,6 +28,7 @@ describe("salesReportFiltersFrom", () => {
       from: "",
       to: "2026-11-01",
       buyGuid: null,
+      search: "",
     });
   });
 });

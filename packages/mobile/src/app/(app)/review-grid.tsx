@@ -10,9 +10,12 @@ import {
   CARD_CONDITIONS,
   CARD_LANGUAGES,
   cardFoilTypeOptions,
+  checkLanguagePrintingAvailability,
   cardStampOptionsFor,
   isCardCondition,
+  usesEditionStamps,
   isCardLanguage,
+  collectAllReviewCards,
   reviewGridAttributesOf,
   reviewGridAttributeUpdate,
   type ReviewGridAttributes,
@@ -33,8 +36,11 @@ import {
   storageReviewGridQueryOptions,
 } from "@/features/cards/api/review-grid";
 import { useReviewAutoCheck } from "@/features/cards/api/use-review-auto-check";
+import { loadCardLanguagePrintingAvailability } from "@/features/collections/api/collection-cards";
 import { ReviewGridTile } from "@/features/cards/components/review-grid-tile";
 import { ReviewGridTileSkeleton } from "@/features/cards/components/review-grid-tile-skeleton";
+import { billingQueryOptions } from "@/features/org/api/billing";
+import { useActiveOrgId } from "@/hooks/use-org";
 import { useTheme } from "@/hooks/use-theme";
 import { usePanelWidth } from "@/hooks/use-panel-width";
 import { REVIEW_GRID_SKELETON_SINGLE_COLUMN_TILE_COUNT, REVIEW_GRID_WIDE_MIN_WIDTH } from "@/lib/constants/cards";
@@ -47,6 +53,9 @@ export default function ReviewGridScreen() {
   const { t } = useTranslation();
   const colors = useTheme();
   const queryClient = useQueryClient();
+  const activeOrgId = useActiveOrgId();
+  const billing = useQuery(billingQueryOptions(activeOrgId));
+  const areYugiohEditionsEnabled = billing.data?.featureFlags?.yugiohEditions === true;
   const width = usePanelWidth();
   const columns = width >= REVIEW_GRID_WIDE_MIN_WIDTH ? 2 : 1;
   const collectionReview = useQuery({ ...collectionReviewGridQueryOptions(guid ?? ""), enabled: !storageGuid });
@@ -54,8 +63,11 @@ export default function ReviewGridScreen() {
   const review = storageGuid ? storageReview : collectionReview;
   const [hiddenScanIds, setHiddenScanIds] = useState<Set<string>>(new Set());
   const [acceptFailedCount, setAcceptFailedCount] = useState(0);
+  const [acceptedCount, setAcceptedCount] = useState(0);
+  const [isAcceptingEverything, setIsAcceptingEverything] = useState(false);
   const [attributeDrafts, setAttributeDrafts] = useState<Record<string, ReviewGridAttributes>>({});
   const [attributePicker, setAttributePicker] = useState<ReviewGridAttributePicker | null>(null);
+  const [unavailableLanguages, setUnavailableLanguages] = useState<Record<string, string>>({});
   const savedAttributesOf = (card: ReviewGridCard) => reviewGridAttributesOf(card, t("cardDetail.foil"));
   const attributesOf = (card: ReviewGridCard) => attributeDrafts[card.scanId] ?? savedAttributesOf(card);
   const updateSet = (setter: typeof setHiddenScanIds, scanIds: string[], included: boolean) =>
@@ -68,16 +80,20 @@ export default function ReviewGridScreen() {
       return next;
     });
 
+  const loadReviewCardPage = storageGuid
+    ? (page: number) => loadStorageReviewCardPage(storageGuid, page)
+    : guid
+      ? (page: number) => loadCollectionReviewCardPage(guid, page)
+      : undefined;
   const autoCheck = useReviewAutoCheck({
     cards: review.data?.cards ?? [],
     hiddenScanIds,
     remainingTotal: review.data?.total ?? 0,
-    loadReviewCardPage: storageGuid
-      ? (page) => loadStorageReviewCardPage(storageGuid, page)
-      : guid
-        ? (page) => loadCollectionReviewCardPage(guid, page)
-        : undefined,
-    onConfirmed: (scanIds) => updateSet(setHiddenScanIds, scanIds, true),
+    loadReviewCardPage,
+    onConfirmed: (scanIds) => {
+      updateSet(setHiddenScanIds, scanIds, true);
+      setAcceptedCount((previous) => previous + scanIds.length);
+    },
     onFinished: () => void review.refetch(),
   });
   const cards = autoCheck.cards;
@@ -111,9 +127,10 @@ export default function ReviewGridScreen() {
       false,
     );
     setAcceptFailedCount(failed.length);
-    const acceptedCount = cardsToAccept.length - failed.length;
-    if (acceptedCount > 0) {
-      AccessibilityInfo.announceForAccessibility(t("reviewGrid.accepted", { count: acceptedCount }));
+    const newlyAcceptedCount = cardsToAccept.length - failed.length;
+    setAcceptedCount((previous) => previous + newlyAcceptedCount);
+    if (newlyAcceptedCount > 0) {
+      AccessibilityInfo.announceForAccessibility(t("reviewGrid.accepted", { count: newlyAcceptedCount }));
     }
   };
 
@@ -129,6 +146,32 @@ export default function ReviewGridScreen() {
       [
         { text: t("common.cancel"), style: "cancel" },
         { text: t("reviewGrid.acceptAll", { count: cardsToAccept.length }), onPress: () => void accept(cardsToAccept) },
+      ],
+    );
+  };
+
+  const canAcceptEverything = !!loadReviewCardPage && remaining > visibleCards.length;
+
+  const acceptEverything = async () => {
+    if (!loadReviewCardPage) return;
+    setIsAcceptingEverything(true);
+    try {
+      const everyCard = await collectAllReviewCards(cards, hiddenScanIds, remaining, loadReviewCardPage);
+      await accept(everyCard);
+    } catch {
+      Alert.alert(t("reviewGrid.acceptEverythingFailed"));
+    } finally {
+      setIsAcceptingEverything(false);
+    }
+  };
+
+  const confirmAcceptEverything = () => {
+    Alert.alert(
+      t("reviewGrid.acceptEverythingConfirmTitle", { count: remaining }),
+      t("reviewGrid.acceptEverythingConfirmDescription"),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("reviewGrid.acceptEverything", { count: remaining }), onPress: () => void acceptEverything() },
       ],
     );
   };
@@ -157,8 +200,11 @@ export default function ReviewGridScreen() {
             ),
           ],
           stamp: [
-            { value: "", label: t("cardDetail.stampNone") },
-            ...cardStampOptionsFor(attributePicker.card.card, pickerAttributes.stamp).map((option) => ({
+            {
+              value: "",
+              label: usesEditionStamps(attributePicker.card.card) ? t("cardDetail.editionNone") : t("cardDetail.stampNone"),
+            },
+            ...cardStampOptionsFor(attributePicker.card.card, pickerAttributes.stamp, areYugiohEditionsEnabled).map((option) => ({
               value: option,
               label: option,
             })),
@@ -172,21 +218,46 @@ export default function ReviewGridScreen() {
       : [];
   const pickerTitles = {
     foilType: t("cardDetail.foil"),
-    stamp: t("cardDetail.stamp"),
+    stamp: attributePicker && usesEditionStamps(attributePicker.card.card) ? t("cardDetail.edition") : t("cardDetail.stamp"),
     condition: t("cardDetail.condition"),
     language: t("cardDetail.language"),
+  };
+  const chooseLanguage = async (card: ReviewGridCard, language: string) => {
+    const isAvailable = await checkLanguagePrintingAvailability(() =>
+      loadCardLanguagePrintingAvailability(card.collectionGuid, card.scanId, language),
+    );
+    setUnavailableLanguages((previous) => {
+      const next = { ...previous };
+      if (isAvailable) delete next[card.scanId];
+      else next[card.scanId] = language;
+      return next;
+    });
+    if (!isAvailable) return;
+    setAttributeDrafts((previous) => ({
+      ...previous,
+      [card.scanId]: { ...(previous[card.scanId] ?? savedAttributesOf(card)), language },
+    }));
+  };
+  const languageErrorOf = (card: ReviewGridCard) => {
+    const language = unavailableLanguages[card.scanId];
+    return language
+      ? t("cardDetail.languagePrintingUnavailable", { language: LANGUAGE_LABELS[language] ?? language })
+      : null;
   };
   const choosePickerOption = (value: string) => {
     if (!attributePicker || !pickerAttributes) return;
     const { card, field } = attributePicker;
+    if (field === "language") {
+      setAttributePicker(null);
+      void chooseLanguage(card, value);
+      return;
+    }
     const next: ReviewGridAttributes =
       field === "condition"
         ? isCardCondition(value)
           ? { ...pickerAttributes, condition: value }
           : pickerAttributes
-        : field === "language"
-          ? { ...pickerAttributes, language: value }
-          : { ...pickerAttributes, [field]: value === "" ? null : value };
+        : { ...pickerAttributes, [field]: value === "" ? null : value };
     setAttributeDrafts((previous) => ({ ...previous, [card.scanId]: next }));
     setAttributePicker(null);
   };
@@ -264,6 +335,15 @@ export default function ReviewGridScreen() {
                 onPress={confirmAcceptAll}
               />
             ) : null}
+            {canAcceptEverything ? (
+              <Button
+                variant="secondary"
+                label={t("reviewGrid.acceptEverything", { count: remaining })}
+                loading={isAcceptingEverything}
+                disabled={isAcceptingEverything}
+                onPress={confirmAcceptEverything}
+              />
+            ) : null}
             {review.isError ? (
               <Callout
                 tone="destructive"
@@ -289,8 +369,12 @@ export default function ReviewGridScreen() {
             <EmptyState
               icon="success"
               title={t("reviewGrid.doneTitle")}
-              description={t("reviewGrid.doneDescription")}
-              action={<Button variant="secondary" label={t("reviewGrid.done")} onPress={() => router.back()} />}
+              description={
+                acceptedCount > 0
+                  ? t("reviewGrid.doneAccepted", { count: acceptedCount })
+                  : t("reviewGrid.doneDescription")
+              }
+              action={<Button label={t("reviewGrid.done")} onPress={() => router.back()} />}
             />
           )
         }
@@ -300,12 +384,14 @@ export default function ReviewGridScreen() {
               card={item}
               attributes={attributesOf(item)}
               onPickAttribute={(field) => setAttributePicker({ card: item, field })}
+              languageError={languageErrorOf(item)}
               onAccept={() => void accept([item])}
               onCorrect={() =>
                 router.push({ pathname: "/card/[scanId]", params: { scanId: item.scanId, guid: item.collectionGuid } })
               }
               autoCheckOutcome={autoCheck.outcomes.get(item.scanId)}
               isAutoChecking={autoCheck.checkingScanIds.has(item.scanId)}
+              areEditionsEnabled={areYugiohEditionsEnabled}
             />
           </View>
         )}

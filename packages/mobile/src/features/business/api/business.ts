@@ -21,6 +21,7 @@ import {
   type FulfilmentOrderInput,
   type FulfilmentOrderUpdateInput,
   type IntakeAcceptInput,
+  type BulkJobQueued,
   type IntakeCancelInput,
   type IntakeLot,
   type IntakeLotCard,
@@ -33,6 +34,10 @@ import {
   type OrderLineSubstitute,
   type OrderLineSubstituteInput,
   type OrderPickedInput,
+  type OrderAssigneeInput,
+  type PickAssignee,
+  FULFILMENT_ORDER_ASSIGNED_TO_ME,
+  FULFILMENT_ORDER_ASSIGNEE_PARAM,
   type PagedList,
   type Result,
 } from "@magic-vault/shared";
@@ -46,11 +51,11 @@ import {
   BUSINESS_OVERVIEW_QUERY_KEY,
   BUSINESS_LIST_PAGE_SIZE,
   BUSINESS_ORDERS_QUERY_KEY,
-  INTAKE_LIVE_REFETCH_MS,
   INTAKE_LOT_CARDS_PAGE_SIZE,
 } from "@/lib/constants/business";
 import { QUERY_STALE_MS } from "@/lib/constants/query";
 import type { MobileCardReservationTarget, SalesReportFilter } from "@/lib/interfaces/business";
+import { withQueuedBulkJob } from "@/features/bulk-jobs/lib/queued-bulk-jobs";
 
 function nextPageOf<T>(last: PagedList<T>, pages: PagedList<T>[]): number | undefined {
   return pages.reduce((sum, page) => sum + page.items.length, 0) < last.total ? pages.length + 1 : undefined;
@@ -92,18 +97,12 @@ export const businessOverviewQueryOptions = (orgId: string | null) =>
 export const openIntakeLotsQueryOptions = (
   orgId: string | null,
   enabled: boolean,
-  pollWhileCollectionHasOpenBuy: string | null,
 ) =>
   queryOptions({
     queryKey: [...BUSINESS_INTAKE_QUERY_KEY, "open", orgId] as const,
     queryFn: () => unwrap(apiGet<Result<IntakeLot[]>>("/api/business/intake/open")),
     enabled: !!orgId && enabled,
     staleTime: QUERY_STALE_MS,
-    refetchInterval: (query) =>
-      pollWhileCollectionHasOpenBuy &&
-      query.state.data?.some((lot) => lot.collectionGuid === pollWhileCollectionHasOpenBuy)
-        ? INTAKE_LIVE_REFETCH_MS
-        : false,
   });
 
 export const unmovedBuysQueryOptions = (orgId: string | null, enabled: boolean) =>
@@ -124,11 +123,12 @@ export const buyPerformanceQueryOptions = (guid: string | undefined, enabled: bo
 
 export const salesReportQueryOptions = (orgId: string | null, filter: SalesReportFilter) =>
   infiniteQueryOptions({
-    queryKey: [...BUSINESS_SALES_QUERY_KEY, orgId, filter.fromDay, filter.buyGuid] as const,
+    queryKey: [...BUSINESS_SALES_QUERY_KEY, orgId, filter.fromDay, filter.buyGuid, filter.search] as const,
     queryFn: ({ pageParam }) => {
       const params = new URLSearchParams({ page: String(pageParam) });
       if (filter.fromDay) params.set(SALES_REPORT_FROM_PARAM, filter.fromDay);
       if (filter.buyGuid) params.set(SALES_REPORT_BUY_PARAM, filter.buyGuid);
+      if (filter.search) params.set(BUSINESS_LIST_SEARCH_PARAM, filter.search);
       return unwrap(apiGet<Result<SalesReport>>(`/api/business/sales?${params}`));
     },
     initialPageParam: 1,
@@ -151,10 +151,9 @@ export const intakeLotQueryOptions = (guid: string | undefined) =>
     queryKey: [...BUSINESS_INTAKE_QUERY_KEY, "lot", guid] as const,
     queryFn: () => unwrap(apiGet<Result<IntakeLotDetail>>(`/api/business/intake/${guid}`)),
     enabled: !!guid,
-    refetchInterval: (query) => (query.state.data?.status === "open" ? INTAKE_LIVE_REFETCH_MS : false),
   });
 
-export const intakeLotCardsQueryOptions = (guid: string | undefined, isOpen: boolean) =>
+export const intakeLotCardsQueryOptions = (guid: string | undefined) =>
   infiniteQueryOptions({
     queryKey: [...BUSINESS_INTAKE_QUERY_KEY, "lot-cards", guid] as const,
     queryFn: ({ pageParam }) =>
@@ -166,23 +165,35 @@ export const intakeLotCardsQueryOptions = (guid: string | undefined, isOpen: boo
     initialPageParam: 1,
     getNextPageParam: nextPageOf<IntakeLotCard>,
     enabled: !!guid,
-    refetchInterval: isOpen ? INTAKE_LIVE_REFETCH_MS : false,
   });
 
 export function createIntakeLot(input: IntakeLotInput): Promise<{ guid: string }> {
   return unwrap(apiPost<Result<{ guid: string }>>("/api/business/intake", input));
 }
 
-export function acceptIntakeLot(guid: string, input: IntakeAcceptInput): Promise<null> {
-  return unwrapOr(apiPost<Result<null>>(`/api/business/intake/${guid}/accept`, input), null);
+export function acceptIntakeLot(guid: string, input: IntakeAcceptInput): Promise<BulkJobQueued | null> {
+  return unwrapOr(
+    withQueuedBulkJob(apiPost<Result<BulkJobQueued | null>>(`/api/business/intake/${guid}/accept`, input)),
+    null,
+  );
 }
 
-export function transferIntakeLot(guid: string, input: IntakeTransferInput): Promise<IntakeTransferResult> {
-  return unwrap(apiPost<Result<IntakeTransferResult>>(`/api/business/intake/${guid}/transfer`, input));
+export function transferIntakeLot(
+  guid: string,
+  input: IntakeTransferInput,
+): Promise<IntakeTransferResult & BulkJobQueued> {
+  return unwrap(
+    withQueuedBulkJob(
+      apiPost<Result<IntakeTransferResult & BulkJobQueued>>(`/api/business/intake/${guid}/transfer`, input),
+    ),
+  );
 }
 
-export function cancelIntakeLot(guid: string, input: IntakeCancelInput): Promise<null> {
-  return unwrapOr(apiPost<Result<null>>(`/api/business/intake/${guid}/cancel`, input), null);
+export function cancelIntakeLot(guid: string, input: IntakeCancelInput): Promise<BulkJobQueued | null> {
+  return unwrapOr(
+    withQueuedBulkJob(apiPost<Result<BulkJobQueued | null>>(`/api/business/intake/${guid}/cancel`, input)),
+    null,
+  );
 }
 
 export function deleteIntakeLot(guid: string): Promise<null> {
@@ -194,12 +205,17 @@ export const ordersQueryOptions = (
   enabled: boolean,
   search = "",
   status: FulfilmentOrderStatus | null = null,
+  onlyAssignedToMe = false,
 ) =>
   infiniteQueryOptions({
-    queryKey: [...BUSINESS_ORDERS_QUERY_KEY, "list", orgId, search, status] as const,
+    queryKey: [...BUSINESS_ORDERS_QUERY_KEY, "list", orgId, search, status, onlyAssignedToMe] as const,
     queryFn: ({ pageParam }) =>
       unwrap(
-        apiGet<Result<PagedList<FulfilmentOrder>>>(`/api/business/orders?${businessListParams(pageParam, search, status)}`),
+        apiGet<Result<PagedList<FulfilmentOrder>>>(
+          `/api/business/orders?${businessListParams(pageParam, search, status)}${
+            onlyAssignedToMe ? `&${FULFILMENT_ORDER_ASSIGNEE_PARAM}=${FULFILMENT_ORDER_ASSIGNED_TO_ME}` : ""
+          }`,
+        ),
       ),
     initialPageParam: 1,
     getNextPageParam: nextPageOf<FulfilmentOrder>,
@@ -235,6 +251,18 @@ export function updateOrder(guid: string, input: FulfilmentOrderUpdateInput): Pr
 
 export function allocateOrder(guid: string): Promise<null> {
   return unwrapOr(apiPost<Result<null>>(`/api/business/orders/${guid}/allocate`), null);
+}
+
+export const pickAssigneesQueryOptions = (orgId: string | null, enabled: boolean) =>
+  queryOptions({
+    queryKey: [...BUSINESS_ORDERS_QUERY_KEY, "assignees", orgId] as const,
+    queryFn: () => unwrap(apiGet<Result<PickAssignee[]>>("/api/business/pick-assignees")),
+    enabled: !!orgId && enabled,
+    staleTime: QUERY_STALE_MS,
+  });
+
+export function assignOrder(guid: string, input: OrderAssigneeInput): Promise<null> {
+  return unwrapOr(apiPut<Result<null>>(`/api/business/orders/${guid}/assignee`, input), null);
 }
 
 export function setOrderPicked(guid: string, input: OrderPickedInput): Promise<null> {

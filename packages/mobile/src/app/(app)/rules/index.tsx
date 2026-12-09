@@ -25,10 +25,14 @@ import { useBinRulesTransfer } from "@/features/rules/api/use-bin-rules-transfer
 import { usePresetPicker } from "@/features/rules/api/use-preset-picker";
 import { useRulesData } from "@/features/rules/api/use-rules-data";
 import { AlphabetPassCard } from "@/features/rules/components/alphabet-pass-card";
+import { OrderSortCard } from "@/features/rules/components/order-sort-card";
 import { PresetStageCard } from "@/features/rules/components/preset-stage-card";
 import { BinRow } from "@/features/rules/components/bin-row";
-import { binModeSummaries } from "@/features/rules/lib/rules";
-import { binSetMode } from "@magic-vault/shared";
+import { RuleListSection } from "@/features/rules/components/rule-list-section";
+import { useRulesBuilderEnabled } from "@/features/rules/api/use-rules-builder-enabled";
+import { binModeSummaries, ruleWarningText } from "@/features/rules/lib/rules";
+import { binSetMode, collectionGameLabel, findRuleWarnings } from "@magic-vault/shared";
+import { useScanTarget } from "@/features/collections/api/use-scan-target";
 import { useActiveOrgId } from "@/hooks/use-org";
 import { SPACING } from "@/lib/constants/theme";
 
@@ -38,7 +42,15 @@ export default function RulesScreen() {
   const { collection, sets, activeSet, bins, fieldDefinitions } = data;
   const mode = binSetMode(activeSet);
   const summaries = binModeSummaries(activeSet, mode, bins, t);
+  const usesBuilder = useRulesBuilderEnabled();
+  const ruleWarnings =
+    usesBuilder && activeSet
+      ? findRuleWarnings(bins).filter((warning) => warning.kind === "noCatchAll" || mode === "rules")
+      : [];
+  const showsRuleList = usesBuilder && mode === "rules";
   const [pickerOpen, setPickerOpen] = useState(false);
+  const { collections, setScanTargetGuid } = useScanTarget();
+  const [collectionPickerOpen, setCollectionPickerOpen] = useState(false);
   const picker = usePresetPicker();
   const [menuOpen, setMenuOpen] = useState(false);
   const [workflowPickerOpen, setWorkflowPickerOpen] = useState(false);
@@ -125,11 +137,12 @@ export default function RulesScreen() {
     >
       {data.isError && !hasLoadFailedWithoutData ? <Callout tone="destructive" title={t("rules.loadFailed")} /> : null}
       {picker.isError ? <Callout tone="destructive" title={t("rules.activateFailed")} /> : null}
-      {remove.isError ? <Callout tone="destructive" title={t("rules.presetMenu.deleteFailed")} /> : null}
+      {remove.isError ? <Callout tone="destructive" title={t("rules.presetMenu.deleteFailed")} error={remove.error} /> : null}
 
       {hasLoadFailedWithoutData ? (
         <QueryErrorState
           title={t("rules.loadFailed")}
+          error={data.error}
           onRetry={() => void data.refetch()}
           isRetrying={data.isRefetching}
         />
@@ -147,7 +160,13 @@ export default function RulesScreen() {
           icon="collections"
           title={t("rules.noCollectionTitle")}
           description={t("rules.noCollectionDescription")}
-          action={<Button variant="secondary" label={t("scan.chooseCollection")} onPress={() => router.navigate("/collections")} />}
+          action={
+            <Button
+              variant="secondary"
+              label={t("scan.chooseCollection")}
+              onPress={() => (collections.length > 0 ? setCollectionPickerOpen(true) : router.push("/collection-new"))}
+            />
+          }
         />
       ) : !collection.game ? (
         <Callout tone="warning" title={t("rules.noGameTitle")} description={t("rules.noGameDescription")} />
@@ -211,9 +230,27 @@ export default function RulesScreen() {
             </ListGroup>
           ) : null}
           {mode === "alphabet" && activeSet?.isActive ? <AlphabetPassCard set={activeSet} bins={bins} /> : null}
+          {mode === "order-sort" && activeSet?.isActive ? <OrderSortCard set={activeSet} bins={bins} /> : null}
           {activeSet?.isActive ? <PresetStageCard /> : null}
 
-          {activeSet ? (
+          {ruleWarnings.length > 0 ? (
+            <Callout
+              tone="warning"
+              title={t("rules.builder.warnings.title", { count: ruleWarnings.length })}
+              description={ruleWarnings.map((warning) => ruleWarningText(warning, t)).join("\n")}
+            />
+          ) : null}
+
+          {activeSet && showsRuleList ? (
+            <RuleListSection
+              bins={bins}
+              fieldDefinitions={fieldDefinitions}
+              warnings={ruleWarnings}
+              onOpenBin={(binNumber) =>
+                router.push({ pathname: "/rules/[binNumber]", params: { binNumber: String(binNumber) } })
+              }
+            />
+          ) : activeSet ? (
             <View style={{ gap: SPACING.sm }}>
               <SectionHeader title={t("rules.bins")} />
               <ListGroup>
@@ -224,6 +261,10 @@ export default function RulesScreen() {
                     bins={bins}
                     fieldDefinitions={fieldDefinitions}
                     summary={summaries.get(bin.binNumber)}
+                    usesBuilder={usesBuilder}
+                    warnings={ruleWarnings
+                      .filter((warning) => warning.binNumber === bin.binNumber)
+                      .map((warning) => ruleWarningText(warning, t))}
                     onPress={() =>
                       router.push({ pathname: "/rules/[binNumber]", params: { binNumber: String(bin.binNumber) } })
                     }
@@ -234,6 +275,21 @@ export default function RulesScreen() {
           ) : null}
         </>
       )}
+      <OptionSheet
+        visible={collectionPickerOpen}
+        title={t("scan.chooseCollection")}
+        options={collections.map((candidate) => ({
+          value: candidate.guid,
+          label: candidate.name,
+          badge: collectionGameLabel(candidate),
+        }))}
+        selected={collection ? [collection.guid] : []}
+        onSelect={(collectionGuid) => {
+          setCollectionPickerOpen(false);
+          setScanTargetGuid(collectionGuid);
+        }}
+        onClose={() => setCollectionPickerOpen(false)}
+      />
       <OptionSheet
         visible={menuOpen}
         title={t("rules.presetMenu.title")}

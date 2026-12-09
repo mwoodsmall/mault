@@ -1,3 +1,4 @@
+import { measureScanTiming, type ScanTiming } from "@magic-vault/shared";
 import { refreshBillingAfterScan } from "@/features/billing/lib/billing-scan-refresh";
 import { SCAN_RATE_WINDOW_MS } from "@/lib/constants/scanner";
 import {
@@ -42,12 +43,18 @@ import {
   getChaosBins,
   getRepackPackBins,
   hasMaxCopiesBins,
+  getOrderSortProgress,
+  isOrderSortMode,
+  tracksScanBinContents,
+  CollectionCopyCounter,
+  usesCollectionCopyRules,
   toRuleCard,
   UNMATCHED_PREVIEW_COUNT,
   withCardTags,
   withRawCardDataForRules,
   type CardTag,
   scanGiftRevealOf,
+  scanPanelAlternatives,
 } from "@magic-vault/shared";
 
 import { billingQueryOptions } from "@/features/billing/api/billing";
@@ -63,7 +70,10 @@ import {
 import { binsQueryOptions } from "@/features/bins/api/sort-bins";
 import { useBinRoutes } from "@/features/calibration/api/use-bin-routes";
 import { useDevice } from "@/features/calibration/api/use-device";
-import { loadBinContents } from "@/features/collections/api/collection-cards";
+import {
+  loadBinContents,
+  loadCollectionCopyCounts,
+} from "@/features/collections/api/collection-cards";
 import {
   confirmCollectionCard,
   identifyUnmatchedCard as identifyUnmatchedCardApi,
@@ -109,6 +119,7 @@ import { useSessionMonitor } from "@/features/scanner/api/use-session-monitor";
 import { useSerial } from "@/features/scanner/api/use-serial";
 import { useStation, useStations } from "@/features/scanner/api/use-stations";
 import { BinCorrectionDialog } from "@/features/scanner/components/bin-correction-dialog";
+import { createSessionScansStore } from "@/features/scanner/lib/session-scans-store";
 import { routeCardToBin } from "@/features/scanner/lib/route-card-to-bin";
 import { pendingScanCardsStore } from "@/features/cards/lib/pending-scan-cards-store";
 import {
@@ -120,6 +131,7 @@ import { useSoundRulePlayer } from "@/features/sounds/api/use-sound-rule-player"
 import { useLedRulePlayer } from "@/features/led-rules/api/use-led-rule-player";
 import type {
   BinCorrection,
+  CardRemovalUndoOptions,
   EarlyRoutedScan,
   LastRoutedBin,
   MatchedScanPlanSource,
@@ -150,6 +162,8 @@ import { useIgnoreIrSensors } from "@/features/scanner/lib/ignore-ir-sensors";
 import { showScanGiftReveal } from "@/features/scanner/lib/scan-gift-reveal-store";
 import { usePriceSource } from "@/hooks/use-price-source";
 import { useHandScanBins } from "@/features/scanner/lib/hand-scan";
+import { useFeatureFlag } from "@/features/feature-flags/api/use-feature-flag";
+import { COLLECTION_COPY_RULES_FLAG } from "@/lib/constants/bins";
 
 const ScannedCardsContext = createContext<ScannedCardsContextValue | null>(
   null,
@@ -352,6 +366,9 @@ export function ScannedCardsProvider({
   const fieldDefinitionsRef = useRef(fieldDefinitions);
   const selectedSetRef = useRef(selectedSet);
   const binContentsRef = useRef<BinContentCard[]>([]);
+  const [orderSortContents, setOrderSortContents] = useState<BinContentCard[]>([]);
+  const collectionCopiesRef = useRef<CollectionCopyCounter | null>(null);
+  const isCollectionCopyRulesEnabled = useFeatureFlag(COLLECTION_COPY_RULES_FLAG);
   const [ignoreIrSensors] = useIgnoreIrSensors();
   const [handScanBins] = useHandScanBins();
   const handScanBinsRef = useRef(handScanBins);
@@ -377,6 +394,7 @@ export function ScannedCardsProvider({
   );
   const [recentScanTimes, setRecentScanTimes] = useState<number[]>([]);
   const [sessionScanCount, setSessionScanCount] = useState(0);
+  const [sessionScans] = useState(createSessionScansStore);
   const [lastRoutedBin, setLastRoutedBin] = useState<LastRoutedBin | null>(
     null,
   );
@@ -562,6 +580,8 @@ export function ScannedCardsProvider({
       createRuleId: () => crypto.randomUUID(),
       startsStorageBatch: (binNumber) =>
         storageBatchStartBinsRef.current.has(binNumber),
+      collectionCopies: (card) =>
+        collectionCopiesRef.current?.countsFor(card) ?? null,
     }),
     [countCardsLocally, isBinFullLocally, binRoomLocally],
   );
@@ -616,6 +636,8 @@ export function ScannedCardsProvider({
       const target = resolveCorrectedScanBin(ruleCard, currentBinNumber, {
         ...scanRoutingContext(),
         configs: rawBinConfigsRef.current,
+        collectionCopies: (card) =>
+          collectionCopiesRef.current?.otherCopiesOf(card) ?? null,
       });
       return target.autoAssignTarget
         ? { ...target, bin: applyAutoAssign(target.autoAssignTarget) }
@@ -636,8 +658,10 @@ export function ScannedCardsProvider({
 
   const tracksBinContents = useCallback(
     () =>
-      !!selectedSetRef.current?.isRepackMode ||
-      hasMaxCopiesBins(binConfigsRef.current),
+      tracksScanBinContents(
+        selectedSetRef.current,
+        hasMaxCopiesBins(binConfigsRef.current),
+      ),
     [],
   );
 
@@ -751,8 +775,10 @@ export function ScannedCardsProvider({
     };
   }, [activeCollectionGuid, refreshUnmatched, piHost]);
 
-  const needsBinContents =
-    !!selectedSet?.isRepackMode || hasMaxCopiesBins(binConfigs);
+  const needsBinContents = tracksScanBinContents(
+    selectedSet,
+    hasMaxCopiesBins(binConfigs),
+  );
   const binContentsWindowsKey = JSON.stringify(
     binConfigs
       .filter((bin) => !bin.isCatchAll)
@@ -775,6 +801,7 @@ export function ScannedCardsProvider({
           ...entry,
           card: toRuleCard(entry.card, entry),
         }));
+        setOrderSortContents(binContentsRef.current);
       })
       .catch((err) => {
         if (!cancelled) console.error("Failed to load bin contents:", err);
@@ -783,6 +810,27 @@ export function ScannedCardsProvider({
       cancelled = true;
     };
   }, [activeCollection?.guid, needsBinContents, binContentsWindowsKey]);
+
+  const needsCollectionCopies =
+    isCollectionCopyRulesEnabled && usesCollectionCopyRules(binConfigs);
+
+  useEffect(() => {
+    collectionCopiesRef.current = null;
+    const guid = activeCollection?.guid;
+    if (!guid || !needsCollectionCopies) return;
+
+    const controller = new AbortController();
+    loadCollectionCopyCounts(guid, controller.signal)
+      .then((counts) => {
+        if (!controller.signal.aborted)
+          collectionCopiesRef.current = new CollectionCopyCounter(counts);
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted)
+          console.error("Failed to load collection copy counts:", err);
+      });
+    return () => controller.abort();
+  }, [activeCollection?.guid, needsCollectionCopies]);
 
   const matchedScanPlanInput = useCallback(
     ({
@@ -809,6 +857,7 @@ export function ScannedCardsProvider({
     (
       candidates: PlayingCardWithDistance[],
       details: MatchedScanDetails,
+      timing?: ScanTiming,
     ): EarlyRoutedScan | null => {
       const collection = activeCollectionRef.current;
       if (!collection || isNudgeFoilDetectionEnabledRef.current) return null;
@@ -839,7 +888,7 @@ export function ScannedCardsProvider({
       );
       if (!bin) return null;
       let deferredNextFeed: (() => Promise<void>) | null = null;
-      const routing = routeCardToBin({
+      const routing = measureScanTiming(timing, "route", () => routeCardToBin({
         route: resolveRoute(bin.binNumber),
         sendRoute: serialRef.current.sendRoute,
         toast,
@@ -856,7 +905,8 @@ export function ScannedCardsProvider({
           deferredNextFeed = feedNextCard;
         },
         onJam: showJamToast,
-      });
+        onRouted: () => timing?.confirmSorted(),
+      }));
       return {
         scanId,
         scannedAt,
@@ -893,12 +943,14 @@ export function ScannedCardsProvider({
       details?: MatchedScanDetails,
       capturedBackImageUrl?: string,
       earlyRoute?: EarlyRoutedScan,
+      timing?: ScanTiming,
     ): ScanPlacement | null => {
       const collection = earlyRoute?.collection ?? activeCollectionRef.current;
       if (!collection) {
         toast.error(t("scannedCards.noCollectionSelected.title"), {
           description: t("scannedCards.noCollectionSelected.description"),
         });
+        timing?.finish("stopped");
         return null;
       }
 
@@ -907,11 +959,13 @@ export function ScannedCardsProvider({
         toast.error(t("scannedCards.collectionLocked.title"), {
           description: t("scannedCards.collectionLocked.description"),
         });
+        timing?.finish("stopped");
         return null;
       }
 
       const scanId = earlyRoute?.scanId ?? generateScanId();
       const scannedAt = earlyRoute?.scannedAt ?? Date.now();
+      if (timing) Object.assign(timing.metadata, { scanId, matched: true, attempts: details?.diagnostics?.attempts?.length });
       let placement: ScanPlacement | null = null;
       let deferredNextFeed: (() => Promise<void>) | null = null;
       const feedNextCardOnce = () => {
@@ -920,7 +974,7 @@ export function ScannedCardsProvider({
         if (feedNextCard) void feedNextCard();
       };
       let savingScan: Promise<void> | null = null;
-      const saveScan = async (decision: MatchedScanPlan) => {
+      const saveScan = (decision: MatchedScanPlan) => measureScanTiming(timing, "persist", async () => {
         const record = decision.record;
         const matchedBin = decision.bin;
         if (!record) return;
@@ -964,13 +1018,22 @@ export function ScannedCardsProvider({
           return;
         }
 
-        await saveCard({
-          orgId: orgId ?? null,
-          collectionGuid: collection.guid,
-          deviceGuid: deviceGuidRef.current,
-          record: decision.persistence.record,
-        })
+        await saveCard(
+          {
+            orgId: orgId ?? null,
+            collectionGuid: collection.guid,
+            deviceGuid: deviceGuidRef.current,
+            record: decision.persistence.record,
+          },
+          {
+            onQueued: () =>
+              sessionScans.update(record.scanId, { saveState: "queued" }),
+          },
+        )
           .then((result) => {
+            sessionScans.update(record.scanId, {
+              saveState: result.success ? "saved" : "failed",
+            });
             if (result.success) {
               const giftReveal = scanGiftRevealOf(
                 record,
@@ -988,6 +1051,7 @@ export function ScannedCardsProvider({
             binContentsRef.current = binContentsRef.current.filter(
               (c) => c.scanId !== record.scanId,
             );
+            collectionCopiesRef.current?.untrack([record.scanId]);
             if (billingQueryKey) {
               queryClient.setQueryData(billingQueryKey, (old) =>
                 old
@@ -1028,6 +1092,7 @@ export function ScannedCardsProvider({
           })
           .catch((err) => {
             console.error("Failed to persist card:", err);
+            sessionScans.update(record.scanId, { saveState: "failed" });
             pauseForAttention({ kind: "saveFailed", detail: card.name });
             toast.error(t("scannedCards.saveFailed.title"), {
               description: t("scannedCards.saveFailed.description", {
@@ -1046,8 +1111,9 @@ export function ScannedCardsProvider({
               });
             if (orgId) refreshBillingAfterScan(queryClient, orgId);
           });
-      };
+      });
       void runScanDisposition({
+        timing,
         prepare: () =>
           prepareMatchedScanPlan(
             matchedScanPlanInput({
@@ -1120,14 +1186,47 @@ export function ScannedCardsProvider({
             record.scannedAt,
           ]);
           setSessionScanCount((count) => count + 1);
+          sessionScans.add({
+            scanId: record.scanId,
+            scannedAt: record.scannedAt,
+            collectionGuid: collection.guid,
+            card: record.card,
+            binNumber: record.binNumber,
+            capturedImageUrl: record.capturedImageUrl,
+            lowConfidence: !!record.lowConfidenceMatch,
+            condition: record.condition,
+            isFoil: record.isFoil,
+            foilType: record.foilType,
+            alternatives: scanPanelAlternatives(
+              record.card,
+              record.alternativeMatches,
+            ),
+            saveState:
+              decision.persistence.kind === "cards" ? "saving" : "notSaved",
+          });
 
           if (decision.binContent && tracksBinContents()) {
             binContentsRef.current = [
               decision.binContent,
               ...binContentsRef.current,
             ];
-            if (scanCompletionPauseReason(decision, scanRoutingContext()))
+            const completionPauseReason = scanCompletionPauseReason(
+              decision,
+              scanRoutingContext(),
+            );
+            if (completionPauseReason === "all-packs-complete")
               pauseForCompletePacks();
+            else if (completionPauseReason)
+              pauseForAttention({
+                kind:
+                  completionPauseReason === "order-sort-all-copies-scanned"
+                    ? "orderSortExtraCopy"
+                    : "orderSortNotOnList",
+                detail: card.name,
+                binNumbers: record.binNumber != null ? [record.binNumber] : [],
+              });
+            if (isOrderSortMode(selectedSetRef.current))
+              setOrderSortContents(binContentsRef.current);
           }
 
           if (record.binNumber != null) {
@@ -1139,6 +1238,7 @@ export function ScannedCardsProvider({
             );
           }
           if (decision.persistence.kind === "cards") {
+            collectionCopiesRef.current?.track(record.scanId, record.card);
             pendingScanCardsStore.add({
               scanId: record.scanId,
               collectionGuid: collection.guid,
@@ -1159,10 +1259,13 @@ export function ScannedCardsProvider({
         },
         route: async (decision) => {
           const matchedBin = decision.bin;
+          if (matchedBin && timing) timing.metadata.binNumber = matchedBin.binNumber;
           const undoUnroutedScan = () => {
+            sessionScans.update(scanId, { saveState: "notSaved" });
             binContentsRef.current = binContentsRef.current.filter(
               (c) => c.scanId !== scanId,
             );
+            collectionCopiesRef.current?.untrack([scanId]);
             forgetPendingBinCard(scanId);
             pendingScanCardsStore.remove(scanId);
             const update = decision.pickListUpdate;
@@ -1212,6 +1315,7 @@ export function ScannedCardsProvider({
               deferredNextFeed = feedNextCard;
             },
             onJam: showJamToast,
+            onRouted: () => timing?.confirmSorted(),
           });
           if (routed) savingScan = saveScan(decision);
           else undoUnroutedScan();
@@ -1224,10 +1328,14 @@ export function ScannedCardsProvider({
           setTimeout(() => playSoundForCard(ruleCard), 0);
           ledRulePlayer.playForCard(ruleCard);
         },
-      });
+      }).then(
+        (result) => timing?.finish(result === "complete" ? "matched" : "stopped"),
+        (error: unknown) => { timing?.finish("failed"); console.error("Scan disposition failed:", error); },
+      );
       return placement;
     },
     [
+      sessionScans,
       toast,
       t,
       scanRoutingContext,
@@ -1277,6 +1385,10 @@ export function ScannedCardsProvider({
 
   const reopenAttention = useCallback(() => {
     if (!attention) return;
+    if (attention.kind === "jam" && attention.module != null) {
+      showJamToastMessage({ module: attention.module });
+      return;
+    }
     if (attention.kind === "binLimit") {
       const [binNumber] = attention.binNumbers ?? [];
       const bin =
@@ -1290,7 +1402,7 @@ export function ScannedCardsProvider({
       const bins = lastFullBinsRef.current ?? attention.binNumbers ?? null;
       if (bins?.length) setFullBins(bins);
     }
-  }, [attention, setFullBins]);
+  }, [attention, setFullBins, showJamToastMessage]);
 
   const emptyNextFullBin = useCallback(
     async (options: EmptyBinOptions): Promise<boolean> => {
@@ -1318,6 +1430,7 @@ export function ScannedCardsProvider({
       failedKey: string,
       cardName?: string,
       deferNextFeed?: (feedNextCard: () => Promise<void>) => void,
+      timing?: ScanTiming,
     ) => {
       if (
         !serialRef.current.isConnected ||
@@ -1345,6 +1458,7 @@ export function ScannedCardsProvider({
         triggerAutoFeedAfterRoutedCard,
         deferNextFeed,
         onJam: showJamToast,
+        onRouted: () => timing?.confirmSorted(),
       });
     },
     [
@@ -1379,16 +1493,19 @@ export function ScannedCardsProvider({
       vectorizedOn?: ScanVectorizeSource,
       details?: UnmatchedScanDetails,
       capturedBackImageUrl?: string,
+      timing?: ScanTiming,
     ): ScanPlacement | null => {
       const collection = activeCollectionRef.current;
       if (!collection) {
         sendCatchAllBin();
+        timing?.finish("stopped");
         return null;
       }
 
       let placement: ScanPlacement | null = null;
       const scanId = generateScanId();
       const scannedAt = Date.now();
+      if (timing) Object.assign(timing.metadata, { scanId, matched: false, attempts: details?.diagnostics?.attempts?.length });
       let deferredNextFeed: (() => Promise<void>) | null = null;
       const feedNextCardOnce = () => {
         const feedNextCard = deferredNextFeed;
@@ -1396,7 +1513,7 @@ export function ScannedCardsProvider({
         if (feedNextCard) void feedNextCard();
       };
       let savingScan: Promise<void> | null = null;
-      const saveScan = async (plan: UnmatchedScanPlan) => {
+      const saveScan = (plan: UnmatchedScanPlan) => measureScanTiming(timing, "persist", async () => {
         if (plan.persistence.kind === "none") return;
         const record = plan.record;
         const catchAll = plan.bin;
@@ -1404,13 +1521,22 @@ export function ScannedCardsProvider({
           dropUnmatched(record.scanId);
           syncUnmatched(collection.guid);
         };
-        await saveUnmatched({
-          orgId: activeOrgIdRef.current ?? null,
-          collectionGuid: collection.guid,
-          deviceGuid: deviceGuidRef.current,
-          record: plan.persistence.record,
-        })
+        await saveUnmatched(
+          {
+            orgId: activeOrgIdRef.current ?? null,
+            collectionGuid: collection.guid,
+            deviceGuid: deviceGuidRef.current,
+            record: plan.persistence.record,
+          },
+          {
+            onQueued: () =>
+              sessionScans.update(record.scanId, { saveState: "queued" }),
+          },
+        )
           .then((result) => {
+            sessionScans.update(record.scanId, {
+              saveState: result.success ? "saved" : "failed",
+            });
             if (result.success) return;
             dropRecord();
             pauseForAttention({
@@ -1421,6 +1547,7 @@ export function ScannedCardsProvider({
           })
           .catch((err) => {
             console.error("Failed to persist unmatched card:", err);
+            sessionScans.update(record.scanId, { saveState: "failed" });
             dropRecord();
             pauseForAttention({ kind: "saveFailed" });
             toast.error(t("scannedCards.saveFailedUnmatched.title"), {
@@ -1434,8 +1561,9 @@ export function ScannedCardsProvider({
             void invalidateBinCounts(queryClient, collection.guid);
             void invalidateUnmatchedCards(queryClient, collection.guid);
           });
-      };
+      });
       void runScanDisposition({
+        timing,
         prepare: () =>
           prepareUnmatchedScanPlan(
             {
@@ -1464,6 +1592,17 @@ export function ScannedCardsProvider({
             collectionName: collection.name,
             binNumber: record.binNumber ?? null,
           };
+          sessionScans.add({
+            scanId: record.scanId,
+            scannedAt: record.scannedAt,
+            collectionGuid: collection.guid,
+            card: null,
+            binNumber: record.binNumber,
+            capturedImageUrl: record.capturedImageUrl,
+            lowConfidence: false,
+            alternatives: [],
+            saveState: plan.persistence.kind === "none" ? "notSaved" : "saving",
+          });
           if (record.binNumber != null) {
             storageBatchStartBinsRef.current.delete(record.binNumber);
             setLastRoutedBin({
@@ -1487,6 +1626,7 @@ export function ScannedCardsProvider({
         },
         pick: () => {},
         route: async (plan) => {
+          if (plan.bin && timing) timing.metadata.binNumber = plan.bin.binNumber;
           ledRulePlayer.playForEvent("noMatch");
           const routed =
             !plan.bin ||
@@ -1497,10 +1637,12 @@ export function ScannedCardsProvider({
               (feedNextCard) => {
                 deferredNextFeed = feedNextCard;
               },
+              timing,
             ));
           if (routed) {
             savingScan = saveScan(plan);
           } else {
+            sessionScans.update(scanId, { saveState: "notSaved" });
             forgetPendingBinCard(scanId);
             if (plan.persistence.kind !== "none") {
               dropUnmatched(scanId);
@@ -1513,10 +1655,14 @@ export function ScannedCardsProvider({
           await savingScan;
         },
         complete: () => {},
-      });
+      }).then(
+        (result) => timing?.finish(result === "complete" ? "unmatched" : "stopped"),
+        (error: unknown) => { timing?.finish("failed"); console.error("Scan disposition failed:", error); },
+      );
       return placement;
     },
     [
+      sessionScans,
       toast,
       sendCatchAllBin,
       pauseForAttention,
@@ -1582,6 +1728,7 @@ export function ScannedCardsProvider({
         });
         if (!result.success || !result.data) return false;
         const added = result.data;
+        collectionCopiesRef.current?.track(scanId, added.card);
         dropUnmatched(scanId);
         syncUnmatched(collection.guid);
         if (added.binNumber != null) {
@@ -1626,6 +1773,7 @@ export function ScannedCardsProvider({
   const promptAddedCardBin = useCallback(
     (collectionGuid: string, added: ScannedCard) => {
       if (activeCollectionRef.current?.guid !== collectionGuid) return false;
+      collectionCopiesRef.current?.track(added.scanId, added.card);
       const target = resolveCorrectedBin(
         toRuleCard(added.card, {
           isFoil: added.isFoil,
@@ -1654,6 +1802,7 @@ export function ScannedCardsProvider({
       binContentsRef.current = binContentsRef.current.filter(
         (c) => !idSet.has(c.scanId),
       );
+      collectionCopiesRef.current?.untrack(scanIds);
       removeFromCardPages(queryClient, collection.guid, idSet);
       const request =
         scanIds.length === 1
@@ -1690,6 +1839,7 @@ export function ScannedCardsProvider({
             binContentsRef.current = binContentsRef.current.filter(
               (c) => !idSet.has(c.scanId),
             );
+            collectionCopiesRef.current?.untrack(scanIds);
           }
           removeFromCardPages(queryClient, sourceCollectionGuid, idSet);
           return result.data.moved;
@@ -1715,17 +1865,31 @@ export function ScannedCardsProvider({
   const pendingRemovalsRef = useRef(new Map<string, () => void>());
 
   const removeCardsWithUndo = useCallback(
-    (scanIds: string[]) => {
-      const collection = activeCollectionRef.current;
+    (
+      scanIds: string[],
+      collectionGuid?: string,
+      options?: CardRemovalUndoOptions,
+    ) => {
+      const activeCollection = activeCollectionRef.current;
+      const collection = collectionGuid
+        ? { guid: collectionGuid }
+        : activeCollection;
       if (!collection || scanIds.length === 0) return;
+      const isActiveCollection = collection.guid === activeCollection?.guid;
       const idSet = new Set(scanIds);
-      const removedEntries = binContentsRef.current.filter((c) =>
-        idSet.has(c.scanId),
-      );
-      binContentsRef.current = binContentsRef.current.filter(
-        (c) => !idSet.has(c.scanId),
-      );
+      const removedEntries = isActiveCollection
+        ? binContentsRef.current.filter((c) => idSet.has(c.scanId))
+        : [];
+      const untrackedCopies = isActiveCollection
+        ? (collectionCopiesRef.current?.untrack(scanIds) ?? [])
+        : [];
+      if (isActiveCollection) {
+        binContentsRef.current = binContentsRef.current.filter(
+          (c) => !idSet.has(c.scanId),
+        );
+      }
       removeFromCardPages(queryClient, collection.guid, idSet);
+      options?.onHidden?.();
       const removalId = generateScanId();
       const send = () => {
         if (!pendingRemovalsRef.current.delete(removalId)) return;
@@ -1746,7 +1910,7 @@ export function ScannedCardsProvider({
           );
       };
       pendingRemovalsRef.current.set(removalId, send);
-      toast(t("scannedCards.removed.title", { count: scanIds.length }), {
+      toast(options?.message ?? t("scannedCards.removed.title", { count: scanIds.length }), {
         id: removalId,
         duration: CARD_REMOVAL_UNDO_MS,
         onAutoClose: send,
@@ -1759,6 +1923,9 @@ export function ScannedCardsProvider({
               ...binContentsRef.current,
               ...removedEntries,
             ];
+            for (const [untrackedScanId, untrackedCard] of untrackedCopies)
+              collectionCopiesRef.current?.track(untrackedScanId, untrackedCard);
+            options?.onRestored?.();
             void invalidateCollectionCards(queryClient, collection.guid);
           },
         },
@@ -1807,6 +1974,10 @@ export function ScannedCardsProvider({
         isFoil: correctedFoilType !== null,
         foilType: correctedFoilType ?? undefined,
       };
+      if (collection) {
+        collectionCopiesRef.current?.remove(scanId, scan?.card);
+        collectionCopiesRef.current?.track(scanId, corrected);
+      }
       const applyCorrectedRuleCard = (ruleSourceCard: PlayingCardWithDistance) => {
         const ruleCard = toRuleCard(ruleSourceCard, correctedFinish);
         binContentsRef.current = binContentsRef.current.map((entry) =>
@@ -1861,6 +2032,20 @@ export function ScannedCardsProvider({
           lowConfidenceMatch: false,
         }),
       );
+      const sessionScan = sessionScans
+        .getSnapshot()
+        .find((entry) => entry.scanId === scanId);
+      if (sessionScan?.card) {
+        sessionScans.update(scanId, {
+          ...correctedFinish,
+          card: corrected,
+          lowConfidence: false,
+          alternatives: scanPanelAlternatives(corrected, [
+            sessionScan.card,
+            ...sessionScan.alternatives,
+          ]),
+        });
+      }
       updateCollectionCard(collection.guid, scanId, corrected, currentBin)
         .catch((err) => {
           console.error("Failed to update card:", err);
@@ -1870,7 +2055,7 @@ export function ScannedCardsProvider({
           () => void invalidateCollectionCards(queryClient, collection.guid),
         );
     },
-    [resolveCorrectedBin, queryClient, notifyEditFailed],
+    [resolveCorrectedBin, queryClient, notifyEditFailed, sessionScans],
   );
 
   const moveCorrectedCard = useCallback(
@@ -2128,7 +2313,8 @@ export function ScannedCardsProvider({
     setTimerResetSignal((s) => s + 1);
     setRecentScanTimes([]);
     setSessionScanCount(0);
-  }, []);
+    sessionScans.clear();
+  }, [sessionScans]);
 
   const clearCards = useCallback(() => {
     const collection = activeCollectionRef.current;
@@ -2153,8 +2339,18 @@ export function ScannedCardsProvider({
   const setForceFoilTypeValue = piScanSettings.setFoilType;
   const setForceSetCodesValue = piScanSettings.setPreferredSetCodes;
   const setScanConditionValue = piScanSettings.setCondition;
+  const orderSortProgress = useMemo(
+    () =>
+      isOrderSortMode(selectedSet)
+        ? getOrderSortProgress(selectedSet, binConfigs, orderSortContents)
+        : null,
+    [selectedSet, binConfigs, orderSortContents],
+  );
+
   const contextValue = useMemo<ScannedCardsContextValue>(
     () => ({
+        sessionScans,
+        orderSortProgress,
         unmatchedCards,
         unmatchedCount,
         isLoading,
@@ -2227,8 +2423,10 @@ export function ScannedCardsProvider({
         clearCards,
     }),
     [
+      sessionScans,
       unmatchedCards,
       unmatchedCount,
+      orderSortProgress,
       isLoading,
       autoFeed,
       forceFoilTypeValue,

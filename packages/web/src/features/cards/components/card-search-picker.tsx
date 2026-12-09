@@ -11,7 +11,7 @@ import { CARD_SEARCH_ALL_SETS } from "@/lib/constants/cards";
 import { SEARCH_DEBOUNCE_MS } from "@/lib/constants/timing";
 import type { CardSearchPickerProps } from "@/lib/interfaces/cards";
 import { IconLoader2, IconSearch } from "@tabler/icons-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { cardSearchResultKey } from "@magic-vault/shared";
 
@@ -20,6 +20,7 @@ export function CardSearchPicker({
   initialQuery = "",
   disabled = false,
   onSelect,
+  onTopResultChange,
 }: CardSearchPickerProps) {
   const { t } = useTranslation("cards");
   const [query, setQuery] = useState(initialQuery);
@@ -43,11 +44,16 @@ export function CardSearchPicker({
     selectedLanguage,
   );
 
+  const topResult = !loading ? (results[0] ?? null) : null;
+  useEffect(() => {
+    onTopResultChange?.(topResult);
+  }, [topResult, onTopResultChange]);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex gap-2">
         <div className="relative flex-1">
-          <IconSearch className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-foreground/70" />
+          <IconSearch className="pointer-events-none absolute top-1/2 left-2.5 max-md:left-3 size-4 -translate-y-1/2 text-foreground/70" />
           <Input
             type="search"
             aria-label={t("cardPicker.searchLabel")}
@@ -57,7 +63,12 @@ export function CardSearchPicker({
               setQuery(e.target.value);
               setSelectedSet(CARD_SEARCH_ALL_SETS);
             }}
-            className="pl-8"
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || !topResult || disabled) return;
+              e.preventDefault();
+              onSelect(topResult);
+            }}
+            className="pl-8 max-md:pl-10"
           />
         </div>
         <CardSearchLanguageSelect

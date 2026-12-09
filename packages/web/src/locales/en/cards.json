@@ -11,7 +11,6 @@
     "scannedAlt": "Scanned",
     "loadMore": "Load more",
     "selectCorrectVersion": "Your scanned card, select the correct version below",
-    "multipleMatches": "Multiple close matches, select the correct version:",
     "regularPrice": "Regular: {{price}}",
     "foilPrice": "Foil: {{price}}",
     "artBy": "Art by {{artist}}",
@@ -49,6 +48,7 @@
     "cardmarketAvg": "Cardmarket average",
     "foilPrice": "Foil {{price}}",
     "priceAtScan": "At scan {{price}}",
+    "priceChangeSinceScan": "{{change}} since scan at {{price}}",
     "nonFoilPrice": "Non-foil {{price}}",
     "avg30": "30-day avg",
     "market": "Market",
@@ -59,6 +59,9 @@
     "noListings": "No listings"
   },
   "cardDetailPanel": {
+    "scanHistory": "Scan history",
+    "viewOptions": "View",
+    "languagePrintingUnavailable": "This card has no {{language}} printing in the card database.",
     "catalogCardRemovedTitle": "Card no longer in the catalog",
     "catalogCardRemovedDescription": "The card this copy was matched to, {{name}}, was removed from the card database because its data was incorrect. Search for the correct printing so its price and details stay up to date.",
     "catalogCardRemovedAction": "Find the correct card",
@@ -76,7 +79,10 @@
     "showFrontSide": "Show front side",
     "matchedCard": "Matched card",
     "enlargeImage": "Click to enlarge",
-    "similarMatches": "Similar matches",
+    "similarMatches": "Cards your scan could be",
+    "similarMatchesHint": "Your scan looked like more than one card. The one marked Current match is the card that was saved. If it's wrong, pick the right card here.",
+    "currentMatch": "Current match",
+    "largerMatchCards": "Larger cards",
     "searchForCorrectVersion": "Your scanned card, search for the correct version below",
     "cancel": "Cancel",
     "prices": "Prices",
@@ -112,6 +118,15 @@
       "language": "Language"
     },
     "copyOf": "Copy {{index}} of {{count}}",
+    "thisCopy": "This copy",
+    "finish": "Finish",
+    "copy": "Copy",
+    "copyNumber": "{{index}} of {{count}}",
+    "location": "Location",
+    "noTags": "None",
+    "needsReview": "Needs review",
+    "noPrice": "No price",
+    "openImage": "Open image",
     "actions": "Card actions",
     "name": "Name",
     "moveToLocation": "Move to location",
@@ -180,7 +195,10 @@
     "pendingScanSaving": "Saving",
     "pendingScanSavingName": "Saving {{name}}",
     "moreUnmatched_one": "{{count}} more unmatched card",
-    "moreUnmatched_other": "{{count}} more unmatched cards"
+    "moreUnmatched_other": "{{count}} more unmatched cards",
+    "selectAll": "Select all",
+    "selectAllMatching_one": "Select all {{count}}",
+    "selectAllMatching_other": "Select all {{count}}"
   },
   "cardSelectDialog": {
     "defaultTitle": "Select Card",
@@ -199,7 +217,8 @@
     "sortDescDefault": "High-Low",
     "priceSort": {
       "usd": "Price (USD)",
-      "eur": "Price (EUR)"
+      "eur": "Price (EUR)",
+      "change": "Price change since scan"
     },
     "deselectAll": "Deselect all",
     "selectAll": "Select all",
@@ -220,6 +239,7 @@
     "sortHeading": "Sort",
     "filterHeading": "Filter",
     "done": "Done",
+    "shareLink": "Share link",
     "viewOptions": "View options",
     "displayHeading": "Display",
     "cardSize": "Card size",
@@ -236,13 +256,35 @@
     "unmatchedCount_other": "{{count}} unmatched",
     "showUnmatched": "Show only unmatched cards"
   },
+  "routeReason": {
+    "rule": "Matched the rules for bin {{bin}}",
+    "override": "Matched override bin {{bin}}, which takes priority over other rules",
+    "nextMatch": "Bin {{from}} was at its copy limit, so it went to the next matching bin, {{bin}}",
+    "overflowFull": "Bin {{from}} was full, so it overflowed to bin {{bin}}",
+    "overflowCopyLimit": "Bin {{from}} was at its copy limit, so it overflowed to bin {{bin}}",
+    "copyLimit": "Bin {{from}} was at its copy limit, so it went to the catch-all",
+    "noRuleMatched": "No bin's rules matched, so it went to the catch-all",
+    "lowMatch": "The match was below the low-match threshold, so it went to the catch-all",
+    "pickList": "Wanted by the pick list {{name}}",
+    "autoAssign": "Auto-assign gave this card bin {{bin}}",
+    "chaos": "Chaos sort placed it in bin {{bin}}",
+    "alphabet": "Alphabet sort placed it in bin {{bin}}",
+    "repack": "Repack placed it in bin {{bin}}",
+    "scanOnly": "Scan-only mode sends every card to bin {{bin}}",
+    "earlyRoute": "Sorted before the text read finished, and the final match may belong in another bin",
+    "orderSort": "RI order placed it in bin {{bin}}",
+    "orderSortNotOnList": "It isn't on this RI pass, so it went to bin {{bin}}",
+    "orderSortAllCopiesScanned": "Every copy on this RI pass was already sorted, so it went to bin {{bin}}"
+  },
   "scannedCardItem": {
+    "needsCheck": "Check",
     "multipleMatchesTooltip": "Multiple close matches, tap to review",
     "multipleMatchesResolvedTooltip": "Multiple close matches, reviewed",
     "lowConfidenceTooltip": "Low-confidence match: identified from the card name only, or the image match was below the low-match threshold. Tap to review",
     "lowConfidenceResolvedTooltip": "Low-confidence match, reviewed",
     "reviewedTooltip": "Reviewed",
     "matchTooltip": "How closely the scanned image matches this card, based on visual similarity search",
+    "rerouted": "Rerouted",
     "bin": "Bin {{number}}",
     "storage": "{{name}} · #{{position}}",
     "storageTooltip": "In storage: {{name}}, position {{position}}",
@@ -331,6 +373,8 @@
   "foilNone": "Not foil",
   "stamp": "Stamp",
   "stampNone": "No stamp",
+  "edition": "Edition",
+  "editionNone": "Not set",
   "language": "Language",
   "downloaded": "Downloaded",
   "technicalDetails": {
@@ -464,17 +508,29 @@
     "layoutGrid": "Grid",
     "layoutOneByOne": "One by one",
     "acceptAll_one": "Accept {{count}} card",
-    "acceptAll_other": "Accept all {{count}}",
+    "acceptAll_other": "Accept these {{count}}",
     "acceptAllConfirmTitle_one": "Accept {{count}} card?",
-    "acceptAllConfirmTitle_other": "Accept all {{count}} cards?",
-    "acceptAllConfirmDescription": "Every card shown is marked as reviewed with its current match. Cards you have not looked at are accepted too.",
+    "acceptAllConfirmTitle_other": "Accept these {{count}} cards?",
+    "acceptAllConfirmDescription": "Every card shown is marked as reviewed with its current match. Cards you have not looked at are accepted too. Cards not shown here stay in review.",
+    "acceptEverything_one": "Accept all {{count}}",
+    "acceptEverything_other": "Accept all {{count}}",
+    "acceptEverythingConfirmTitle_one": "Accept {{count}} card waiting for review?",
+    "acceptEverythingConfirmTitle_other": "Accept all {{count}} cards waiting for review?",
+    "acceptEverythingConfirmDescription": "Every card waiting for review is marked as reviewed with its current match, including cards not loaded on this page. Changes you made to cards shown here are kept.",
+    "acceptEverythingFailed": "Couldn't load every card waiting for review. Nothing was accepted. Try again.",
     "accept": "Looks right",
     "correct": "Correct",
+    "editDetails": "Edit details",
+    "hideDetails": "Hide details",
     "close": "Close review",
     "noPhoto": "No scan photo",
     "correctTitle": "Correct {{name}}",
     "doneTitle": "All reviewed",
     "doneDescription": "Every card here has been checked.",
+    "doneAccepted_one": "{{count}} card accepted.",
+    "doneAccepted_other": "{{count}} cards accepted.",
+    "doneCorrected_one": "{{count}} card corrected.",
+    "doneCorrected_other": "{{count}} cards corrected.",
     "done": "Done",
     "loadFailed": "Couldn't load the cards to review. Try again.",
     "acceptFailed_one": "Couldn't accept {{count}} card. Try again.",
@@ -651,7 +707,6 @@
         "card": "Card",
         "set": "Set",
         "status": "Status",
-        "foil": "Foil",
         "anySet": "Any printing",
         "matched": "Matched",
         "notFound": "Not found"
@@ -662,8 +717,8 @@
         "empty": "That deck has no cards to import."
       }
     },
-    "button": "Import CSV",
-    "title": "Import cards from a CSV",
+    "button": "Import cards",
+    "title": "Import cards from a CSV or deck link",
     "description": "Upload a collection export from Moxfield, Archidekt, ManaBox, Deckbox, Dragon Shield, TCGplayer or any CSV with a card name column.",
     "detectedFormat": "Format: {{format}}.",
     "genericFormat": "generic CSV",
@@ -682,7 +737,12 @@
     "imported_one": "Imported {{count, compact}} card",
     "imported_other": "Imported {{count, compact}} cards",
     "previewFailed": "Couldn't check the file.",
-    "failed": "Couldn't import the cards."
+    "failed": "Couldn't import the cards.",
+    "pickCard": "Pick card",
+    "pickCardFor": "Pick the card for line {{line}}",
+    "pickCardTitle": "Line {{line}}: pick the card for {{name}}",
+    "importedWithSkipped_one": "Imported {{count, compact}} card. Unmatched rows left out: {{skipped}}.",
+    "importedWithSkipped_other": "Imported {{count, compact}} cards. Unmatched rows left out: {{skipped}}."
   },
   "cardTags": {
     "title": "Tags",
@@ -1024,5 +1084,28 @@
   },
   "cardHoverActions": {
     "label": "Quick actions for {{name}}"
+  },
+  "lookingFor": {
+    "heading": "Looking for",
+    "description_one": "{{count}} card this collector wants most.",
+    "description_other": "{{count}} cards this collector wants most.",
+    "offerHint": "Cards this collector wants most. Add any you can offer.",
+    "inOffer": "In your offer",
+    "cardsTab": "Cards",
+    "tabsLabel": "Cards and looking for list"
+  },
+  "cardPrintings": {
+    "title": "Other printings",
+    "description_one": "{{count}} printing of this card. Select one to change this copy to it. Prices use this copy's finish and condition.",
+    "description_other": "{{count}} printings of this card. Select one to change this copy to it. Prices use this copy's finish and condition.",
+    "columns": {
+      "printing": "Printing",
+      "price": "Price"
+    },
+    "current": "This copy",
+    "select": "Change to {{set}} #{{number}}",
+    "previewAlt": "{{name}}, {{set}}",
+    "showMore": "Show more",
+    "loadFailed": "Couldn't load the other printings."
   }
 }

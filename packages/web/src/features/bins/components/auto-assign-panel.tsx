@@ -14,6 +14,7 @@ import { UnsavedChangesGuard } from "@/components/unsaved-changes-guard";
 import { Badge } from "@/components/ui/badge";
 import { billingQueryOptions } from "@/features/billing/api/billing";
 import { useBinConfigs } from "@/features/bins/api/use-bin-configs";
+import { useFeatureFlag } from "@/features/feature-flags/api/use-feature-flag";
 import { useOrg } from "@/features/companies/api/use-organization";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { cn } from "@/lib/utils";
@@ -29,8 +30,11 @@ import {
   sortingModeOfDraft,
 } from "@/features/bins/lib/sorting-mode";
 import {
+  ALPHABET_IGNORED_WORDS_DESCRIPTION_ID,
+  ALPHABET_IGNORED_WORDS_INPUT_ID,
   AUTO_ASSIGN_FIELD_SELECT_ID,
   RESET_AUTO_ASSIGN_HINT_ID,
+  ORDER_SORT_FLAG,
   SORTING_MODE_DESCRIPTION_ID,
   SORTING_MODE_DESCRIPTION_KEYS,
   SORTING_MODE_LABEL_KEYS,
@@ -40,8 +44,13 @@ import {
   SORTING_MODE_SUMMARY_KEYS,
 } from "@/lib/constants/bins";
 import {
+  ALPHABET_IGNORED_WORDS_MAX,
   AUTO_ASSIGN_EXCLUDED_FIELD_TYPES,
+  alphabetIgnoredWordsFromText,
+  alphabetIgnoredWordsText,
   CHAOS_BIN_SIZE_MAX,
+  missingAlphabetIgnoredWords,
+  normalizeAlphabetIgnoredWords,
   SCAN_ONLY_DEFAULT_BIN,
   SCAN_RULE_GAME_FIELD,
   type BinSetMode,
@@ -49,6 +58,7 @@ import {
 import {
   IconAlertTriangle,
   IconInfoCircle,
+  IconPlus,
   IconRefresh,
 } from "@tabler/icons-react";
 import { Callout } from "@/components/callout";
@@ -80,6 +90,8 @@ export function AutoAssignPanel({ onOpenStoragePlan }: AutoAssignPanelProps) {
   const { activeOrg } = useOrg();
   const { data: billing } = useQuery(billingQueryOptions(activeOrg?.id));
   const { data: allGames = [] } = useQuery(gamesQueryOptions);
+  const isAlphabetIgnoredWordsEnabled = useFeatureFlag("alphabetIgnoredWords");
+  const isOrderSortEnabled = useFeatureFlag(ORDER_SORT_FLAG);
 
   if (!selectedSet) return null;
 
@@ -96,6 +108,13 @@ export function AutoAssignPanel({ onOpenStoragePlan }: AutoAssignPanelProps) {
         ? [...effectiveMode.matchGameKeys, matchGameKey]
         : effectiveMode.matchGameKeys.filter((key) => key !== matchGameKey),
     });
+  const currentIgnoredWords = alphabetIgnoredWordsFromText(
+    effectiveMode.alphabetIgnoredWordsText,
+  );
+  const missingSuggestedIgnoredWords = missingAlphabetIgnoredWords(
+    currentIgnoredWords,
+    alphabetIgnoredWordsFromText(t("alphabetPanel.suggestedIgnoredWords")),
+  );
   const isScanOnly = effectiveMode.scanOnly;
   const isChaosMode = effectiveMode.isChaosMode;
   const sortingMode = sortingModeOfDraft(effectiveMode);
@@ -107,9 +126,12 @@ export function AutoAssignPanel({ onOpenStoragePlan }: AutoAssignPanelProps) {
   const chaosLocked = billing?.chaosSort === false && !selectedSet.isChaosMode;
   const repackLocked =
     billing?.repacks === false && !selectedSet.isRepackMode;
+  const orderSortLocked =
+    billing?.orderSort === false && !selectedSet.isOrderSortMode;
   const lockedModes: BinSetMode[] = [
     ...(repackLocked ? (["repack"] as const) : []),
     ...(chaosLocked ? (["chaos"] as const) : []),
+    ...(orderSortLocked ? (["order-sort"] as const) : []),
   ];
   const unavailableModes: BinSetMode[] = [
     ...lockedModes,
@@ -173,7 +195,12 @@ export function AutoAssignPanel({ onOpenStoragePlan }: AutoAssignPanelProps) {
             <SelectValue>{sortingModeLabel}</SelectValue>
           </SelectTrigger>
           <SelectContent>
-            {SORTING_MODE_OPTIONS.map((option) => (
+            {SORTING_MODE_OPTIONS.filter(
+              (option) =>
+                option !== "order-sort" ||
+                isOrderSortEnabled ||
+                option === sortingMode,
+            ).map((option) => (
               <SelectItem
                 key={option}
                 value={option}
@@ -210,6 +237,9 @@ export function AutoAssignPanel({ onOpenStoragePlan }: AutoAssignPanelProps) {
       </div>
       {repackLocked && <PlanNotice message={t("repackPanel.notInPlan")} />}
       {chaosLocked && <PlanNotice message={t("chaosPanel.notInPlan")} />}
+      {orderSortLocked && (
+        <PlanNotice message={t("orderSortPanel.notInPlan")} />
+      )}
 
       {isGameSort && (
         <div className="flex flex-col gap-2">
@@ -335,6 +365,59 @@ export function AutoAssignPanel({ onOpenStoragePlan }: AutoAssignPanelProps) {
               stageMode({ scanOnlyUnmatchedBin: binNumber })
             }
           />
+        </div>
+      )}
+
+      {effectiveMode.isAlphabetMode && isAlphabetIgnoredWordsEnabled && (
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor={ALPHABET_IGNORED_WORDS_INPUT_ID}
+            className="text-xs font-medium"
+          >
+            {t("alphabetPanel.ignoredWordsLabel")}
+          </label>
+          <Input
+            id={ALPHABET_IGNORED_WORDS_INPUT_ID}
+            aria-describedby={ALPHABET_IGNORED_WORDS_DESCRIPTION_ID}
+            placeholder={t("alphabetPanel.ignoredWordsPlaceholder")}
+            disabled={disableToggles}
+            value={effectiveMode.alphabetIgnoredWordsText}
+            onChange={(e) =>
+              stageMode({ alphabetIgnoredWordsText: e.target.value })
+            }
+          />
+          <p
+            id={ALPHABET_IGNORED_WORDS_DESCRIPTION_ID}
+            className="text-xs text-foreground/70"
+          >
+            {t("alphabetPanel.ignoredWordsDescription", {
+              max: ALPHABET_IGNORED_WORDS_MAX,
+            })}
+          </p>
+          {missingSuggestedIgnoredWords.length > 0 && (
+            <div>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={disableToggles}
+                onClick={() =>
+                  stageMode({
+                    alphabetIgnoredWordsText: alphabetIgnoredWordsText(
+                      normalizeAlphabetIgnoredWords([
+                        ...currentIgnoredWords,
+                        ...missingSuggestedIgnoredWords,
+                      ]),
+                    ),
+                  })
+                }
+              >
+                <IconPlus />
+                {t("alphabetPanel.ignoreSuggestedWords", {
+                  words: alphabetIgnoredWordsText(missingSuggestedIgnoredWords),
+                })}
+              </Button>
+            </div>
+          )}
         </div>
       )}
 

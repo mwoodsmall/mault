@@ -13,8 +13,10 @@ import {
 } from "@/lib/api/client";
 import {
   type AddManualCardRequest,
+  type BulkJobQueued,
   type AddManualCardResult,
   type CardCondition,
+  type CardLanguagePrintingAvailability,
   type CardScanOrigin,
   type CollectionCsvImportRequest,
   type CollectionCsvImportResult,
@@ -35,13 +37,14 @@ import {
   SCAN_SAVE_ACCEPTED_STATUSES,
   SCAN_SAVE_REQUEST_TIMEOUT_MS,
   buildScanSaveRequest,
-  throwIfMemberSeatLimit,
+  throwIfOrgAccessLocked,
   type ScannedCard,
   type SortOnlyScanRequest,
   type UnmatchedCard,
   type UnmatchedCardsPage,
 } from "@magic-vault/shared";
 import { ApiStatusError } from "@/lib/api/api-status-error";
+import { announceQueuedBulkJob } from "@/features/bulk-jobs/lib/queued-bulk-jobs";
 import type {
   CardSaveResult,
   ScanSaveOptions,
@@ -174,7 +177,7 @@ export async function addCollectionCard(
     signal: AbortSignal.timeout(SCAN_SAVE_REQUEST_TIMEOUT_MS),
   });
   await handleForbidden(res);
-  await throwIfMemberSeatLimit(res);
+  await throwIfOrgAccessLocked(res);
   if (res.ok || SCAN_SAVE_ACCEPTED_STATUSES.includes(res.status))
     return res.json();
   throw new ApiStatusError(res.status);
@@ -192,7 +195,7 @@ export async function recordSortOnlyScan(
     signal: AbortSignal.timeout(SCAN_SAVE_REQUEST_TIMEOUT_MS),
   });
   await handleForbidden(res);
-  await throwIfMemberSeatLimit(res);
+  await throwIfOrgAccessLocked(res);
   if (res.ok || res.status === 402) return res.json();
   throw new ApiStatusError(res.status);
 }
@@ -301,6 +304,16 @@ export async function setCollectionCardLanguage(
   );
 }
 
+export async function loadCardLanguagePrintingAvailability(
+  guid: string,
+  scanId: string,
+  language: string,
+): Promise<Result<CardLanguagePrintingAvailability>> {
+  return apiGet<Result<CardLanguagePrintingAvailability>>(
+    `/api/collections/${guid}/cards/${scanId}/language-printings/${encodeURIComponent(language)}`,
+  );
+}
+
 export async function setCollectionCardStamp(
   guid: string,
   scanId: string,
@@ -347,40 +360,48 @@ export async function autoCheckCollectionReviewCards(
 export async function acceptCollectionCardReviews(
   guid: string,
   request: ReviewAcceptRequest,
-): Promise<Result<ReviewAcceptResult>> {
-  return apiPost<Result<ReviewAcceptResult>>(
-    `/api/collections/${guid}/cards/accept-review`,
-    request,
+): Promise<Result<ReviewAcceptResult & BulkJobQueued>> {
+  return announceQueuedBulkJob(
+    await apiPost<Result<ReviewAcceptResult & BulkJobQueued>>(
+      `/api/collections/${guid}/cards/accept-review`,
+      request,
+    ),
   );
 }
 
 export async function setCollectionCardTags(
   guid: string,
   request: SetCardTagsRequest,
-): Promise<Result<{ changedScanIds: string[] }>> {
-  return apiPost<Result<{ changedScanIds: string[] }>>(
-    `/api/collections/${guid}/cards/tags`,
-    request,
+): Promise<Result<{ changedScanIds: string[] } & BulkJobQueued>> {
+  return announceQueuedBulkJob(
+    await apiPost<Result<{ changedScanIds: string[] } & BulkJobQueued>>(
+      `/api/collections/${guid}/cards/tags`,
+      request,
+    ),
   );
 }
 
 export async function removeCollectionCards(
   guid: string,
   scanIds: string[],
-): Promise<Result<null>> {
-  return apiPost<Result<null>>(`/api/collections/${guid}/cards/remove-bulk`, {
-    scanIds,
-  });
+): Promise<Result<BulkJobQueued | null>> {
+  return announceQueuedBulkJob(
+    await apiPost<Result<BulkJobQueued | null>>(`/api/collections/${guid}/cards/remove-bulk`, {
+      scanIds,
+    }),
+  );
 }
 
 export async function moveCollectionCardsToCollection(
   guid: string,
   scanIds: string[],
   targetCollectionGuid: string,
-): Promise<Result<MoveCardsToCollectionResult>> {
-  return apiPost<Result<MoveCardsToCollectionResult>>(
-    `/api/collections/${guid}/cards/move-to-collection`,
-    { scanIds, targetCollectionGuid },
+): Promise<Result<MoveCardsToCollectionResult & BulkJobQueued>> {
+  return announceQueuedBulkJob(
+    await apiPost<Result<MoveCardsToCollectionResult & BulkJobQueued>>(
+      `/api/collections/${guid}/cards/move-to-collection`,
+      { scanIds, targetCollectionGuid },
+    ),
   );
 }
 
@@ -398,22 +419,26 @@ export async function setCollectionCardsCondition(
   guid: string,
   scanIds: string[],
   condition: CardCondition,
-): Promise<Result<null>> {
-  return apiPost<Result<null>>(`/api/collections/${guid}/cards/condition`, {
-    scanIds,
-    condition,
-  });
+): Promise<Result<BulkJobQueued | null>> {
+  return announceQueuedBulkJob(
+    await apiPost<Result<BulkJobQueued | null>>(`/api/collections/${guid}/cards/condition`, {
+      scanIds,
+      condition,
+    }),
+  );
 }
 
 export async function setCollectionCardsFoilType(
   guid: string,
   scanIds: string[],
   foilType: string | null,
-): Promise<Result<null>> {
-  return apiPost<Result<null>>(`/api/collections/${guid}/cards/foil`, {
-    scanIds,
-    foilType,
-  });
+): Promise<Result<BulkJobQueued | null>> {
+  return announceQueuedBulkJob(
+    await apiPost<Result<BulkJobQueued | null>>(`/api/collections/${guid}/cards/foil`, {
+      scanIds,
+      foilType,
+    }),
+  );
 }
 
 export async function clearCollectionCards(
@@ -454,7 +479,7 @@ export async function addUnmatchedCard(
     signal: AbortSignal.timeout(SCAN_SAVE_REQUEST_TIMEOUT_MS),
   });
   await handleForbidden(res);
-  await throwIfMemberSeatLimit(res);
+  await throwIfOrgAccessLocked(res);
   if (res.ok || res.status === 409) return res.json();
   throw new ApiStatusError(res.status);
 }

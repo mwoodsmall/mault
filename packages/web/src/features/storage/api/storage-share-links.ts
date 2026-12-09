@@ -3,6 +3,7 @@ import { API_BASE } from "@/lib/constants/api";
 import {
   type Result,
   type ShareLinkPurpose,
+  type ShareLinkCreateResult,
   type StorageShareLink,
   type StorageShareLinkInfo,
 } from "@magic-vault/shared";
@@ -15,10 +16,21 @@ export function createStorageShareLink(
   requireGuestContact: boolean,
   requireGuestAccount: boolean,
   showsScans: boolean,
-): Promise<Result<StorageShareLink>> {
-  return apiPost<Result<StorageShareLink>>(
+  label = "",
+  expiresInHours: number | null = null,
+): Promise<ShareLinkCreateResult<StorageShareLink>> {
+  return apiPost<ShareLinkCreateResult<StorageShareLink>>(
     `/api/storage-locations/${locationGuid}/share-link`,
-    { expiresInDays, showPrices, showsScans, purpose, requireGuestContact, requireGuestAccount },
+    {
+      expiresInDays,
+      ...(expiresInHours === null ? {} : { expiresInHours }),
+      showPrices,
+      showsScans,
+      purpose,
+      requireGuestContact,
+      requireGuestAccount,
+      ...(label ? { label } : {}),
+    },
   );
 }
 

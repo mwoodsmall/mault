@@ -12,16 +12,29 @@ import { storageLocations } from "../../db/schema";
 import {
   allowsLongShareLinks,
   parseShareLinkExpiryDays,
+  parseShareLinkExpiryHours,
+  parseShareLinkLabel,
   parseShareLinkPurpose,
   shareLinkExpiresInMinutes,
 } from "../../lib/share-link-policy";
 import { getShareLinkLengths } from "../../lib/share-link-lengths";
 import { isShareTokenConfigured } from "../../lib/share-tokens";
 import { forgetSharedStorageReads } from "../../lib/shared-storage-reads-cache";
-import { issueShareLink, revokeShareLinksForSubject } from "../../lib/share-links";
+import {
+  issueShareLink,
+  revokeShareLinksForSubject,
+  shareLinkCreationRefusal,
+} from "../../lib/share-links";
 import { forgetVerifiedStorageShareLinks } from "../../lib/storage-share-links";
 import type { ShareLinkRequestBody } from "../../lib/interfaces/share-tokens";
-import { rejectAccountChangesWhileImpersonating, requireAuth, requireOrg, type AppEnv } from "../../middleware/auth";
+import {
+  isPlatformStaff,
+  rejectAccountChangesWhileImpersonating,
+  requireAuth,
+  requireOrg,
+  type AppEnv,
+} from "../../middleware/auth";
+import { isFeatureEnabled } from "../../lib/feature-flags";
 import { orgHasFeature } from "../../lib/plan-config";
 import { STORAGE_LOCKED_RESULT } from "../../lib/constants/plan-access";
 import { STORAGE_LOCATION_NOT_FOUND_MESSAGE } from "../../lib/constants/storage-locations";
@@ -41,7 +54,8 @@ export const storageShareLinkRoute = new Hono<AppEnv>()
       .catch(() => ({}) as ShareLinkRequestBody);
     const lengths = getShareLinkLengths();
     const expiresInDays = parseShareLinkExpiryDays(body.expiresInDays, lengths);
-    if (expiresInDays === null) {
+    const expiresInHours = parseShareLinkExpiryHours(body.expiresInHours);
+    if (expiresInDays === null || expiresInHours === undefined) {
       return c.json({ success: false, message: "Invalid expiry." }, 400);
     }
     if (body.showPrices !== undefined && typeof body.showPrices !== "boolean") {
@@ -66,18 +80,36 @@ export const storageShareLinkRoute = new Hono<AppEnv>()
     if (!purpose) {
       return c.json({ success: false, message: "Invalid link type." }, 400);
     }
+    const requestedLabel = parseShareLinkLabel(body.label);
+    if (requestedLabel === undefined) {
+      return c.json({ success: false, message: "Invalid link label." }, 400);
+    }
+    const label = isFeatureEnabled("shareLinkLabels", {
+      orgId,
+      isStaff: await isPlatformStaff(c.get("userId")),
+    })
+      ? requestedLabel
+      : null;
     const result = await auditedQuery(c, async (tx, audit) => {
       if (!(await orgHasFeature(tx, orgId, "storage"))) {
         return STORAGE_LOCKED_RESULT;
       }
-      const location = await tx.query.storageLocations.findFirst({
-        where: (t, { eq, and }) =>
-          and(eq(t.guid, guid), eq(t.orgId, orgId), eq(t.isDeleted, false)),
-        columns: { id: true, shareLinkVersion: true },
-      });
+      const [location] = await tx
+        .select({ id: storageLocations.id, shareLinkVersion: storageLocations.shareLinkVersion })
+        .from(storageLocations)
+        .where(
+          and(
+            eq(storageLocations.guid, guid),
+            eq(storageLocations.orgId, orgId),
+            eq(storageLocations.isDeleted, false),
+          ),
+        )
+        .for("update");
       if (!location) {
         return { success: false, message: STORAGE_LOCATION_NOT_FOUND_MESSAGE };
       }
+      const refusal = await shareLinkCreationRefusal(tx, orgId, "storage", guid);
+      if (refusal) return refusal;
       const allowsLongLinks = await allowsLongShareLinks(tx, orgId);
       const { guid: linkGuid, token, shortCode, shortUrl, expiresAt } = await issueShareLink(tx, audit, {
         orgId,
@@ -90,8 +122,14 @@ export const storageShareLinkRoute = new Hono<AppEnv>()
         showsScans,
         requiresGuestContact,
         requiresGuestAccount,
-        expiresInMinutes: shareLinkExpiresInMinutes(purpose, allowsLongLinks, expiresInDays, lengths),
+        expiresInMinutes: shareLinkExpiresInMinutes(
+          purpose,
+          allowsLongLinks,
+          { days: expiresInDays, hours: expiresInHours },
+          lengths,
+        ),
         createdByUserId: c.get("userId"),
+        label,
       });
       const data: StorageShareLink = {
         guid: linkGuid,

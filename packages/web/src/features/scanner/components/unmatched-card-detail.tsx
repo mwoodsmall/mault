@@ -31,7 +31,8 @@ import {
 } from "@tabler/icons-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
+import { appLocale } from "@/lib/format";
 
 export function UnmatchedCardDetail({
   collectionGuid,
@@ -46,6 +47,7 @@ export function UnmatchedCardDetail({
   const { identifyUnmatchedCard } = useScannedCards();
   const [isBusy, setIsBusy] = useState(false);
   const [backSideScanId, setBackSideScanId] = useState<string | null>(null);
+  const [topResult, setTopResult] = useState<PlayingCard | null>(null);
   const page = Math.floor(index / UNMATCHED_PAGE_SIZE) + 1;
   const { data, isPlaceholderData } = useQuery(
     unmatchedCardsPageQueryOptions(collectionGuid, page),
@@ -93,7 +95,8 @@ export function UnmatchedCardDetail({
     {
       cardPrevious: hasPrev ? goPrev : undefined,
       cardNext: hasNext ? goNext : undefined,
-      reviewAccept: hasNext ? goNext : undefined,
+      reviewAccept:
+        canIdentify && topResult ? () => void handleIdentify(topResult) : undefined,
       cardRemove: entry && onRemove ? () => void handleRemove() : undefined,
       cardClose: onClose,
     },
@@ -191,7 +194,7 @@ export function UnmatchedCardDetail({
                   entry.binNumber != null
                     ? t("mobileMonitor.bin", { number: entry.binNumber })
                     : null,
-                  new Date(entry.scannedAt).toLocaleString(),
+                  new Date(entry.scannedAt).toLocaleString(appLocale()),
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -259,7 +262,14 @@ export function UnmatchedCardDetail({
                     initialQuery={nearestName}
                     disabled={isBusy}
                     onSelect={(card) => void handleIdentify(card)}
+                    onTopResultChange={setTopResult}
                   />
+                )}
+                {canIdentify && topResult && (
+                  <p className="flex items-center gap-1.5 text-xs text-foreground/70">
+                    {t("unmatchedCardsPanel.enterPicks", { name: topResult.name })}
+                    <HotkeyHint id="reviewAccept" />
+                  </p>
                 )}
               </div>
             </div>
@@ -273,7 +283,7 @@ export function UnmatchedCardDetail({
             <Button disabled={!hasNext || isBusy} onClick={goNext}>
               <IconPlayerSkipForward />
               {t("unmatchedCardsPanel.skip")}
-              <HotkeyHint id="reviewAccept" />
+              <HotkeyHint id="cardNext" />
             </Button>
             {onRemove && (
               <Button

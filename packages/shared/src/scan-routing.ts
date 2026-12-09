@@ -3,17 +3,19 @@ import {
   areAllRepackPacksComplete,
   countCopiesInBin,
   evaluateAlphabetBin,
-  evaluateCardBin,
+  explainCardBin,
   evaluateChaosBin,
   evaluateRepackBin,
   evaluateScanOnlyBin,
   findAutoAssignTarget,
   findLowMatchCatchAll,
+  getCatchAllBin,
   getRepackBinCards,
   getRepackPackBins,
   isRulesMode,
   resolveOverflowBin,
 } from "./evaluate-bin";
+import { resolveOrderSortCard } from "./order-sort";
 import {
   evaluatePickListBin,
   findPickListEntry,
@@ -27,7 +29,9 @@ import type {
   ScanRoutingContext,
   ScanRoutingDecision,
 } from "./interfaces/scan-routing.interface";
+import { withCollectionCopies } from "./scan-rule-fields";
 import type { SourceCard } from "./interfaces/card.interface";
+import type { ExplainedBin, ScanRouteReason } from "./interfaces/scan-route-reason.interface";
 import type { BinConfig, BinSet } from "./interfaces/sort-bins.interface";
 
 function routableConfigs(context: ScanRoutingContext): BinConfig[] {
@@ -57,40 +61,91 @@ export function applyAutoAssignTarget(
   );
 }
 
-export function matchScanBin(
+function withReason(
+  bin: BinConfig | undefined,
+  kind: ScanRouteReason["kind"],
+): ExplainedBin {
+  return { bin, reason: bin ? { kind } : null };
+}
+
+function explainOrderSortBin(
   card: ScanRoutingCard,
   context: ScanRoutingContext,
-): BinConfig | undefined {
+  configs: BinConfig[],
+): ExplainedBin {
+  const resolution = resolveOrderSortCard(
+    card,
+    context.binSet,
+    configs,
+    context.binContents,
+  );
+  if (resolution?.kind === "line") {
+    return withReason(
+      configs.find((config) => config.binNumber === resolution.binNumber),
+      "orderSort",
+    );
+  }
+  return withReason(
+    getCatchAllBin(configs),
+    resolution?.reason === "allCopiesScanned"
+      ? "orderSortAllCopiesScanned"
+      : resolution
+        ? "orderSortNotOnList"
+        : "noRuleMatched",
+  );
+}
+
+function explainScanBin(
+  card: ScanRoutingCard,
+  context: ScanRoutingContext,
+): ExplainedBin {
   const { binSet, fieldDefinitions } = context;
   const configs = routableConfigs(context);
   const isBinConfigFull = (bin: BinConfig) => context.isBinFull(bin.binNumber);
   const lowMatchBin = findLowMatchCatchAll(card, configs);
   if (lowMatchBin) {
-    return isRulesMode(binSet ?? undefined)
-      ? resolveOverflowBin(lowMatchBin, configs, isBinConfigFull)
-      : lowMatchBin;
-  }
-  if (binSet?.scanOnly) return evaluateScanOnlyBin(configs, binSet.scanOnlyBin);
-  if (binSet?.isChaosMode) return evaluateChaosBin(configs, isBinConfigFull);
-  if (binSet?.isAlphabetMode) {
-    return evaluateAlphabetBin(
-      card,
-      configs,
-      binSet.alphabetPass,
-      binSet.alphabetPrefix,
+    return withReason(
+      isRulesMode(binSet ?? undefined)
+        ? resolveOverflowBin(lowMatchBin, configs, isBinConfigFull)
+        : lowMatchBin,
+      "lowMatch",
     );
+  }
+  if (binSet?.scanOnly) {
+    return withReason(evaluateScanOnlyBin(configs, binSet.scanOnlyBin), "scanOnly");
+  }
+  if (binSet?.isChaosMode) {
+    return withReason(evaluateChaosBin(configs, isBinConfigFull), "chaos");
+  }
+  if (binSet?.isAlphabetMode) {
+    return withReason(
+      evaluateAlphabetBin(
+        card,
+        configs,
+        binSet.alphabetPass,
+        binSet.alphabetPrefix,
+        binSet.alphabetIgnoredWords ?? [],
+      ),
+      "alphabet",
+    );
+  }
+  if (binSet?.isOrderSortMode) {
+    return explainOrderSortBin(card, context, configs);
   }
   if (binSet?.isRepackMode) {
-    return evaluateRepackBin(
-      card,
-      configs,
-      fieldDefinitions,
-      binSet,
-      repackCardsInBin(context, binSet),
-      (bin) => context.binRoom(bin.binNumber),
+    return withReason(
+      evaluateRepackBin(
+        card,
+        configs,
+        fieldDefinitions,
+        binSet,
+        repackCardsInBin(context, binSet),
+        (bin) => context.binRoom(bin.binNumber),
+      ),
+      "repack",
     );
   }
-  return evaluateCardBin(
+  return explainCardBin(
     card,
     configs,
     fieldDefinitions,
@@ -101,6 +156,13 @@ export function matchScanBin(
     (bin) => context.countCardsInBin(bin.binNumber),
     isBinConfigFull,
   );
+}
+
+export function matchScanBin(
+  card: ScanRoutingCard,
+  context: ScanRoutingContext,
+): BinConfig | undefined {
+  return explainScanBin(card, context).bin;
 }
 
 export function areAllScanRepackPacksComplete(
@@ -154,13 +216,19 @@ export function resolveScanBin(
           binSet?.autoAssignField ?? null,
           context.createRuleId,
         );
-  const bin =
-    pickListMatch?.bin ??
-    (autoAssignTarget
-      ? applyAutoAssignTarget(configs, autoAssignTarget).find(
-          (config) => config.binNumber === autoAssignTarget.binNumber,
+  const { bin, reason: routeReason } = pickListMatch
+    ? {
+        bin: pickListMatch.bin,
+        reason: { kind: "pickList" as const, pickListName: pickListMatch.entry.name },
+      }
+    : autoAssignTarget
+      ? withReason(
+          applyAutoAssignTarget(configs, autoAssignTarget).find(
+            (config) => config.binNumber === autoAssignTarget.binNumber,
+          ),
+          "autoAssign",
         )
-      : matchScanBin(card, context));
+      : explainScanBin(card, context);
 
   const routesToCatchAllNormally = !!bin?.isCatchAll && !lowMatchBin;
   if (
@@ -182,6 +250,7 @@ export function resolveScanBin(
     action: "route",
     bin,
     isLowMatch: !!bin && lowMatchBin?.binNumber === bin.binNumber,
+    routeReason,
     pickListMatch,
     autoAssignTarget,
   };
@@ -199,16 +268,20 @@ export function resolveUnmatchedScanBin(
     action: "route",
     bin,
     isLowMatch: false,
+    routeReason: null,
     pickListMatch: null,
     autoAssignTarget: null,
   };
 }
 
 export function resolveCorrectedScanBin(
-  card: ScanRoutingCard,
+  correctedCard: ScanRoutingCard,
   currentBinNumber: number | null | undefined,
   context: ScanRoutingContext,
 ): CorrectedScanBinTarget {
+  const card = context.collectionCopies
+    ? withCollectionCopies(correctedCard, context.collectionCopies(correctedCard))
+    : correctedCard;
   const { binSet } = context;
   const pickListMatch =
     isRulesMode(binSet ?? undefined) &&

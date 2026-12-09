@@ -91,7 +91,8 @@
     },
     "deviceTestFailed": {
       "title": "Gerätetest fehlgeschlagen",
-      "description": "Verbunden, aber keine Antwort erhalten. Versuche eine erneute Verbindung."
+      "description": "Verbunden, aber keine Antwort erhalten. Prüfe Stromversorgung und Firmware auf der Seite Verbindung und verbinde dich dann neu.",
+      "openSetup": "Firmware prüfen"
     },
     "servoDriverMissing": {
       "title": "Servotreiber nicht erkannt",
@@ -196,7 +197,11 @@
       "noReply": "Der Sortierer ist verbunden, hat aber nicht geantwortet. Prüfe, ob er eingeschaltet ist und läuft, und versuche es dann erneut.",
       "busy": "Der Sortierer ist gerade mit einem Scan beschäftigt. Beende den Scan und versuche es dann erneut."
     },
-    "firmwareOutdatedBannerPi": "Der integrierte Controller verwendet {{version}}; diese Mault-Installation enthält {{latest}}. Starte Mault auf dem Pi neu, um die mitgelieferte Controller-Software zu laden."
+    "firmwareOutdatedBannerPi": "Der integrierte Controller verwendet {{version}}; diese Mault-Installation enthält {{latest}}. Starte Mault auf dem Pi neu, um die mitgelieferte Controller-Software zu laden.",
+    "usbUnsupported": {
+      "title": "Dieser Browser kann nicht über USB verbinden",
+      "description": "Nutze Chrome oder Edge auf einem Computer oder verbinde den Sortierer über WLAN."
+    }
   },
   "sessionMonitor": {
     "connectionLost": "Verbindung zur Sitzung verloren."
@@ -273,7 +278,8 @@
       "notReady": "Der Sortierer ist nicht bereit. Verbinde ihn erneut oder entferne die Karte von Hand.",
       "markCleared": "Als behoben markieren",
       "dropped": "Karten abgeworfen. Markiere den Stau als behoben, um weiterzumachen.",
-      "stillBlocked": "Modul {{module}} erkennt noch eine Karte. Entferne sie und markiere den Stau dann als behoben."
+      "stillBlocked": "Modul {{module}} erkennt noch eine Karte. Entferne sie und markiere den Stau dann als behoben.",
+      "recalibrate": "Modul {{module}} neu kalibrieren"
     },
     "jamCleared": {
       "title": "Stau behoben",
@@ -314,7 +320,8 @@
       "description": "Der Scanner-Tab wurde ausgeblendet, daher wurden Scannen und automatisches Zuführen pausiert. Die Kameravorschau friert ein, solange der Tab nicht sichtbar ist. Drücke Fortsetzen, um weiterzumachen.",
       "desktopAppHint": "Die MAULT Desktop-App scannt weiter, während ihr Fenster im Hintergrund ist.",
       "desktopAppLink": "Desktop-App herunterladen"
-    }
+    },
+    "retryFeed": "Erneut einziehen"
   },
   "documentTitle": {
     "sorting": "Sortierung: {{setName}}",
@@ -385,8 +392,10 @@
     "forceCpu": "CPU erzwingen (ohne WebGPU)",
     "forceError": "Fehler erzwingen",
     "ignoreIrSensors": "IR-Sensoren ignorieren (ohne Sortieren)",
-    "simulateGiftReveal": "Geschenk-Enthüllung simulieren (Karte ab 50 $)",
-    "giftRevealNeedsCard": "Scanne zuerst eine Karte und simuliere dann die Geschenkenthüllung darauf."
+    "simulateGiftReveal": "Enthüllung simulieren: {{holiday}} (Karte ab 50 $)",
+    "simulateGiftRevealWithoutTheme": "Feiertags-Enthüllung simulieren (Karte ab 50 $)",
+    "giftRevealNeedsCard": "Scanne zuerst eine Karte und simuliere dann die Geschenkenthüllung darauf.",
+    "giftRevealNeedsSeasonalTheme": "Gerade ist keine Feiertags-Enthüllung aktiv. Wähle unter Saisonale Dekorationen in den Kontoeinstellungen einen Feiertag, um seine Enthüllung anzusehen."
   },
   "scanGiftReveal": {
     "heading": "Großer Fang!",
@@ -433,7 +442,9 @@
       "flatbed": "Flachbett"
     },
     "setFlatbedCardPosition": "Kartenposition auf dem Glas festlegen",
-    "setUpFeederCard": "Kartenseite und Ausrichtung"
+    "setUpFeederCard": "Kartenseite und Ausrichtung",
+    "connectUsbUnsupported": "Über USB verbinden (nur Chrome oder Edge)",
+    "cameraSettings": "Kameraeinstellungen"
   },
   "phoneCamera": {
     "scanDescription": "Scanne diesen QR-Code mit deinem Telefon oder öffne den Link, damit es als Kamera dieses Scanners verwendet werden kann.",
@@ -472,7 +483,7 @@
     "identifyingCard": "Karte wird identifiziert…",
     "settling": "Warten, bis die Karte zur Ruhe kommt…",
     "paused": "Scanner pausiert.",
-    "duplicate": "Gleiche Karte erneut gescannt - verwende Erneut hinzufügen, um sie trotzdem hinzuzufügen.",
+    "duplicate": "Dieselbe Karte erneut gescannt. Drücke „Erneut hinzufügen“, um sie trotzdem hinzuzufügen.",
     "noMatch": "Karte nicht erkannt - versuche Erneut scannen oder passe die Beleuchtung an.",
     "faceUpHint": "Karten sollten mit der Vorderseite nach oben liegen",
     "noCameraTitle": "Keine Kamera verbunden",
@@ -482,7 +493,13 @@
     "showQrCode": "QR-Code anzeigen",
     "sensorBlocked": "Der Sensor von Modul {{module}} erkennt eine Karte, daher wurde der Selbsttest nicht ausgeführt.",
     "resolveSensorBlocked": "Beheben",
-    "documentScannerReady": "Dokumentenscanner bereit. Lege Karten in den Scanner und starte das Scannen."
+    "documentScannerReady": "Dokumentenscanner bereit. Lege Karten in den Scanner und starte das Scannen.",
+    "notTested": "Sortierer verbunden, aber nicht getestet",
+    "runTest": "Test starten",
+    "openSorterSetup": "Sortierer einrichten",
+    "pausedBecause": "Pausiert: {{reason}}",
+    "showJamOptions": "Stau beheben",
+    "setCatchAll": "Auffangfach festlegen"
   },
   "sessionErrorsPanel": {
     "heading": "Fehler"
@@ -596,7 +613,8 @@
       "removeFailed_other": "{{count}} Karten konnten nicht entfernt werden. Versuche es erneut."
     },
     "showInGrid": "Im Kartenraster anzeigen",
-    "showInGridFailed": "Die Einstellung konnte nicht gespeichert werden. Versuche es erneut."
+    "showInGridFailed": "Die Einstellung konnte nicht gespeichert werden. Versuche es erneut.",
+    "enterPicks": "Als {{name}} erkennen"
   },
   "binStatusMeter": {
     "heading": "Fach-Füllstände",
@@ -679,8 +697,8 @@
   "feederError": {
     "title": "Zuführerfehler"
   },
-  "feederCommandFailedDescription": "Zuführbefehl konnte nicht gesendet werden.",
-  "feederTimeoutDescription": "Der Zuführer hat nicht rechtzeitig geantwortet.",
+  "feederCommandFailedDescription": "Der Einzugsbefehl konnte nicht gesendet werden. Prüfe Kabel oder WLAN-Verbindung des Sortierers und versuche es erneut.",
+  "feederTimeoutDescription": "Der Einzug hat nicht rechtzeitig geantwortet. Prüfe, ob der Kartenschacht klemmt, und versuche es erneut.",
   "feederUnexpectedResponseDescription": "Unerwartete Antwort vom Zuführer.",
   "totalCards": "Karten gesamt",
   "unique": "Einzigartig",
@@ -697,8 +715,8 @@
   "isScanningTooltip": "{{name}} scannt gerade",
   "cameraAccessError": "Kamera konnte nicht aufgerufen werden. Bitte überprüfe dein Gerät.",
   "staleDeviceDialog": {
-    "title": "Diese Organisation war lange nicht verbunden",
-    "description": "Die Kalibrierung dieses Geräts wurde seit über 30 Tagen nicht geändert. Führe den Selbsttest wie gewohnt aus oder kalibriere zuerst, um sicherzustellen, dass alles noch zur physischen Hardware passt.",
+    "title": "Kalibrierung ist über 30 Tage alt",
+    "description": "Die Kalibrierung dieses Sortierers wurde seit über 30 Tagen nicht geändert. Führe den Selbsttest so aus oder prüfe zuerst die Kalibrierung. Danach wirst du 30 Tage lang nicht mehr gefragt.",
     "runTest": "Test trotzdem ausführen",
     "calibrateFirst": "Zuerst kalibrieren"
   },
@@ -827,7 +845,9 @@
         "sorterLimit": "Sortiererlimit erreicht",
         "collectionLocked": "Die Sammlung ist gesperrt",
         "scannerError": "Kamerafehler",
-        "emergencyStopped": "Not-Stopp"
+        "emergencyStopped": "Not-Stopp",
+        "orderSortNotOnList": "{{name}} steht nicht in diesem RI-Durchgang. Prüfe Fach {{bins}}",
+        "orderSortExtraCopy": "Zusätzliche Kopie von {{name}}. Prüfe Fach {{bins}}"
       },
       "fixes": {
         "resume": "Fortsetzen",
@@ -856,6 +876,11 @@
     "reload": "Neu laden"
   },
   "mobileMonitor": {
+    "finishes": {
+      "foil": "Foil",
+      "nonfoil": "Nicht-Foil"
+    },
+    "loadingMore": "Weitere Karten werden geladen…",
     "cards": "Karten",
     "searchPlaceholder": "Karten suchen",
     "needsReview": "Zu prüfen",
@@ -967,6 +992,58 @@
     "result": {
       "checkMatch": "Treffer prüfen"
     },
+    "panel": {
+      "fix": "Korrigieren",
+      "fixHint": "Ähnliche Treffer zeigen oder die Karte zum Korrigieren öffnen",
+      "undo": "Rückgängig",
+      "unmatchedTitle": "Nicht erkannt",
+      "unmatchedDescription": "Als nicht erkannt gespeichert. Versuche es erneut oder suche nach dem Namen.",
+      "retry": "Erneut versuchen",
+      "searchByName": "Nach Namen suchen",
+      "bin": "Fach {{number}}",
+      "collectorNumber": "#{{number}}",
+      "alternativesTitle": "Ähnliche Treffer",
+      "useAlternative": "{{name}} verwenden, {{printing}}",
+      "searchMatches": "Suchen",
+      "removed": "{{name}} entfernt",
+      "removedFromBin": "{{name}} entfernt. Nimm die Karte aus Fach {{bin}}.",
+      "hide": "Ausblenden",
+      "hideHint": "Blendet diese Karte bis zum nächsten Scan aus. Du kannst sie auch wegwischen.",
+      "waitForSave": "Verfügbar, sobald gespeichert",
+      "saveState": {
+        "saving": "Wird gespeichert",
+        "saved": "Gespeichert",
+        "queued": "Wartet auf Upload",
+        "failed": "Speichern fehlgeschlagen",
+        "notSaved": "Nicht gespeichert",
+        "removed": "Entfernt"
+      }
+    },
+    "sessionBar": {
+      "cards_one": "{{count}} Karte",
+      "cards_other": "{{count}} Karten",
+      "waiting_one": "{{count}} wartet auf Upload",
+      "waiting_other": "{{count}} warten auf Upload",
+      "open": "Die in dieser Sitzung gescannten Karten öffnen"
+    },
+    "target": {
+      "title": "Scannen in",
+      "collection": "Sammlung",
+      "removalQueue": "Entfernen-Liste"
+    },
+    "notices": {
+      "more_one": "{{count}} weiterer Hinweis",
+      "more_other": "{{count}} weitere Hinweise",
+      "showFewer": "Weniger Hinweise zeigen"
+    },
+    "feedback": {
+      "duplicate": "Dieselbe Karte wie zuletzt, nicht hinzugefügt",
+      "noMatch": "Nicht erkannt",
+      "offline": "Offline",
+      "torch": "Licht"
+    },
+    "removeCards": "Karten entfernen",
+    "removeCardsDescription": "Gescannte Karten zum Entfernen aus dieser Sammlung vormerken, statt sie hinzuzufügen",
     "scanningInto": "Scannen in {{name}}",
     "collection": "Sammlung",
     "options": "Scan-Optionen",
@@ -1013,8 +1090,6 @@
     "start": "Scannen starten",
     "scanOnce": "Karte scannen",
     "session": {
-      "chip_one": "{{count}} gescannt",
-      "chip_other": "{{count}} gescannt",
       "title": "Diese Sitzung",
       "count_one": "{{count}} Karte in dieser Sitzung",
       "count_other": "{{count}} Karten in dieser Sitzung",
@@ -1036,8 +1111,7 @@
       "neutral": "Auf neutral zurücksetzen",
       "neutralDescription": "Alle Servos in ihre Ruheposition bringen",
       "stopSession": "Sitzung beenden",
-      "stopSessionDescription": "Sortierung stoppen und den Sorter freigeben",
-      "sorterDescription": "Verbindung, Selbsttest und Status"
+      "stopSessionDescription": "Sortierung stoppen und den Sorter freigeben"
     },
     "condition": "Zustand",
     "foilType": "Foil-Typ"
@@ -1411,5 +1485,30 @@
     "exitFullscreen": "Vollbild beenden",
     "reconnecting": "Verbindung wird wiederhergestellt...",
     "newestAnnouncement": "Gerade gescannt: {{name}}"
+  },
+  "feederErrorReasons": {
+    "moduleOneLoaded": "In Modul 1 liegt schon eine Karte. Scanne oder entferne sie und ziehe dann erneut ein.",
+    "busy": "Der Sortierer war noch mit seiner letzten Bewegung beschäftigt. Versuche es gleich noch einmal.",
+    "other": "Der Sortierer meldet: {{error}}"
+  },
+  "orderSortControl": {
+    "range": "RI-Zeilen {{first}} bis {{last}}",
+    "cards_one": "{{count}} Karte in diesem Durchgang",
+    "cards_other": "{{count}} Karten in diesem Durchgang",
+    "progressLabel": "Fortschritt des RI-Durchgangs",
+    "progress_one": "{{scanned}} von {{count}} Karte sortiert",
+    "progress_other": "{{scanned}} von {{count}} Karten sortiert",
+    "showMissing_one": "{{count}} fehlt",
+    "showMissing_other": "{{count}} fehlen",
+    "stopFirst": "Stoppe das Scannen, um den RI-Durchgang zu ändern.",
+    "missingTitle": "Noch fehlend",
+    "missingDescription_one": "{{count}} Karte dieses Durchgangs wurde noch nicht gescannt.",
+    "missingDescription_other": "{{count}} Karten dieses Durchgangs wurden noch nicht gescannt.",
+    "linePosition": "#{{position}}",
+    "missingQuantity_one": "{{count}} fehlt",
+    "missingQuantity_other": "{{count}} fehlen",
+    "moreMissing_one": "{{count}} weitere Zeile nicht angezeigt",
+    "moreMissing_other": "{{count}} weitere Zeilen nicht angezeigt",
+    "close": "Schließen"
   }
 }

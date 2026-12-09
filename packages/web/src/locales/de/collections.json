@@ -68,7 +68,9 @@
     "shareLink": "Link zur Live-Ansicht teilen",
     "printControlCard": "Steuerkarte drucken",
     "viewStats": "Statistiken",
-    "actions": "Aktionen für {{name}}"
+    "actions": "Aktionen für {{name}}",
+    "nowActive": "Scans gehen jetzt in {{name}}",
+    "openScanner": "Scanner öffnen"
   },
   "editDialog": {
     "title": "Sammlung bearbeiten",
@@ -127,6 +129,18 @@
       "emptyFailed_one": "{{count}} von {{total}} Sammlungen konnte nicht geleert werden",
       "emptyFailed_other": "{{count}} von {{total}} Sammlungen konnten nicht geleert werden"
     }
+  },
+  "quickFilters": {
+    "played": "Bespielt",
+    "playedDescription": "Bespielt, schlechter als Near Mint",
+    "set": "Set",
+    "rarity": "Seltenheit",
+    "pickerSelected": "{{label}}: {{count}}",
+    "pickerLabel": "Filter {{title}}, {{label}}"
+  },
+  "mostValuable": {
+    "label": "Top: {{name}}, {{price}}",
+    "a11y": "Wertvollste Karte: {{name}}, {{price}}. Sucht nach ihr."
   },
   "emptyChoice": {
     "title": "{{name}} leeren",

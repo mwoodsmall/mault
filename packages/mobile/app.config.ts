@@ -105,6 +105,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     ["expo-build-properties", { ios: { deploymentTarget: "16.4" } }],
     "./plugins/with-onnxruntime-c-mirror.js",
+    "expo-background-task",
     [
       "expo-widgets",
       {
@@ -139,9 +140,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           {
             name: "CardOfTheDay",
             displayName: "Card of the day",
-            description: "A random card or two from your collections, new every day. Great for deck ideas.",
+            description: "A random card or two from your collections, new every day. The large size shows one card big enough to read. Great for deck ideas.",
             ios: {
-              supportedFamilies: ["systemSmall", "systemMedium"],
+              supportedFamilies: ["systemSmall", "systemMedium", "systemLarge"],
               configuration: collectionWidgetConfiguration,
             },
           },
@@ -181,6 +182,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     webUrl: env("MOBILE_WEB_URL", "https://mault.xyz"),
     shortLinkUrl: env("MOBILE_SHORT_LINK_URL"),
     authProvider: env("MOBILE_AUTH_PROVIDER", env("AUTH_PROVIDER", "neon")),
+    maultHosting: env("MOBILE_MAULT_HOSTING", env("MAULT_HOSTING")),
     neonAuthUrl: env("MOBILE_NEON_AUTH_URL", env("VITE_NEON_AUTH_URL")),
     ...(easProjectId ? { eas: { projectId: easProjectId } } : {}),
   },

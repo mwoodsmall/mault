@@ -1,10 +1,13 @@
 import { apiDelete, apiGet, apiGetBlob, apiPost, apiPostBlob, apiPut } from "@/lib/api/client";
 import { pageRequestParams } from "@/lib/api/page-request";
 import {
+  FULFILMENT_ORDER_ASSIGNED_TO_ME,
+  FULFILMENT_ORDER_ASSIGNEE_PARAM,
+} from "@magic-vault/shared";
+import { announceQueuedBulkJob } from "@/features/bulk-jobs/lib/queued-bulk-jobs";
+import {
   FLEET_REFETCH_MS,
-  INTAKE_BANNER_REFETCH_MS,
   INTAKE_LOT_CARDS_PAGE_SIZE,
-  INTAKE_LIVE_REFETCH_MS,
 } from "@/lib/constants/business";
 import type { SalesReportFilters } from "@/lib/interfaces/business";
 import type { PageRequest } from "@/lib/interfaces/pagination";
@@ -34,7 +37,11 @@ import type {
   FulfilmentOrderDetail,
   FulfilmentOrderInput,
   FulfilmentOrderUpdateInput,
+  OrderAssigneeInput,
+  OrderBulkAssigneeInput,
+  PickAssignee,
   IntakeAcceptInput,
+  BulkJobQueued,
   IntakeCancelInput,
   IntakeCardContext,
   IntakeLot,
@@ -71,11 +78,13 @@ import type {
   PosExportRequest,
   PricingRule,
   RepriceRequest,
+  RevertedReprice,
   RepriceScope,
   SellPriceConfig,
   RepriceSummary,
 } from "@magic-vault/shared";
 import {
+  BUSINESS_LIST_SEARCH_PARAM,
   SALES_REPORT_BUY_PARAM,
   SALES_REPORT_FROM_PARAM,
   SALES_REPORT_TO_PARAM,
@@ -130,8 +139,10 @@ export const businessKeys = {
   inventoryMargin: (orgId: string | undefined) =>
     [...businessKeys.root(), "inventory-margin", orgId] as const,
   ordersRoot: () => [...businessKeys.root(), "orders"] as const,
-  orderList: (orgId: string | undefined, page: PageRequest) =>
-    [...businessKeys.ordersRoot(), "list", orgId, page] as const,
+  orderList: (orgId: string | undefined, page: PageRequest, onlyAssignedToMe: boolean) =>
+    [...businessKeys.ordersRoot(), "list", orgId, page, onlyAssignedToMe] as const,
+  pickAssignees: (orgId: string | undefined) =>
+    [...businessKeys.ordersRoot(), "assignees", orgId] as const,
   order: (guid: string | undefined) =>
     [...businessKeys.ordersRoot(), "order", guid] as const,
   orderSubstitutes: (guid: string, lineIndex: number | null) =>
@@ -157,7 +168,8 @@ export const businessKeys = {
     orgId: string | undefined,
     page: number,
     source: CardPriceChangeSource | null,
-  ) => [...businessKeys.reportsRoot(), "priceChanges", orgId, page, source] as const,
+    search: string,
+  ) => [...businessKeys.reportsRoot(), "priceChanges", orgId, page, source, search] as const,
   accuracyRoot: () => [...businessKeys.root(), "accuracy"] as const,
   accuracy: (collectionGuid: string | null, lotGuid: string | null) =>
     [
@@ -228,6 +240,10 @@ export function applyReprice(request: RepriceRequest) {
   return apiPost<Result<RepriceSummary>>("/api/business/reprice/apply", request);
 }
 
+export function revertReprice(runId: string) {
+  return apiPost<Result<RevertedReprice>>("/api/business/reprice/revert", { runId });
+}
+
 export function savePricingRule(rule: PricingRule) {
   return apiPut<Result<SellPriceConfig>>(`/api/business/pricing-rules/${rule.id}`, rule);
 }
@@ -270,10 +286,6 @@ export const openIntakeLotsQueryOptions = (orgId: string | undefined) =>
         (r) => r.data ?? [],
       ),
     enabled: !!orgId,
-    refetchInterval: (query) =>
-      query.state.data?.some((lot) => lot.status === "open")
-        ? INTAKE_BANNER_REFETCH_MS
-        : false,
   });
 
 export const intakeLotQueryOptions = (guid: string | undefined) =>
@@ -284,14 +296,11 @@ export const intakeLotQueryOptions = (guid: string | undefined) =>
         unwrap,
       ),
     enabled: !!guid,
-    refetchInterval: (query) =>
-      query.state.data?.status === "open" ? INTAKE_LIVE_REFETCH_MS : false,
   });
 
 export const intakeLotCardsQueryOptions = (
   guid: string | undefined,
   page: number,
-  isOpen: boolean,
 ) =>
   queryOptions({
     queryKey: businessKeys.intakeLotCards(guid, page),
@@ -304,7 +313,6 @@ export const intakeLotCardsQueryOptions = (
       ).then(unwrap),
     enabled: !!guid,
     placeholderData: keepPreviousData,
-    refetchInterval: isOpen ? INTAKE_LIVE_REFETCH_MS : false,
   });
 
 export const intakeLotReceiptQueryOptions = (guid: string | undefined) =>
@@ -370,19 +378,25 @@ export function createIntakeLot(input: IntakeLotInput) {
   return apiPost<Result<{ guid: string }>>("/api/business/intake", input);
 }
 
-export function acceptIntakeLot(guid: string, input: IntakeAcceptInput) {
-  return apiPost<Result<null>>(`/api/business/intake/${guid}/accept`, input);
-}
-
-export function transferIntakeLot(guid: string, input: IntakeTransferInput) {
-  return apiPost<Result<IntakeTransferResult>>(
-    `/api/business/intake/${guid}/transfer`,
-    input,
+export async function acceptIntakeLot(guid: string, input: IntakeAcceptInput) {
+  return announceQueuedBulkJob(
+    await apiPost<Result<BulkJobQueued | null>>(`/api/business/intake/${guid}/accept`, input),
   );
 }
 
-export function cancelIntakeLot(guid: string, input: IntakeCancelInput) {
-  return apiPost<Result<null>>(`/api/business/intake/${guid}/cancel`, input);
+export async function transferIntakeLot(guid: string, input: IntakeTransferInput) {
+  return announceQueuedBulkJob(
+    await apiPost<Result<IntakeTransferResult & BulkJobQueued>>(
+      `/api/business/intake/${guid}/transfer`,
+      input,
+    ),
+  );
+}
+
+export async function cancelIntakeLot(guid: string, input: IntakeCancelInput) {
+  return announceQueuedBulkJob(
+    await apiPost<Result<BulkJobQueued | null>>(`/api/business/intake/${guid}/cancel`, input),
+  );
 }
 
 export function deleteIntakeLot(guid: string) {
@@ -392,12 +406,17 @@ export function deleteIntakeLot(guid: string) {
 export const ordersQueryOptions = (
   orgId: string | undefined,
   page: PageRequest,
+  onlyAssignedToMe = false,
 ) =>
   queryOptions({
-    queryKey: businessKeys.orderList(orgId, page),
+    queryKey: businessKeys.orderList(orgId, page, onlyAssignedToMe),
     queryFn: () =>
       apiGet<Result<PagedList<FulfilmentOrder>>>(
-        `/api/business/orders?${pageRequestParams(page)}`,
+        `/api/business/orders?${pageRequestParams(page)}${
+          onlyAssignedToMe
+            ? `&${FULFILMENT_ORDER_ASSIGNEE_PARAM}=${FULFILMENT_ORDER_ASSIGNED_TO_ME}`
+            : ""
+        }`,
       ).then(unwrap),
     enabled: !!orgId,
     placeholderData: keepPreviousData,
@@ -451,6 +470,21 @@ export function fulfilOrder(guid: string, input: OrderFulfilInput) {
     `/api/business/orders/${guid}/fulfil`,
     input,
   );
+}
+
+export const pickAssigneesQueryOptions = (orgId: string | undefined, enabled: boolean) =>
+  queryOptions({
+    queryKey: businessKeys.pickAssignees(orgId),
+    queryFn: () => apiGet<Result<PickAssignee[]>>("/api/business/pick-assignees").then(unwrap),
+    enabled: !!orgId && enabled,
+  });
+
+export function assignOrder(guid: string, input: OrderAssigneeInput) {
+  return apiPut<Result<null>>(`/api/business/orders/${guid}/assignee`, input);
+}
+
+export function assignOrders(input: OrderBulkAssigneeInput) {
+  return apiPost<Result<OrderBulkActionResult>>("/api/business/orders/bulk-assignee", input);
 }
 
 export function setOrderPicked(guid: string, input: OrderPickedInput) {
@@ -591,12 +625,14 @@ export const priceChangesQueryOptions = (
   orgId: string | undefined,
   page: number,
   source: CardPriceChangeSource | null,
+  search = "",
 ) =>
   queryOptions({
-    queryKey: businessKeys.priceChanges(orgId, page, source),
+    queryKey: businessKeys.priceChanges(orgId, page, source, search),
     queryFn: () => {
       const params = new URLSearchParams({ page: String(page) });
       if (source) params.set("source", source);
+      if (search) params.set("search", search);
       return apiGet<Result<CardPriceChangePage>>(
         `/api/business/price-changes?${params.toString()}`,
       ).then(unwrap);
@@ -711,6 +747,7 @@ function salesReportParams(filters: SalesReportFilters): URLSearchParams {
   if (filters.from) params.set(SALES_REPORT_FROM_PARAM, filters.from);
   if (filters.to) params.set(SALES_REPORT_TO_PARAM, filters.to);
   if (filters.buyGuid) params.set(SALES_REPORT_BUY_PARAM, filters.buyGuid);
+  if (filters.search) params.set(BUSINESS_LIST_SEARCH_PARAM, filters.search);
   return params;
 }
 

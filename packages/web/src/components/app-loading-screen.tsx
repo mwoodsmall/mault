@@ -1,6 +1,8 @@
 import { BrandIcon } from "@/components/brand-icon";
-import { SeasonalCornerDecor } from "@/components/seasonal-decor";
+import { SeasonalGarlandStrip } from "@/components/seasonal-decor";
+import { AppShellSkeleton } from "@/components/app-shell-skeleton";
 import {
+  APP_SHELL_SKELETON_DELAY_MS,
   LOADING_LOGO_CYCLE_MS,
   LOADING_QUIP_INTERVAL_MS,
   LOADING_QUIP_KEYS,
@@ -58,25 +60,41 @@ export function AppLoadingScreen({
   onTransitionEnd?: () => void;
 }) {
   const { t } = useTranslation("common");
+  const [showsShellSkeleton, setShowsShellSkeleton] = useState(false);
+
+  useEffect(() => {
+    const id = setTimeout(
+      () => setShowsShellSkeleton(true),
+      APP_SHELL_SKELETON_DELAY_MS,
+    );
+    return () => clearTimeout(id);
+  }, []);
 
   return (
     <div
       className={cn(
-        "h-dvh w-dvw flex items-center justify-center bg-muted dark:bg-black relative overflow-hidden",
+        "h-dvh w-dvw flex items-center justify-center relative overflow-hidden",
+        showsShellSkeleton ? "bg-sidebar" : "bg-muted dark:bg-black",
         className,
       )}
       onTransitionEnd={(event) => {
         if (event.target === event.currentTarget) onTransitionEnd?.();
       }}
     >
-      <SeasonalCornerDecor corner="top-left" withHangingAccent className="size-28" />
-      <div className="relative flex flex-col items-center">
-        <HoppingLogo />
-        <LoadingQuip />
-        <span role="status" className="sr-only">
-          {t("loadingGate.loadingVault")}
-        </span>
-      </div>
+      {showsShellSkeleton ? (
+        <AppShellSkeleton className="absolute inset-0 animate-in fade-in-0 duration-300 motion-reduce:animate-none" />
+      ) : (
+        <>
+          <SeasonalGarlandStrip className="absolute inset-x-0 top-0" />
+          <div className="relative flex flex-col items-center">
+            <HoppingLogo />
+            <LoadingQuip />
+          </div>
+        </>
+      )}
+      <span role="status" className="sr-only">
+        {t("loadingGate.loadingVault")}
+      </span>
     </div>
   );
 }

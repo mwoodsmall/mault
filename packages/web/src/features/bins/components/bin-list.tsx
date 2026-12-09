@@ -4,9 +4,13 @@ import { useBinConfigs } from "@/features/bins/api/use-bin-configs";
 import { BinCard } from "@/features/bins/components/bin-card";
 import { BinListSkeleton } from "@/features/bins/components/bin-list-skeleton";
 import { useOrg } from "@/features/companies/api/use-organization";
-import type { BinListProps } from "@/lib/interfaces/bins";
+import type { BinListProps, BinPassLabel } from "@/lib/interfaces/bins";
+import { useRulePreview } from "@/features/bins/api/use-rule-preview";
+import { useShowsRuleList } from "@/features/bins/api/use-shows-rule-list";
 import {
+  findRuleWarnings,
   getAlphabetPassLabels,
+  getOrderSortPass,
   getOverflowSources,
   getRepackPackBins,
   isRulesMode,
@@ -21,7 +25,9 @@ import { cn } from "@/lib/utils";
 export function BinList({ onOpenBin }: BinListProps) {
   const { t } = useTranslation("bins");
   const {
-    configs,
+    draftConfigs: configs,
+    binDrafts,
+    usesRuleBuilder,
     selectedBin,
     setSelectedBin,
     hasCatchAll,
@@ -32,20 +38,64 @@ export function BinList({ onOpenBin }: BinListProps) {
   const isAutoAssign = !!effectiveMode.autoAssignField;
   const isScanOnly = effectiveMode.scanOnly;
   const showOverflow = isRulesMode(effectiveMode) && !isModeDirty;
-  const alphabetLetters =
-    effectiveMode.isAlphabetMode && !isModeDirty
-      ? getAlphabetPassLabels(
-          configs,
-          selectedSet?.alphabetPass ?? 0,
-          selectedSet?.alphabetPrefix ?? "",
-        )
+  const orderSortPass =
+    effectiveMode.isOrderSortMode && !isModeDirty
+      ? getOrderSortPass(selectedSet, configs)
       : null;
+  const passLabels: Map<number, BinPassLabel> | null =
+    effectiveMode.isAlphabetMode && !isModeDirty
+      ? new Map(
+          [
+            ...getAlphabetPassLabels(
+              configs,
+              selectedSet?.alphabetPass ?? 0,
+              selectedSet?.alphabetPrefix ?? "",
+            ),
+          ].map(([binNumber, letter]) => [
+            binNumber,
+            { label: letter, description: t("binCard.alphabetLetter", { letter }) },
+          ]),
+        )
+      : effectiveMode.isOrderSortMode && !isModeDirty
+        ? new Map(
+            (orderSortPass?.groups ?? []).map((group) => [
+              group.binNumber,
+              {
+                label: t("binCard.orderSortLabel", {
+                  first: group.firstPosition,
+                  last: group.lastPosition,
+                }),
+                description: t("binCard.orderSortLines", {
+                  from: group.firstName,
+                  to: group.lastName,
+                  count: group.cardCount,
+                }),
+              },
+            ]),
+          )
+        : null;
   const repackPackBins =
     effectiveMode.isRepackMode && !isModeDirty && selectedSet
       ? new Set(
           getRepackPackBins(configs, selectedSet).map((bin) => bin.binNumber),
         )
       : null;
+  const showsRuleList = useShowsRuleList();
+  const preview = useRulePreview();
+  const warningCountByBin = useMemo(() => {
+    const counts = new Map<number, number>();
+    if (!usesRuleBuilder) return counts;
+    for (const warning of findRuleWarnings(configs)) {
+      if (warning.binNumber == null) continue;
+      counts.set(warning.binNumber, (counts.get(warning.binNumber) ?? 0) + 1);
+    }
+    return counts;
+  }, [usesRuleBuilder, configs]);
+  const showsRecentCardCounts =
+    usesRuleBuilder &&
+    !isModeDirty &&
+    !effectiveMode.isOrderSortMode &&
+    preview.cards.length > 0;
   const { activeOrg } = useOrg();
   const { isLoading, isError, refetch } = useQuery({
     ...binsQueryOptions,
@@ -82,6 +132,8 @@ export function BinList({ onOpenBin }: BinListProps) {
     return <BinListSkeleton />;
   }
 
+  if (showsRuleList && !onOpenBin) return null;
+
   if (isError && configs.length === 0) {
     return (
       <LoadErrorCallout
@@ -113,11 +165,12 @@ export function BinList({ onOpenBin }: BinListProps) {
                       configs.find((c) => c.isCatchAll)?.binNumber)
                 }
                 isChaosMode={effectiveMode.isChaosMode && !isModeDirty}
-                alphabetLetter={
-                  alphabetLetters
-                    ? (alphabetLetters.get(config.binNumber) ?? null)
+                passLabel={
+                  passLabels
+                    ? (passLabels.get(config.binNumber)?.label ?? null)
                     : undefined
                 }
+                passDescription={passLabels?.get(config.binNumber)?.description}
                 repackPriority={
                   repackPackBins?.has(config.binNumber)
                     ? config.repackPriority
@@ -132,6 +185,15 @@ export function BinList({ onOpenBin }: BinListProps) {
                     : []
                 }
                 disabled={isModeDirty}
+                hasUnsavedChanges={config.binNumber in binDrafts}
+                warningCount={
+                  showOverflow ? warningCountByBin.get(config.binNumber) : 0
+                }
+                recentCardCount={
+                  showsRecentCardCounts
+                    ? (preview.countByBin.get(config.binNumber) ?? 0)
+                    : null
+                }
                 onClick={() =>
                   onOpenBin
                     ? onOpenBin(config.binNumber)
@@ -146,7 +208,9 @@ export function BinList({ onOpenBin }: BinListProps) {
       </div>
       {!hasCatchAll && (
         <p role="alert" className="text-xs text-destructive">
-          {t("binList.needCatchAll")}
+          {usesRuleBuilder
+            ? t("ruleBuilder.warnings.noCatchAll")
+            : t("binList.needCatchAll")}
         </p>
       )}
     </div>

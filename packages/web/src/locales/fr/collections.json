@@ -68,7 +68,9 @@
     "shareLink": "Partager le lien de la vue en direct",
     "printControlCard": "Imprimer une carte de contrôle",
     "viewStats": "Statistiques",
-    "actions": "Actions pour {{name}}"
+    "actions": "Actions pour {{name}}",
+    "nowActive": "Les scans vont maintenant dans {{name}}",
+    "openScanner": "Ouvrir le scanner"
   },
   "editDialog": {
     "title": "Modifier la collection",
@@ -127,6 +129,18 @@
       "emptyFailed_one": "{{count}} collection sur {{total}} n'a pas pu être vidée",
       "emptyFailed_other": "{{count}} collections sur {{total}} n'ont pas pu être vidées"
     }
+  },
+  "quickFilters": {
+    "played": "Jouée",
+    "playedDescription": "Jouée, en dessous de Near Mint",
+    "set": "Édition",
+    "rarity": "Rareté",
+    "pickerSelected": "{{label}} : {{count}}",
+    "pickerLabel": "Filtre {{title}}, {{label}}"
+  },
+  "mostValuable": {
+    "label": "Top : {{name}}, {{price}}",
+    "a11y": "Carte la plus chère : {{name}}, {{price}}. Lance une recherche."
   },
   "emptyChoice": {
     "title": "Vider {{name}}",
