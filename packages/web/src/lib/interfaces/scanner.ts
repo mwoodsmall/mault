@@ -37,6 +37,7 @@ import type {
   PlayingCard,
   PlayingCardWithDistance,
   ScanRegion,
+  FoilDetection,
   MatchedScanDetails,
   ScannedCard,
   ScannerStatus,
@@ -1100,6 +1101,7 @@ export interface BrowserScanOutcome {
   capturedBackImageUrl: string | undefined;
   vectorizedOn: ScanVectorizeSource;
   dewarpedCardImage: ImageData | null;
+  detectedContour: CardContour | null;
   matched: MatchedScanDetails | null;
   noMatch: UnmatchedScanDetails | null;
 }
@@ -1124,6 +1126,12 @@ export interface SettledCardCapture {
 export interface CardImageSearchExtras {
   settledCapture?: SettledCardCapture | null;
   onImageMatchBeforeText?: (outcome: ScanOutcome) => void;
+  onCardLocated?: (cardContour: CardContour) => void;
+}
+
+export interface RunningFoilLightingCheck {
+  detection: Promise<FoilDetection | null>;
+  cancel: () => void;
 }
 
 export interface EarlyRoutedScan {

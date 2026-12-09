@@ -28,13 +28,21 @@ import {
   FIRMWARE_FEATURE_MIN_VERSIONS,
   FOIL_LIGHTING_SETTLE_MS,
 } from "@magic-vault/shared";
-import { IconBulb, IconFolder, IconLoader2 } from "@tabler/icons-react";
+import {
+  IconBulb,
+  IconFolder,
+  IconLoader2,
+  IconPlayerStop,
+  IconPlayerTrackNext,
+  IconStack2,
+} from "@tabler/icons-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
 export function FoilLightingCapture({
   canvasRef,
+  drawCurrentFrame,
   canCapture,
   className,
 }: FoilLightingCaptureProps) {
@@ -48,14 +56,23 @@ export function FoilLightingCapture({
     activeLighting,
     previews,
     savedCaptureCount,
+    isCardMissingFromLastCapture,
     isConnected,
+    isSorterReady,
     isFirmwareSupported,
     directoryName,
     canChooseDirectory,
     chooseDirectory,
     capture,
-  } = useFoilLightingCapture(canvasRef);
-  const { control, register, handleSubmit } = useForm<FoilLightingCaptureFormValues>({
+    feedNextCard,
+    captureStack,
+    requestStackStop,
+    isRunningStack,
+    isStackStopRequested,
+    stackCapturedCount,
+    isCameraOnAuto,
+  } = useFoilLightingCapture(canvasRef, drawCurrentFrame);
+  const { control, register, handleSubmit, resetField } = useForm<FoilLightingCaptureFormValues>({
     resolver: zodResolver(foilLightingCaptureSchema),
     defaultValues: { cardFinish: "foil", note: "" },
   });
@@ -84,8 +101,21 @@ export function FoilLightingCapture({
 
   const isCapturing = status === "capturing";
   const hasFailed = FOIL_LIGHTING_FAILED_STATUSES.includes(status);
+  const isFeedingNextCard = status === "feedingNextCard";
   const canStartCapture =
-    canCapture && isConnected && isFirmwareSupported && !isCapturing;
+    canCapture &&
+    isConnected &&
+    isFirmwareSupported &&
+    !isRunningStack &&
+    !isCapturing &&
+    !isFeedingNextCard;
+  const handleOpenChange = (isOpen: boolean) => {
+    if (!isOpen) requestStackStop();
+    setOpen(isOpen);
+  };
+  const handleFeedNextCard = async () => {
+    if ((await feedNextCard()) === "cardReady") resetField("note");
+  };
   const capturingText = activeLighting
     ? t("foilLightingCapture.status.capturing", {
         lighting: t(`foilLightingCapture.lighting.${activeLighting}`),
@@ -103,7 +133,7 @@ export function FoilLightingCapture({
         <IconBulb />
         {t("foilLightingCapture.heading")}
       </Button>
-      <Dialog drawerOnMobile={false} open={open} onOpenChange={setOpen}>
+      <Dialog drawerOnMobile={false} open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-y-auto sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>{t("foilLightingCapture.heading")}</DialogTitle>
@@ -142,6 +172,17 @@ export function FoilLightingCapture({
                   {t("foilLightingCapture.needsFirmware", {
                     version: FIRMWARE_FEATURE_MIN_VERSIONS.ledStrips,
                   })}
+                </Callout>
+              )}
+              {isConnected && !isSorterReady && (
+                <Callout variant="warning">
+                  {t("foilLightingCapture.sorterNotReady")}
+                </Callout>
+              )}
+
+              {canCapture && isCameraOnAuto && (
+                <Callout variant="warning">
+                  {t("foilLightingCapture.cameraNotLocked")}
                 </Callout>
               )}
 
@@ -197,7 +238,7 @@ export function FoilLightingCapture({
                     type="button"
                     variant="outline"
                     className="self-start"
-                    disabled={isCapturing}
+                    disabled={isRunningStack || isCapturing || isFeedingNextCard}
                     onClick={() => void chooseDirectory()}
                   >
                     <IconFolder />
@@ -218,6 +259,55 @@ export function FoilLightingCapture({
                 )}
                 {isCapturing ? capturingText : t("foilLightingCapture.capture")}
               </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={
+                  !isSorterReady ||
+                  isRunningStack ||
+                  isCapturing ||
+                  isFeedingNextCard
+                }
+                onClick={() => void handleFeedNextCard()}
+              >
+                {isFeedingNextCard ? (
+                  <IconLoader2 className="animate-spin motion-reduce:animate-none" />
+                ) : (
+                  <IconPlayerTrackNext />
+                )}
+                {isFeedingNextCard
+                  ? t("foilLightingCapture.feedingNextCard")
+                  : t("foilLightingCapture.feedNextCard")}
+              </Button>
+
+              <div className="flex flex-col gap-1.5 rounded-lg bg-foreground/6 p-2.5">
+                <p className="text-xs text-foreground/70">
+                  {t("foilLightingCapture.captureStackHelp")}
+                </p>
+                {isRunningStack ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isStackStopRequested}
+                    onClick={requestStackStop}
+                  >
+                    <IconPlayerStop />
+                    {isStackStopRequested
+                      ? t("foilLightingCapture.stoppingStack")
+                      : t("foilLightingCapture.stopStack")}
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={!canStartCapture || !isSorterReady}
+                    onClick={() => void handleSubmit(captureStack)()}
+                  >
+                    <IconStack2 />
+                    {t("foilLightingCapture.captureStack")}
+                  </Button>
+                )}
+              </div>
 
               <p role="status" className="text-xs text-foreground/70">
                 {isCapturing && capturingText}
@@ -225,7 +315,19 @@ export function FoilLightingCapture({
                   t("foilLightingCapture.status.saved", {
                     total: savedCaptureCount,
                   })}
+                {isFeedingNextCard && t("foilLightingCapture.feedingNextCard")}
+                {(status === "stackDone" || status === "stackStopped") &&
+                  t(`foilLightingCapture.status.${status}`, {
+                    total: stackCapturedCount,
+                  })}
+                {(status === "cardReady" || status === "hopperEmpty") &&
+                  t(`foilLightingCapture.status.${status}`)}
               </p>
+              {isCardMissingFromLastCapture && previews.length > 0 && (
+                <Callout variant="warning">
+                  {t("foilLightingCapture.cardNotFound")}
+                </Callout>
+              )}
               {hasFailed && (
                 <Callout variant="error">
                   {t(`foilLightingCapture.status.${status}`)}
@@ -248,7 +350,7 @@ export function FoilLightingCapture({
               <h3 id={previewHeadingId} className="text-xs font-medium">
                 {t("foilLightingCapture.previewHeading")}
               </h3>
-              <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-1.5">
+              <div className="grid grid-cols-2 gap-2 md:grid-cols-5 md:gap-1.5">
                 {previews.map((preview) => (
                   <figure key={preview.lighting} className="flex flex-col gap-1">
                     <img

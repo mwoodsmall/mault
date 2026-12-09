@@ -156,6 +156,22 @@ export async function captureDewarpedCardImage(
   }
 }
 
+export function captureCardImageAtContour(
+  canvas: HTMLCanvasElement,
+  refreshFrame: () => void,
+  cardContour: CardContour,
+  outputWidth: number,
+  outputHeight: number,
+): ImageData | null {
+  refreshFrame();
+  const cardCanvas = dewarpCard(canvas, cardContour, outputWidth, outputHeight);
+  try {
+    return readCanvasPixels(cardCanvas);
+  } finally {
+    releaseCanvases([cardCanvas]);
+  }
+}
+
 function knownCardOnPage(
   canvas: HTMLCanvasElement,
   cardContour: CardContour,
@@ -264,7 +280,7 @@ async function runCardImageSearch(
   gameKey: string | undefined,
   preferredOrientation: ScanOrientation | null,
   knownCardContour: CardContour | null,
-  { settledCapture, onImageMatchBeforeText }: CardImageSearchExtras,
+  { settledCapture, onImageMatchBeforeText, onCardLocated }: CardImageSearchExtras,
 ): Promise<ScanAttemptOutcome> {
   const { collectionGuid } = scope;
   let fallbackReason = "card not detected";
@@ -293,6 +309,7 @@ async function runCardImageSearch(
     if (dewarpedCanvas) {
       created.push(dewarpedCanvas);
       const cardContour = corners.contour;
+      if (cardContour) onCardLocated?.(cardContour);
       let uprightOcrCrop: HTMLCanvasElement | null = null;
       const ocrCrop = () => {
         if (!uprightOcrCrop && cardContour) {

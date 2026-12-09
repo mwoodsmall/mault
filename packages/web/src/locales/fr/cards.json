@@ -411,7 +411,8 @@
     "noStampDetected": "Aucun tampon trouvé",
     "foilMethod": {
       "rainbow": "score arc-en-ciel",
-      "nudge": "variation au déplacement"
+      "nudge": "variation au déplacement",
+      "lighting": "score d'éclairage LED"
     }
   },
   "cardContextMenu": {

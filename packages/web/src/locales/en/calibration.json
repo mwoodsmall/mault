@@ -209,11 +209,12 @@
   },
   "foilLightingCapture": {
     "heading": "Foil lighting capture",
-    "description": "Photographs the card on the scanner under each half of the LED strip in turn and saves the frames, so foil detection can be tuned on real images. The LEDs light white at the brightness saved for scanning.",
+    "description": "Photographs the card on the scanner lit by each LED of the strip alone, then by all of them and by none, and saves the full frames plus the straightened card, so foil detection can be tuned on real images. The LEDs light white at the brightness saved for scanning.",
     "livePreviewLabel": "Live camera preview",
     "noCamera": "Connect a camera to capture frames.",
     "notConnected": "Connect a sorter to switch the LED strip.",
     "needsFirmware": "The LED strip needs firmware {{version}} or newer.",
+    "sorterNotReady": "The sorter hasn't passed its self-test, so it can't drop or feed cards yet. Clear any card from its sensors and run the test again.",
     "cardFinishLabel": "Card finish",
     "cardFinish": {
       "foil": "Foil",
@@ -228,22 +229,43 @@
     "changeFolder": "Change folder",
     "capture": "Capture",
     "capturing": "Capturing...",
+    "feedNextCard": "Drop card and feed next",
+    "captureStack": "Capture whole stack",
+    "stopStack": "Stop after this card",
+    "stoppingStack": "Stopping after this card...",
+    "captureStackHelp": "Feeds, captures and drops every card in the hopper without stopping. Every card is saved with the card finish chosen above, so load a stack of only foils or only non-foils.",
+    "cardNotFound": "The card's corners weren't found in the last capture, so only the full frames were saved.",
+    "cameraNotLocked": "Exposure, white balance or focus is on auto, so the frames can't be compared. Set each one by hand in the camera settings before capturing.",
+    "feedingNextCard": "Feeding the next card...",
     "status": {
       "capturing": "Capturing: {{lighting}}",
       "saved": "Saved. Captures this session: {{total}}.",
       "ledFailed": "The sorter didn't accept an LED command. Check the connection and try again.",
       "cameraFailed": "Couldn't read a frame from the camera.",
-      "saveFailed": "Couldn't save the files. Choose the folder again and retry."
+      "saveFailed": "Couldn't save the files. Choose the folder again and retry.",
+      "stackDone": "Stack finished. Cards captured: {{total}}.",
+      "stackStopped": "Stopped. Cards captured: {{total}}. The next card is on the scanner.",
+      "cardReady": "Next card is on the scanner.",
+      "hopperEmpty": "The hopper is empty. Add cards and try again.",
+      "dropFailed": "The sorter couldn't drop the card. Check for a jam, clear the scanner by hand and try again.",
+      "cardStuck": "The card is still on the scanner. Remove it by hand and try again.",
+      "feedFailed": "The sorter couldn't feed the next card. Check the hopper and try again."
     },
     "lighting": {
-      "firstHalf": "LEDs 1 to 4 only",
-      "secondHalf": "LEDs 5 to 8 only",
+      "led1": "LED 1 only",
+      "led2": "LED 2 only",
+      "led3": "LED 3 only",
+      "led4": "LED 4 only",
+      "led5": "LED 5 only",
+      "led6": "LED 6 only",
+      "led7": "LED 7 only",
+      "led8": "LED 8 only",
       "allLeds": "All LEDs",
       "noLeds": "LEDs off"
     },
     "previewHeading": "Last capture",
     "previewAlt": "Card on the scanner, lighting: {{lighting}}",
-    "exposureNote": "Each frame is taken {{milliseconds}} ms after the lighting changes. Camera auto exposure can even out the difference, so lock the exposure if your camera allows it."
+    "exposureNote": "Each frame is taken {{milliseconds}} ms after the lighting changes. Frames use the camera's zoom, focus, exposure and white balance settings, and those settings are saved with every capture."
   },
   "cameraPrintingScore": {
     "heading": "Camera calibration aid",

@@ -170,11 +170,12 @@ pnpm + Turborepo, one root `.env`:
 
 ### Finishes and foil
 
-- Finishes come from the adapter (`PlayingCard.foilTypes`, `finishPrices`); `cardPriceFor` takes `{ isFoil, foilType }`. Never detect the foil pattern from the photo.
+- Finishes come from the adapter (`PlayingCard.foilTypes`, `finishPrices`); `cardPriceFor` takes `{ isFoil, foilType }`. Never detect the foil pattern (which kind of foil) from the photo.
 - `foilOnlyFoilType` forces foil on every save, so it comes only from catalog finish data, never a missing price.
-- Every save path decides foil through `resolveScanFoilType`; forced and foil-only finishes stay authoritative. It has two detection inputs:
+- Every save path decides foil through `resolveScanFoilType`; forced and foil-only finishes stay authoritative. It has two detection inputs (the sorter checks share the `foilDetectionEnabled` setting and the one `foilDetection` result):
   - MTG's collector-line star, the only photo foil signal (`detectPrintedFoilMarkerRgba`, on the OCR-sized crop, never the 448 px embedding image; PaddleOCR can't read it).
-  - The shared sorter foil nudge, the only look-based detection (desktop web/Electron and Pi host; hardware limits under Firmware and serial).
+  - The shared sorter foil nudge (desktop web/Electron and Pi host; hardware limits under Firmware and serial).
+  - The shared sorter LED lighting check (flag `foilLightingDetection`, desktop web/Electron only so far, not the Pi host): `executeScanFoilLighting` lights single strip LEDs one at a time plus an unlit frame, the adapter dewarps every frame with the scan's own contour, and `detectFoilFromLighting` marks foil on clipped glints or color that shifts between LEDs. On single-attempt scans the web starts it as soon as the card outline is found, so it runs while the card is identified (frames go to their own scratch canvas, never the scan canvas); it is cancelled and the strip restored before any control card, removal, duplicate, unmatched or next-capture step, and cards that need no check (`needsFoilLightingCheck`) discard it. Consensus scans run it after the match. A result replaces the nudge. Its thresholds and LED choice were fitted at a locked exposure of 312 to 400 with strip brightness 255, so it never runs with exposure on auto; changing `FOIL_LIGHTING_DETECTION_LIT_KEYS` means refitting `FOIL_LIGHTING_COLOR_SHIFT_THRESHOLD` (it depends on the frame count).
 
 ### Catalog sync
 

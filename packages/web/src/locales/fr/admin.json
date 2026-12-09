@@ -914,6 +914,10 @@
         "name": "Capture d'éclairage foil",
         "description": "Outil de calibration sur la page Caméra qui photographie la carte sous chaque moitié de la bande LED du trieur et enregistre les images, afin de collecter des images pour régler la détection des foils (web de bureau uniquement). Nécessite le firmware 2.14.0."
       },
+      "foilLightingDetection": {
+        "name": "Détection des foils par éclairage LED",
+        "description": "Pendant les scans au trieur avec la détection des foils activée, allume une à une des LED de la bande, photographie la carte sous chacune et la marque foil d'après les reflets et les variations de couleur (web de bureau uniquement). Ajoute quelques secondes par carte. Nécessite le firmware 2.14.0 et une exposition de la caméra réglée à la main, et remplace la vérification par poussée tant qu'elle peut fonctionner."
+      },
       "cameraExposureLock": {
         "name": "Verrouillage de l'exposition et de la balance des blancs",
         "description": "Réglages d'exposition et de balance des blancs sur la page de calibration de la caméra, chacun avec un interrupteur Auto et un curseur, pour les webcams et la caméra du Raspberry Pi (web de bureau uniquement). Les valeurs verrouillées sont conservées par caméra et réappliquées à son démarrage."

@@ -914,6 +914,10 @@
         "name": "Foil lighting capture",
         "description": "Calibration tool on the Camera page that photographs the card under each half of the sorter's LED strip and saves the frames, to collect images for tuning foil detection (desktop web only). Needs firmware 2.14.0."
       },
+      "foilLightingDetection": {
+        "name": "Foil detection by LED lighting",
+        "description": "During sorter scans with foil detection on, lights single LEDs of the strip one after another, photographs the card under each and marks it foil from the glints and color shifts (desktop web only). Adds a few seconds per card. Needs firmware 2.14.0, the camera's exposure set by hand, and replaces the pusher nudge check while it can run."
+      },
       "cameraExposureLock": {
         "name": "Camera exposure and white balance lock",
         "description": "Exposure and white balance controls on the Camera calibration page, each with an Auto switch and a slider, for webcams and the Raspberry Pi camera (desktop web only). Locked values are kept per camera and reapplied when it starts."

@@ -237,8 +237,14 @@ export const SYSTEM_BENCHMARK_RATING_BADGE_VARIANTS: Record<
 export const SORTER_LED_PREVIEW_DEBOUNCE_MS = 150;
 
 export const FOIL_LIGHTING_FILE_NAME_PART: Record<FoilLightingKey, string> = {
-  firstHalf: "first-half",
-  secondHalf: "second-half",
+  led1: "led-1",
+  led2: "led-2",
+  led3: "led-3",
+  led4: "led-4",
+  led5: "led-5",
+  led6: "led-6",
+  led7: "led-7",
+  led8: "led-8",
   allLeds: "all",
   noLeds: "off",
 };
@@ -257,9 +263,15 @@ export const FOIL_LIGHTING_FAILED_STATUSES: readonly FoilLightingCaptureStatus[]
   "ledFailed",
   "cameraFailed",
   "saveFailed",
+  "dropFailed",
+  "cardStuck",
+  "feedFailed",
 ];
 
 export const FOIL_LIGHTING_COMMAND_TIMEOUT_MS = 3_000;
 export const FOIL_LIGHTING_NOTE_MAX_LENGTH = 60;
 export const FOIL_LIGHTING_CAPTURE_FORM_ID = "foil-lighting-capture-form";
 export const FOIL_LIGHTING_FRAME_MIME_TYPE = "image/png";
+export const FOIL_LIGHTING_CARD_FILE_SUFFIX = "-card";
+export const FOIL_LIGHTING_FILE_WRITE_ATTEMPTS = 6;
+export const FOIL_LIGHTING_FILE_WRITE_RETRY_WAIT_MS = 750;

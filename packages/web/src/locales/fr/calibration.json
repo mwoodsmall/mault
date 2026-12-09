@@ -209,11 +209,12 @@
   },
   "foilLightingCapture": {
     "heading": "Capture d'éclairage foil",
-    "description": "Photographie la carte dans le scanner sous chaque moitié de la bande LED à tour de rôle et enregistre les images, afin de régler la détection des foils sur de vraies images. Les LED s'allument en blanc à la luminosité enregistrée pour le scan.",
+    "description": "Photographie la carte dans le scanner éclairée par chaque LED de la bande seule, puis par toutes et par aucune, et enregistre les images entières ainsi que la carte redressée, afin de régler la détection des foils sur de vraies images. Les LED s'allument en blanc à la luminosité enregistrée pour le scan.",
     "livePreviewLabel": "Aperçu en direct de la caméra",
     "noCamera": "Connecte une caméra pour capturer des images.",
     "notConnected": "Connecte un trieur pour commander la bande LED.",
     "needsFirmware": "La bande LED nécessite le firmware {{version}} ou plus récent.",
+    "sorterNotReady": "Le trieur n'a pas encore réussi son autotest et ne peut donc ni déposer ni charger de cartes. Retire toute carte de ses capteurs et relance le test.",
     "cardFinishLabel": "Finition de la carte",
     "cardFinish": {
       "foil": "Foil",
@@ -228,22 +229,43 @@
     "changeFolder": "Changer de dossier",
     "capture": "Capturer",
     "capturing": "Capture en cours...",
+    "feedNextCard": "Déposer la carte et charger la suivante",
+    "captureStack": "Capturer toute la pile",
+    "stopStack": "Arrêter après cette carte",
+    "stoppingStack": "Arrêt après cette carte...",
+    "captureStackHelp": "Charge, capture et dépose chaque carte de la trémie sans s'arrêter. Chaque carte est enregistrée avec la finition choisie ci-dessus, charge donc une pile uniquement de foils ou uniquement de non-foils.",
+    "cardNotFound": "Les coins de la carte n'ont pas été trouvés dans la dernière capture, seules les images entières ont donc été enregistrées.",
+    "cameraNotLocked": "L'exposition, la balance des blancs ou la mise au point est en automatique, les images ne sont donc pas comparables. Règle-les à la main dans les réglages de la caméra avant de capturer.",
+    "feedingNextCard": "Chargement de la carte suivante...",
     "status": {
       "capturing": "Capture : {{lighting}}",
       "saved": "Enregistré. Captures de cette session : {{total}}.",
       "ledFailed": "Le trieur n'a pas accepté une commande LED. Vérifie la connexion et réessaie.",
       "cameraFailed": "Impossible de lire une image de la caméra.",
-      "saveFailed": "Impossible d'enregistrer les fichiers. Choisis à nouveau le dossier et réessaie."
+      "saveFailed": "Impossible d'enregistrer les fichiers. Choisis à nouveau le dossier et réessaie.",
+      "stackDone": "Pile terminée. Cartes capturées : {{total}}.",
+      "stackStopped": "Arrêté. Cartes capturées : {{total}}. La carte suivante est sur le scanner.",
+      "cardReady": "La carte suivante est sur le scanner.",
+      "hopperEmpty": "La trémie est vide. Ajoute des cartes et réessaie.",
+      "dropFailed": "Le trieur n'a pas pu déposer la carte. Vérifie qu'il n'y a pas de bourrage, dégage le scanner à la main et réessaie.",
+      "cardStuck": "La carte est toujours sur le scanner. Retire-la à la main et réessaie.",
+      "feedFailed": "Le trieur n'a pas pu charger la carte suivante. Vérifie la trémie et réessaie."
     },
     "lighting": {
-      "firstHalf": "LED 1 à 4 seules",
-      "secondHalf": "LED 5 à 8 seules",
+      "led1": "LED 1 seule",
+      "led2": "LED 2 seule",
+      "led3": "LED 3 seule",
+      "led4": "LED 4 seule",
+      "led5": "LED 5 seule",
+      "led6": "LED 6 seule",
+      "led7": "LED 7 seule",
+      "led8": "LED 8 seule",
       "allLeds": "Toutes les LED",
       "noLeds": "LED éteintes"
     },
     "previewHeading": "Dernière capture",
     "previewAlt": "Carte dans le scanner, éclairage : {{lighting}}",
-    "exposureNote": "Chaque image est prise {{milliseconds}} ms après le changement d'éclairage. L'exposition automatique de la caméra peut atténuer la différence, verrouille donc l'exposition si ta caméra le permet."
+    "exposureNote": "Chaque image est prise {{milliseconds}} ms après le changement d'éclairage. Les images utilisent le zoom, la mise au point, l'exposition et la balance des blancs de la caméra, et ces réglages sont enregistrés avec chaque capture."
   },
   "cameraPrintingScore": {
     "heading": "Aide au calibrage de la caméra",

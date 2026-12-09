@@ -914,6 +914,10 @@
         "name": "Foil-Beleuchtungsaufnahme",
         "description": "Kalibrierwerkzeug auf der Kameraseite, das die Karte unter jeder Hälfte des LED-Streifens des Sortierers fotografiert und die Bilder speichert, um Bilder für die Abstimmung der Foil-Erkennung zu sammeln (nur Desktop-Web). Braucht Firmware 2.14.0."
       },
+      "foilLightingDetection": {
+        "name": "Foil-Erkennung per LED-Beleuchtung",
+        "description": "Schaltet bei Sortierer-Scans mit aktiver Foil-Erkennung einzelne LEDs des Streifens nacheinander ein, fotografiert die Karte unter jeder und erkennt Foil an Glanzpunkten und Farbverschiebungen (nur Desktop-Web). Kostet ein paar Sekunden pro Karte. Braucht Firmware 2.14.0 und eine von Hand eingestellte Belichtung der Kamera und ersetzt die Schieber-Anstoßprüfung, solange sie laufen kann."
+      },
       "cameraExposureLock": {
         "name": "Belichtung und Weißabgleich der Kamera festlegen",
         "description": "Regler für Belichtung und Weißabgleich auf der Seite Kamerakalibrierung, jeweils mit Auto-Schalter und Schieberegler, für Webcams und die Raspberry-Pi-Kamera (nur Desktop-Web). Festgelegte Werte werden pro Kamera gespeichert und beim Start wieder angewendet."

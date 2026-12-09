@@ -9,6 +9,7 @@ import { useOrg } from "@/features/companies/api/use-organization";
 import { useCameraContext } from "@/features/scanner/api/use-camera";
 import { drawDetectionOverlay } from "@/features/scanner/lib/card-detection";
 import {
+  captureCardImageAtContour,
   captureDewarpedCardImage,
   searchCardImageWithConsensus,
 } from "@/features/scanner/lib/card-image-search";
@@ -44,6 +45,7 @@ import {
 } from "@/features/scanner/lib/canvas-fit";
 import type {
   BrowserScanOutcome,
+  RunningFoilLightingCheck,
   CardScannerOptions,
   DocumentScanSavedImages,
   EarlyRoutedScan,
@@ -66,6 +68,8 @@ import {
   maxCornerShift,
   runScanWorkflow,
   CARD_SETTLE_POLL_INTERVAL_MS,
+  FOIL_LIGHTING_CARD_HEIGHT,
+  FOIL_LIGHTING_CARD_WIDTH,
   createCardSettleTracker,
   type ScanOrientation,
   type PlayingCardWithDistance,
@@ -117,6 +121,7 @@ export function useCardScanner({
   onRemoval,
   onRouteEarly,
   checkFoilByNudge,
+  foilLightingCheck,
   onError,
   rotated = true,
   scanRegion: scanRegionProp,
@@ -240,6 +245,9 @@ export function useCardScanner({
   onRouteEarlyRef.current = onRouteEarly;
   const checkFoilByNudgeRef = useRef(checkFoilByNudge);
   checkFoilByNudgeRef.current = checkFoilByNudge;
+  const foilLightingCheckRef = useRef(foilLightingCheck);
+  foilLightingCheckRef.current = foilLightingCheck;
+  const foilLightingFrameRef = useRef<HTMLCanvasElement | null>(null);
   const handleErrorRef = useRef<(msg: string) => void>(() => {});
 
   const [status, setStatus] = useState<ScannerStatus>("initializing");
@@ -364,6 +372,60 @@ export function useCardScanner({
 
       let earlyRoute: EarlyRoutedScan | null = null;
       let isControlHandled = false;
+      let isFoilLightingCancelled = false;
+      let runningFoilLighting: RunningFoilLightingCheck | null = null;
+      const isScanStillActive = () =>
+        cameraGenerationRef.current === cameraGeneration &&
+        statusRef.current !== "paused" &&
+        statusRef.current !== "initializing" &&
+        statusRef.current !== "error";
+      const startFoilLighting = (
+        cardContour: CardContour,
+      ): RunningFoilLightingCheck | null => {
+        const check = foilLightingCheckRef.current;
+        const video = videoRef.current;
+        if (!check || !video || !fromLiveVideo) return null;
+        const lightingFrame =
+          foilLightingFrameRef.current ?? document.createElement("canvas");
+        foilLightingFrameRef.current = lightingFrame;
+        lightingFrame.width = canvas.width;
+        lightingFrame.height = canvas.height;
+        const lightingContext = lightingFrame.getContext("2d", {
+          willReadFrequently: true,
+        });
+        if (!lightingContext) return null;
+        let isCancelled = false;
+        return {
+          detection: check
+            .run(
+              async () =>
+                captureCardImageAtContour(
+                  lightingFrame,
+                  () =>
+                    drawVideoFrame(
+                      lightingContext,
+                      video,
+                      flipCameraRef.current,
+                    ),
+                  cardContour,
+                  FOIL_LIGHTING_CARD_WIDTH,
+                  FOIL_LIGHTING_CARD_HEIGHT,
+                ),
+              () =>
+                !isCancelled && !isFoilLightingCancelled && isScanStillActive(),
+            )
+            .catch(() => null),
+          cancel: () => {
+            isCancelled = true;
+          },
+        };
+      };
+      const stopFoilLighting = async () => {
+        isFoilLightingCancelled = true;
+        const running = runningFoilLighting;
+        runningFoilLighting = null;
+        await running?.detection;
+      };
       try {
         await runScanWorkflow<HTMLCanvasElement, BrowserScanOutcome>({
           controlStage: "during-identify",
@@ -372,7 +434,8 @@ export function useCardScanner({
             return canvas;
           },
           readControl: readScannerControlCode,
-          applyControl: (command) => {
+          applyControl: async (command) => {
+            await stopFoilLighting();
             isControlHandled = true;
             lastScannedCardIdRef.current = null;
             onControlCodeRef.current?.(command);
@@ -406,6 +469,14 @@ export function useCardScanner({
               documentScanImages?.cardContour ?? null,
               {
                 settledCapture,
+                onCardLocated:
+                  fromLiveVideo && matchesNeededRef.current <= 1
+                    ? (cardContour) => {
+                        if (isFoilLightingCancelled || runningFoilLighting)
+                          return;
+                        runningFoilLighting = startFoilLighting(cardContour);
+                      }
+                    : undefined,
                 onImageMatchBeforeText: fromLiveVideo
                   ? (provisional) =>
                       offerEarlyRoute({
@@ -416,6 +487,7 @@ export function useCardScanner({
                         capturedBackImageUrl: undefined,
                         vectorizedOn: provisional.vectorizedOn,
                         dewarpedCardImage: null,
+                        detectedContour: null,
                         matched: provisional.matched,
                         noMatch: provisional.noMatch,
                       })
@@ -459,6 +531,7 @@ export function useCardScanner({
               capturedBackImageUrl: images.capturedBackImageUrl,
               vectorizedOn,
               dewarpedCardImage,
+              detectedContour,
               matched,
               noMatch,
             };
@@ -481,7 +554,8 @@ export function useCardScanner({
             return earlyRoute !== null;
           },
           isRemoval: () => isRemovalRef.current?.() ?? false,
-          remove: (outcome) => {
+          remove: async (outcome) => {
+            await stopFoilLighting();
             onRemovalRef.current?.(
               outcome.card ? [outcome.card, ...outcome.alternativeMatches] : [],
             );
@@ -492,14 +566,37 @@ export function useCardScanner({
             !allowDuplicates &&
             !skipDuplicateCheckRef.current &&
             lastScannedCardIdRef.current === card.id,
-          duplicate: (outcome) => {
+          duplicate: async (outcome) => {
+            await stopFoilLighting();
             setDuplicateCard(outcome.card);
             playLedRuleEvent("duplicate");
             if (statusRef.current !== "paused") updateStatus("duplicate");
           },
           refineFoil: async (outcome) => {
+            const cardContour = outcome.detectedContour;
+            const startedDuringIdentify = runningFoilLighting;
+            runningFoilLighting = null;
+            const needsFoilLighting =
+              !!outcome.card &&
+              !!outcome.matched &&
+              !!cardContour &&
+              (foilLightingCheckRef.current?.isNeededFor(
+                outcome.card,
+                outcome.matched.diagnostics.printedFoilMarker,
+              ) ??
+                false);
+            if (!needsFoilLighting) startedDuringIdentify?.cancel();
+            const detectionFromIdentify =
+              (await startedDuringIdentify?.detection) ?? null;
+            const lightingDetection = !needsFoilLighting
+              ? null
+              : (detectionFromIdentify ??
+                (cardContour
+                  ? ((await startFoilLighting(cardContour)?.detection) ?? null)
+                  : null));
             const foilDetection =
-              fromLiveVideo &&
+              lightingDetection ??
+              (fromLiveVideo &&
               outcome.card &&
               outcome.matched &&
               outcome.dewarpedCardImage
@@ -508,13 +605,9 @@ export function useCardScanner({
                     () =>
                       captureDewarpedCardImage(canvas, drawLatestVideoFrame),
                     outcome.dewarpedCardImage,
-                    () =>
-                      cameraGenerationRef.current === cameraGeneration &&
-                      statusRef.current !== "paused" &&
-                      statusRef.current !== "initializing" &&
-                      statusRef.current !== "error",
+                    isScanStillActive,
                   )
-                : null;
+                : null);
             return foilDetection && outcome.matched
               ? {
                   ...outcome,
@@ -541,7 +634,8 @@ export function useCardScanner({
             );
             if (statusRef.current !== "paused") updateStatus("scanning");
           },
-          unmatched: (outcome) => {
+          unmatched: async (outcome) => {
+            await stopFoilLighting();
             playDingSound();
             onNoMatchRef.current?.(
               outcome.capturedImageUrl,
@@ -557,6 +651,7 @@ export function useCardScanner({
           err instanceof Error ? err.message : t("scanEngine.searchFailed"),
         );
       } finally {
+        await stopFoilLighting();
         isCapturingRef.current = false;
         if (cardArrivedWhileCapturingRef.current) {
           cardArrivedWhileCapturingRef.current = false;

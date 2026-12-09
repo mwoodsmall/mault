@@ -222,6 +222,7 @@ export * from "./pi-host-scan";
 export * from "./sorter-name";
 export * from "./sorter-leds";
 export * from "./foil-lighting";
+export * from "./foil-lighting-detection";
 export * from "./led-rules";
 export * from "./led-rule-preview";
 export * from "./image-proxy";
@@ -363,6 +364,8 @@ export * from "./scan-sound";
 export * from "./raw-card-data";
 
 export * from "./scan-foil-nudge";
+export * from "./scan-foil-lighting";
+export * from "./interfaces/scan-foil-lighting.interface";
 export * from "./interfaces/scan-foil-nudge.interface";
 export * from "./scan-card";
 export * from "./scan-plan";

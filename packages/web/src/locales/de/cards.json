@@ -411,7 +411,8 @@
     "noStampDetected": "Kein Stempel gefunden",
     "foilMethod": {
       "rainbow": "Regenbogenwert",
-      "nudge": "Änderung beim Anstoßen"
+      "nudge": "Änderung beim Anstoßen",
+      "lighting": "LED-Beleuchtungswert"
     }
   },
   "cardContextMenu": {

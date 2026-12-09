@@ -150,7 +150,14 @@ export function ScanRegionCalibrationPanel({
     }
   };
 
-  const { videoRef, frameRef, canvasRef, videoSize, phonePhotoSize } =
+  const {
+    videoRef,
+    frameRef,
+    canvasRef,
+    videoSize,
+    phonePhotoSize,
+    drawCurrentFrame,
+  } =
     useCameraFrameCanvas({ stream, phonePhotoUrl, flipCamera });
   const overlayCanvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -329,6 +336,7 @@ export function ScanRegionCalibrationPanel({
           {isFoilLightingCaptureEnabled && (
             <FoilLightingCapture
               canvasRef={canvasRef}
+              drawCurrentFrame={drawCurrentFrame}
               canCapture={isCameraActive}
               className="max-md:hidden"
             />

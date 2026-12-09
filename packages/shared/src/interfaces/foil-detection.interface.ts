@@ -4,9 +4,10 @@ import type {
   FoilNudgeImages,
   FoilNudgeMeasurement,
 } from "./foil-nudge.interface";
+import type { FoilLightingMeasurement } from "./foil-lighting.interface";
 import type { PrintedFoilMarkerDetection } from "./printed-foil-marker.interface";
 
-export type FoilDetectionMethod = "rainbow" | "nudge";
+export type FoilDetectionMethod = "rainbow" | "nudge" | "lighting";
 
 export interface FoilDetection {
   method: FoilDetectionMethod;
@@ -15,6 +16,7 @@ export interface FoilDetection {
   nudgeChange?: FoilNudgeMeasurement;
   nudgeChangesByDirection?: Partial<Record<FoilNudgeDirection, FoilNudgeMeasurement>>;
   nudgeImages?: FoilNudgeImages;
+  lightingMeasurement?: FoilLightingMeasurement;
 }
 
 export interface ScanFoilTypeInput {

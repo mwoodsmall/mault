@@ -12,6 +12,7 @@ import type {
   FirmwareLedState,
   FirmwareLedUpdate,
   FoilLightingKey,
+  SerialReply,
   CardContour,
   MatchedScanDiagnostics,
   PlayingCard,
@@ -24,6 +25,10 @@ import type {
 import type { useCalibrationPage } from "@/features/calibration/api/use-calibration-page";
 import type { PrintingScoreFormValues } from "@/schemas/printing-score.schema";
 import type { FoilLightingCaptureFormValues } from "@/schemas/foil-lighting-capture.schema";
+import type {
+  CameraImageControlKey,
+  CameraRange,
+} from "@/lib/interfaces/scanner";
 
 export type SystemBenchmarkStep = SystemBenchmarkStageKey | "server";
 
@@ -591,6 +596,18 @@ export interface FoilLightingFrame {
   image: Blob;
 }
 
+export interface FoilLightingFrameSnapshot {
+  lighting: FoilLightingKey;
+  canvas: HTMLCanvasElement;
+}
+
+export interface FoilLightingCardFrames {
+  contour: CardContour;
+  width: number;
+  height: number;
+  frames: FoilLightingFrame[];
+}
+
 export interface RunFoilLightingCaptureInput {
   brightness: number;
   readLedStates: () => Promise<FirmwareLedState[][]>;
@@ -610,13 +627,58 @@ export interface FoilLightingCaptureFile {
   blob: Blob;
 }
 
+export type FoilLightingCameraControlMode = "locked" | "auto" | "unavailable";
+
+export interface FoilLightingCameraControlSetting {
+  mode: FoilLightingCameraControlMode;
+  value: number | null;
+}
+
+export type FoilLightingCameraSettings = Record<
+  CameraImageControlKey | "focus" | "zoom",
+  FoilLightingCameraControlSetting
+>;
+
+export interface FoilLightingCameraLens {
+  focusRange: CameraRange | null;
+  focusDistance: number | null;
+  zoomRange: CameraRange | null;
+  zoomLevel: number | null;
+}
+
 export interface FoilLightingCaptureFilesInput {
   capturedAt: Date;
+  cameraSettings: FoilLightingCameraSettings;
+  cardFrames: FoilLightingCardFrames | null;
   values: FoilLightingCaptureFormValues;
   firmwareVersion: string | null;
   brightness: number;
   frameSize: FrameSize;
   result: FoilLightingCaptureResult;
+}
+
+export type FoilLightingNextCardOutcome =
+  | "cardReady"
+  | "hopperEmpty"
+  | "dropFailed"
+  | "cardStuck"
+  | "feedFailed";
+
+export interface FeedFirstCardInput {
+  feedOnce: () => Promise<SerialReply | null>;
+  feedRetryCount: number;
+}
+
+export interface DropCardAndFeedNextInput extends FeedFirstCardInput {
+  routeCardToBottomBin: () => Promise<unknown>;
+  readSensors: () => Promise<SerialReply | null>;
+}
+
+export interface RunFoilLightingStackInput {
+  feedFirstCard: () => Promise<FoilLightingNextCardOutcome>;
+  captureCard: () => Promise<FoilLightingCaptureStatus>;
+  dropCardAndFeedNext: () => Promise<FoilLightingNextCardOutcome>;
+  isStopRequested: () => boolean;
 }
 
 export type FoilLightingCaptureStatus =
@@ -625,7 +687,11 @@ export type FoilLightingCaptureStatus =
   | "saved"
   | "ledFailed"
   | "cameraFailed"
-  | "saveFailed";
+  | "saveFailed"
+  | "feedingNextCard"
+  | "stackDone"
+  | "stackStopped"
+  | FoilLightingNextCardOutcome;
 
 export interface FoilLightingPreview {
   lighting: FoilLightingKey;
@@ -634,6 +700,7 @@ export interface FoilLightingPreview {
 
 export interface FoilLightingCaptureProps {
   canvasRef: RefObject<HTMLCanvasElement | null>;
+  drawCurrentFrame: () => void;
   canCapture: boolean;
   className?: string;
 }

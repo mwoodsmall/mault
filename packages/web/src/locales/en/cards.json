@@ -411,7 +411,8 @@
     "noStampDetected": "No stamp found",
     "foilMethod": {
       "rainbow": "rainbow score",
-      "nudge": "nudge change"
+      "nudge": "nudge change",
+      "lighting": "LED lighting score"
     }
   },
   "cardContextMenu": {
