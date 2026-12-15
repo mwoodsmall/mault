@@ -135,6 +135,7 @@ export function CardScanner({
     emptyAllFullBins,
     dismissFullBins,
     setScannerRunning,
+    noteScanActivity,
     lastRoutedBin,
   } = useScannedCards();
   const binFillLevels = useBinFillLevels();
@@ -429,7 +430,8 @@ export function CardScanner({
 
   useEffect(() => {
     setScannerRunning(SESSION_TIMER_RUNNING_STATUSES.includes(status));
-  }, [status, setScannerRunning]);
+    noteScanActivity();
+  }, [status, setScannerRunning, noteScanActivity]);
 
   useEffect(() => () => setScannerRunning(false), [setScannerRunning]);
 

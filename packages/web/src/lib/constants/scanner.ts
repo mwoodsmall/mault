@@ -491,3 +491,5 @@ export const SCAN_SAVE_STATE_ICONS = {
   notSaved: IconInfoCircle,
   removed: IconTrash,
 } as const satisfies Record<ScanSaveState, Icon>;
+
+export const FOIL_LIGHTING_LOG_PIXEL_STRIDE = 7;

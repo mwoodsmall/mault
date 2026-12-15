@@ -1,11 +1,6 @@
-import { parseFirmwareLedStates } from "@/features/admin/lib/kit-led-states";
-import { useDevice } from "@/features/calibration/api/use-device";
-import { useFeederConfig } from "@/features/calibration/api/use-feeder-config";
-import { useModuleCount } from "@/features/calibration/api/use-module-count";
+import { useFoilLightingSorter } from "@/features/calibration/api/use-foil-lighting-sorter";
 import {
   canvasFrameBlob,
-  dropCardAndFeedNext,
-  feedFirstCard,
   foilLightingCameraSettings,
   foilLightingCaptureFiles,
   runFoilLightingCapture,
@@ -18,8 +13,6 @@ import {
 } from "@/features/calibration/lib/foil-lighting-dewarp";
 import { releaseCanvases } from "@/features/scanner/lib/scan-canvas";
 import { useCameraContext } from "@/features/scanner/api/use-camera";
-import { useSerial } from "@/features/scanner/api/use-serial";
-import { FOIL_LIGHTING_COMMAND_TIMEOUT_MS } from "@/lib/constants/calibration";
 import type {
   DirectoryPickerWindow,
   FoilLightingCaptureResult,
@@ -31,15 +24,7 @@ import type {
 } from "@/lib/interfaces/calibration";
 import type { FoilLightingCaptureFormValues } from "@/schemas/foil-lighting-capture.schema";
 import {
-  FEEDER_RESPONSE_TIMEOUT_MS,
-  GET_LEDS_COMMAND,
-  JAM_COMMAND_TIMEOUT_MS,
-  SORTER_LED_DEFAULT_BRIGHTNESS,
-  feederTestBottomBinRoute,
-  parseSerialReply,
-  supportsSorterLeds,
-  type FirmwareLedState,
-  type FirmwareLedUpdate,
+  FOIL_LIGHTING_DETECTION_BRIGHTNESS,
   type FoilLightingKey,
 } from "@magic-vault/shared";
 import {
@@ -63,11 +48,16 @@ export function useFoilLightingCapture(
   canvasRef: RefObject<HTMLCanvasElement | null>,
   drawCurrentFrame: () => void,
 ) {
-  const { sendRequest, sendRoute, isConnected, isReady, firmwareVersion } =
-    useSerial();
-  const moduleCount = useModuleCount();
-  const { feederConfig } = useFeederConfig();
-  const device = useDevice();
+  const {
+    isConnected,
+    isReady,
+    firmwareVersion,
+    isFirmwareSupported,
+    readLedStates,
+    sendLedUpdate,
+    feedFirstCard,
+    dropCardAndFeedNext,
+  } = useFoilLightingSorter();
   const {
     imageControlRanges,
     imageControlValues,
@@ -93,8 +83,7 @@ export function useFoilLightingCapture(
       zoomLevel,
     ],
   );
-  const brightness = device?.ledBrightness ?? SORTER_LED_DEFAULT_BRIGHTNESS;
-  const isFirmwareSupported = supportsSorterLeds(firmwareVersion);
+  const brightness = FOIL_LIGHTING_DETECTION_BRIGHTNESS;
   const [status, setStatus] = useState<FoilLightingCaptureStatus>("idle");
   const [activeLighting, setActiveLighting] = useState<FoilLightingKey | null>(null);
   const [previews, setPreviews] = useState<FoilLightingPreview[]>([]);
@@ -129,15 +118,6 @@ export function useFoilLightingCapture(
     }
   }, []);
 
-  const sendLedCommand = useCallback(
-    async (command: object): Promise<string> => {
-      const result = await sendRequest(command, FOIL_LIGHTING_COMMAND_TIMEOUT_MS);
-      if (!result.sent || !result.line) throw new Error("no reply");
-      return result.line;
-    },
-    [sendRequest],
-  );
-
   const capture = useCallback(
     async (
       values: FoilLightingCaptureFormValues,
@@ -156,19 +136,8 @@ export function useFoilLightingCapture(
       try {
         result = await runFoilLightingCapture({
           brightness,
-          readLedStates: async (): Promise<FirmwareLedState[][]> => {
-            const ledStates = parseFirmwareLedStates(
-              await sendLedCommand(GET_LEDS_COMMAND),
-            );
-            if (!ledStates) throw new Error("unreadable LED states");
-            return ledStates;
-          },
-          sendLedUpdate: async (update: FirmwareLedUpdate) => {
-            const reply = parseSerialReply(
-              await sendLedCommand({ setLed: update }),
-            );
-            if (reply?.status !== "ok") throw new Error("LED command refused");
-          },
+          readLedStates,
+          sendLedUpdate,
           grabFrame: async () => {
             drawCurrentFrame();
             const snapshot = snapshotFrameCanvas(canvas);
@@ -237,44 +206,19 @@ export function useFoilLightingCapture(
       drawCurrentFrame,
       directory,
       firmwareVersion,
-      sendLedCommand,
+      readLedStates,
+      sendLedUpdate,
       cameraSettings,
     ],
-  );
-
-  const sendParsed = useCallback(
-    async (command: object, timeoutMs: number) => {
-      const { sent, line } = await sendRequest(command, timeoutMs);
-      return sent ? parseSerialReply(line) : null;
-    },
-    [sendRequest],
-  );
-  const feedOnce = useCallback(
-    () => sendParsed({ feeder: true }, FEEDER_RESPONSE_TIMEOUT_MS),
-    [sendParsed],
   );
 
   const feedNextCard =
     useCallback(async (): Promise<FoilLightingNextCardOutcome> => {
       setStatus("feedingNextCard");
-      const outcome = await dropCardAndFeedNext({
-        routeCardToBottomBin: () =>
-          sendRoute(feederTestBottomBinRoute(moduleCount), {
-            requireLoadedCard: true,
-          }),
-        readSensors: () => sendParsed({ readIR: true }, JAM_COMMAND_TIMEOUT_MS),
-        feedOnce,
-        feedRetryCount: feederConfig.feedRetryCount,
-      }).catch((): FoilLightingNextCardOutcome => "feedFailed");
+      const outcome = await dropCardAndFeedNext();
       setStatus(outcome);
       return outcome;
-    }, [
-      sendParsed,
-      feedOnce,
-      sendRoute,
-      moduleCount,
-      feederConfig.feedRetryCount,
-    ]);
+    }, [dropCardAndFeedNext]);
 
   const captureStack = useCallback(
     async (values: FoilLightingCaptureFormValues) => {
@@ -287,10 +231,7 @@ export function useFoilLightingCapture(
           await runFoilLightingStack({
             feedFirstCard: () => {
               setStatus("feedingNextCard");
-              return feedFirstCard({
-                feedOnce,
-                feedRetryCount: feederConfig.feedRetryCount,
-              }).catch((): FoilLightingNextCardOutcome => "feedFailed");
+              return feedFirstCard();
             },
             captureCard: async () => {
               const captured = await capture(values);
@@ -307,7 +248,7 @@ export function useFoilLightingCapture(
         setIsRunningStack(false);
       }
     },
-    [capture, feedNextCard, feedOnce, feederConfig.feedRetryCount],
+    [capture, feedNextCard, feedFirstCard],
   );
 
   const requestStackStop = useCallback(() => {

@@ -6,6 +6,7 @@ import type {
   SetupIrSeen,
   SetupServoPosition,
   CalibrationSection,
+  FoilLightingCalibrationFinish,
   FoilLightingCaptureStatus,
 } from "@/lib/interfaces/calibration";
 import type { FoilLightingKey } from "@magic-vault/shared";
@@ -276,8 +277,14 @@ export const FOIL_LIGHTING_FAILED_STATUSES: readonly FoilLightingCaptureStatus[]
 ];
 
 export const FOIL_LIGHTING_COMMAND_TIMEOUT_MS = 3_000;
+export const FOIL_LIGHTING_IDLE_WAIT_MAX_MS = 8_000;
+export const FOIL_LIGHTING_IDLE_RETRY_MS = 50;
 export const FOIL_LIGHTING_NOTE_MAX_LENGTH = 60;
 export const FOIL_LIGHTING_CAPTURE_FORM_ID = "foil-lighting-capture-form";
+
+export const FOIL_LIGHTING_CALIBRATION_FINISHES: readonly FoilLightingCalibrationFinish[] =
+  ["foil", "nonFoil"];
+export const FOIL_LIGHTING_CALIBRATION_EXPOSURE_SETTLE_MS = 1000;
 export const FOIL_LIGHTING_FRAME_MIME_TYPE = "image/png";
 export const FOIL_LIGHTING_CARD_FILE_SUFFIX = "-card";
 export const FOIL_LIGHTING_FILE_WRITE_ATTEMPTS = 6;

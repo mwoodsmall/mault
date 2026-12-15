@@ -131,6 +131,10 @@ export interface SorterContextValue {
   subscribe: (listener: SerialMessageListener) => () => void;
   canControlLeds: boolean;
   applyLeds: (state: SorterLedState, isStillWanted?: () => boolean) => Promise<boolean>;
+  keepApplyingLedsWhileWanted: (
+    state: SorterLedState,
+    isStillWanted: () => boolean,
+  ) => Promise<boolean>;
   canPlayLedEffects: boolean;
   playLedFlash: (flash: SorterLedFlash) => Promise<boolean>;
 }

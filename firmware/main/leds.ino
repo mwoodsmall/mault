@@ -257,6 +257,14 @@ void handleLedEffect(JsonObject request, Print& reply) {
   reply.println(F("{\"status\":\"ok\"}"));
 }
 
+// Switches every LED off and drops any running effect. Used by the emergency
+// stop, so a strip can't stay lit (and heat up) after the app loses track.
+void ledsAllOff() {
+  ledEffectActive = false;
+  for (int pixel = 0; pixel < LED_COUNT; pixel++) ledOn[pixel] = false;
+  ledsShow();
+}
+
 void ledsInit() {
   for (int pixel = 0; pixel < LED_COUNT; pixel++) {
     ledOn[pixel] = false;

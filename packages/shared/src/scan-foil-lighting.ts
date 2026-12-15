@@ -1,6 +1,6 @@
 import {
+  FOIL_LIGHTING_DEFAULT_DETECTION_SETTINGS,
   FOIL_LIGHTING_DETECTION_BRIGHTNESS,
-  FOIL_LIGHTING_DETECTION_LIT_KEYS,
   FOIL_LIGHTING_DETECTION_MAX_SETTLE_MS,
   FOIL_LIGHTING_DETECTION_POLL_MS,
   FOIL_LIGHTING_DETECTION_SETTLED_JITTER_SHARE,
@@ -119,6 +119,8 @@ export async function executeScanFoilLighting(
   input: ScanFoilLightingInput,
 ): Promise<ScanFoilLightingResult> {
   const active = input.isActive ?? (() => true);
+  const detectionSettings =
+    input.detectionSettings ?? FOIL_LIGHTING_DEFAULT_DETECTION_SETTINGS;
   if (
     !active() ||
     !input.gameKey ||
@@ -140,12 +142,49 @@ export async function executeScanFoilLighting(
     }
   };
 
+  const captureSettledCard = async (
+    previousCard: RgbaImage,
+  ): Promise<RgbaImage | null> => {
+    let earlierCard: RgbaImage | null = null;
+    for (
+      let waitedMs = FOIL_LIGHTING_DETECTION_POLL_MS;
+      ;
+      waitedMs += FOIL_LIGHTING_DETECTION_POLL_MS
+    ) {
+      await input.delay(FOIL_LIGHTING_DETECTION_POLL_MS);
+      if (!active()) return null;
+      const card = await input.captureCard();
+      if (!card) return null;
+      const jitter = earlierCard ? lightingFrameDifference(card, earlierCard) : 0;
+      const hasSettledOnNewPicture =
+        jitter > 0 &&
+        jitter <=
+          FOIL_LIGHTING_DETECTION_SETTLED_JITTER_SHARE *
+            lightingFrameDifference(card, previousCard);
+      if (
+        hasSettledOnNewPicture ||
+        waitedMs >= FOIL_LIGHTING_DETECTION_MAX_SETTLE_MS
+      ) {
+        return card;
+      }
+      earlierCard = card;
+    }
+  };
+
   const cardByLighting = new Map<FoilLightingKey, RgbaImage>();
+  let isDetectionCameraExposureApplied = false;
   try {
     let previousCard = await input.captureCard();
     if (!previousCard) return null;
+    if (input.applyDetectionCameraExposure) {
+      isDetectionCameraExposureApplied = true;
+      await input.applyDetectionCameraExposure();
+      const cardAtDetectionExposure = await captureSettledCard(previousCard);
+      if (!cardAtDetectionExposure) return null;
+      previousCard = cardAtDetectionExposure;
+    }
     const detectionKeys: FoilLightingKey[] = [
-      ...FOIL_LIGHTING_DETECTION_LIT_KEYS,
+      ...detectionSettings.litLedKeys,
       FOIL_LIGHTING_DETECTION_UNLIT_KEY,
     ];
     for (const key of detectionKeys) {
@@ -154,46 +193,29 @@ export async function executeScanFoilLighting(
       await sendChangedLedUpdates(
         foilLightingLedUpdates(lighting, FOIL_LIGHTING_DETECTION_BRIGHTNESS),
       );
-      let earlierCard: RgbaImage | null = null;
-      let settledCard: RgbaImage | null = null;
-      for (
-        let waitedMs = FOIL_LIGHTING_DETECTION_POLL_MS;
-        !settledCard;
-        waitedMs += FOIL_LIGHTING_DETECTION_POLL_MS
-      ) {
-        await input.delay(FOIL_LIGHTING_DETECTION_POLL_MS);
-        if (!active()) return null;
-        const card = await input.captureCard();
-        if (!card) return null;
-        const jitter = earlierCard
-          ? lightingFrameDifference(card, earlierCard)
-          : 0;
-        const hasSettledOnNewLighting =
-          jitter > 0 &&
-          jitter <=
-            FOIL_LIGHTING_DETECTION_SETTLED_JITTER_SHARE *
-              lightingFrameDifference(card, previousCard);
-        if (
-          hasSettledOnNewLighting ||
-          waitedMs >= FOIL_LIGHTING_DETECTION_MAX_SETTLE_MS
-        ) {
-          settledCard = card;
-        }
-        earlierCard = card;
-      }
+      const settledCard = await captureSettledCard(previousCard);
+      if (!settledCard) return null;
       cardByLighting.set(key, settledCard);
       previousCard = settledCard;
     }
   } finally {
-    await sendChangedLedUpdates(ledUpdatesToRestore(ledStatesBeforeDetection));
+    try {
+      if (isDetectionCameraExposureApplied) {
+        await input.restoreScanCameraExposure?.();
+      }
+    } finally {
+      await sendChangedLedUpdates(
+        input.scanLightingAfterDetection?.() ??
+          ledUpdatesToRestore(ledStatesBeforeDetection),
+      );
+    }
   }
 
   const unlit = cardByLighting.get(FOIL_LIGHTING_DETECTION_UNLIT_KEY);
   if (!unlit) return null;
   return detectFoilFromLighting(
-    FOIL_LIGHTING_DETECTION_LIT_KEYS.flatMap(
-      (key) => cardByLighting.get(key) ?? [],
-    ),
+    detectionSettings.litLedKeys.flatMap((key) => cardByLighting.get(key) ?? []),
     unlit,
+    detectionSettings,
   );
 }

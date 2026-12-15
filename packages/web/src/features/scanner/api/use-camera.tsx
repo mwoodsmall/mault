@@ -583,6 +583,13 @@ export function CameraProvider({ children }: { children: React.ReactNode }) {
             if (savedValue === null) continue;
             void waitForTrackSetup(track)
               .then(() => applyTrackImageControl(track, key, savedValue))
+              .then((appliedValue) => {
+                if (streamRef.current !== mediaStream) return;
+                setImageControlValues((previous) => ({
+                  ...previous,
+                  [key]: appliedValue,
+                }));
+              })
               .catch(() => {});
           }
         }

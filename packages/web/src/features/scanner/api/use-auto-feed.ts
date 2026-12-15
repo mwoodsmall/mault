@@ -60,6 +60,7 @@ export function useAutoFeed({
   }, []);
 
   const haltedRef = useRef(false);
+  const [isFeedHaltedNow, setIsFeedHaltedNow] = useState(false);
   const emergencyStoppedRef = useRef(false);
   const [attention, setAttention] = useState<StationAttention | null>(null);
 
@@ -71,11 +72,13 @@ export function useAutoFeed({
   const clearFeedHalt = useCallback(() => {
     if (emergencyStoppedRef.current) return;
     haltedRef.current = false;
+    setIsFeedHaltedNow(false);
     setAttention(null);
   }, []);
 
   const pause = useCallback(() => {
     haltedRef.current = true;
+    setIsFeedHaltedNow(true);
     pauseHookRef.current?.();
   }, []);
 
@@ -127,6 +130,7 @@ export function useAutoFeed({
   const resume = useCallback(() => {
     if (emergencyStoppedRef.current) return;
     haltedRef.current = false;
+    setIsFeedHaltedNow(false);
     setAttention(null);
     resumeHookRef.current?.();
   }, []);
@@ -349,6 +353,7 @@ export function useAutoFeed({
     isAutoFeedEnabled,
     setAutoFeed,
     isFeedHalted,
+    isFeedHaltedNow,
     clearFeedHalt,
     pause,
     pauseForAttention,

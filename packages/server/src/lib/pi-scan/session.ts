@@ -723,7 +723,7 @@ async function switchPiScanLeds(
   isOn: boolean,
 ) {
   const brightness = session.context?.ledBrightness;
-  if (session.ledsOn === isOn || !supportsSorterLeds(link.firmwareVersion))
+  if ((isOn && session.ledsOn) || !supportsSorterLeds(link.firmwareVersion))
     return;
   if (isOn && brightness == null) return;
   try {

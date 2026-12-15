@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useCameraFrameCanvas } from "@/features/calibration/api/use-camera-frame-canvas";
 import { CameraPrintingScore } from "@/features/calibration/components/camera-printing-score";
+import { FoilLightingCalibration } from "@/features/calibration/components/foil-lighting-calibration";
 import { FoilLightingCapture } from "@/features/calibration/components/foil-lighting-capture";
 import { useFeatureFlag } from "@/features/feature-flags/api/use-feature-flag";
 import { isSystemBenchmarkRunning } from "@/features/calibration/lib/system-benchmark-activity";
@@ -55,6 +56,7 @@ import type {
 
 export function ScanRegionCalibrationPanel({
   cameraSettings,
+  foilLightingSettings,
   scanRegion: region,
   captureSettleDelayMs: captureSettleDelayMsValue,
   matchesNeeded,
@@ -333,6 +335,15 @@ export function ScanRegionCalibrationPanel({
             canCapture={isCameraActive || !!phonePhotoUrl}
             showCameraControls={isCameraActive}
           />
+          {foilLightingSettings.isEnabled && (
+            <FoilLightingCalibration
+              canvasRef={canvasRef}
+              drawCurrentFrame={drawCurrentFrame}
+              canCapture={isCameraActive}
+              draft={foilLightingSettings}
+              className="max-md:hidden"
+            />
+          )}
           {isFoilLightingCaptureEnabled && (
             <FoilLightingCapture
               canvasRef={canvasRef}

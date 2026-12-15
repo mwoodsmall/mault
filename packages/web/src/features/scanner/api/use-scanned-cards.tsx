@@ -122,6 +122,7 @@ import { BinCorrectionDialog } from "@/features/scanner/components/bin-correctio
 import { createSessionScansStore } from "@/features/scanner/lib/session-scans-store";
 import { routeCardToBin } from "@/features/scanner/lib/route-card-to-bin";
 import { pendingScanCardsStore } from "@/features/cards/lib/pending-scan-cards-store";
+import { useScanLightingIdle } from "@/features/scanner/api/use-scan-lighting-idle";
 import {
   useScanTimer,
   useScanTimerElapsedMs,
@@ -392,6 +393,8 @@ export function ScannedCardsProvider({
     scannerRunning,
     timerResetSignal,
   );
+  const { isScanLightingIdle, noteScanActivity } =
+    useScanLightingIdle(scannerRunning);
   const [recentScanTimes, setRecentScanTimes] = useState<number[]>([]);
   const [sessionScanCount, setSessionScanCount] = useState(0);
   const [sessionScans] = useState(createSessionScansStore);
@@ -407,6 +410,7 @@ export function ScannedCardsProvider({
     isAutoFeedEnabled,
     setAutoFeed,
     isFeedHalted,
+    isFeedHaltedNow,
     clearFeedHalt,
     pause,
     pauseForAttention,
@@ -2332,6 +2336,11 @@ export function ScannedCardsProvider({
   }, [queryClient, syncUnmatched, resetSessionStats]);
 
   const isEmergencyStopped = feedAttention?.kind === "emergencyStopped";
+  const isScanLightingWanted =
+    isTimerActive &&
+    !isEmergencyStopped &&
+    !isFeedHaltedNow &&
+    !isScanLightingIdle;
   const forceFoilTypeValue = piScanSettings.foilType;
   const forceSetCodesValue = piScanSettings.preferredSetCodes;
   const scanConditionValue =
@@ -2360,6 +2369,8 @@ export function ScannedCardsProvider({
         scanCondition: scanConditionValue,
         scanTimer,
         isTimerActive,
+        isScanLightingWanted,
+        noteScanActivity,
         recentScanTimes,
         sessionScanCount,
         lastRoutedBin,
@@ -2434,6 +2445,8 @@ export function ScannedCardsProvider({
       scanConditionValue,
       scanTimer,
       isTimerActive,
+      isScanLightingWanted,
+      noteScanActivity,
       recentScanTimes,
       sessionScanCount,
       lastRoutedBin,

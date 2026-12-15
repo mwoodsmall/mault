@@ -10,7 +10,7 @@ import {
 } from "../../lib/constants/org-creation-limits";
 import { orgCreationLimitMessage } from "../../lib/org-creation-limits";
 import { requireAuth, requireOrg, type AppEnv } from "../../middleware/auth";
-import { isSorterLedsEnabledFor, toDevice, withSorterLedFields } from "./shared";
+import { deviceFieldFlagsFor, toDevice, withFlaggedDeviceFields } from "./shared";
 
 export const createDeviceRoute = new Hono<AppEnv>().post(
   "/",
@@ -31,7 +31,7 @@ export const createDeviceRoute = new Hono<AppEnv>().post(
         400,
       );
     }
-    const isSorterLedsEnabled = await isSorterLedsEnabledFor(c);
+    const deviceFieldFlags = await deviceFieldFlagsFor(c);
     const result = await authQuery(c.get("jwtClaims"), async (tx) => {
       const limitMessage = await orgCreationLimitMessage(tx, {
         table: devices,
@@ -53,7 +53,7 @@ export const createDeviceRoute = new Hono<AppEnv>().post(
       return {
         success: true,
         message: "Created device.",
-        data: withSorterLedFields(toDevice(inserted), isSorterLedsEnabled),
+        data: withFlaggedDeviceFields(toDevice(inserted), deviceFieldFlags),
       };
     });
     return c.json(result);

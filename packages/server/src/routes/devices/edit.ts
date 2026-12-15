@@ -18,7 +18,12 @@ import {
   requireOrg,
   type AppEnv,
 } from "../../middleware/auth";
-import { isSorterLedsEnabledFor, toDevice, withSorterLedFields } from "./shared";
+import {
+  deviceFieldFlagsFor,
+  parseFoilLightingSettings,
+  toDevice,
+  withFlaggedDeviceFields,
+} from "./shared";
 
 export const editDeviceRoute = new Hono<AppEnv>().put(
   "/:guid",
@@ -48,12 +53,29 @@ export const editDeviceRoute = new Hono<AppEnv>().put(
       autoConnect?: boolean;
       testOnConnect?: boolean;
       ledBrightness?: number;
+      foilLightingSettings?: unknown;
     }>();
-    const isSorterLedsEnabled = await isSorterLedsEnabledFor(c);
+    const deviceFieldFlags = await deviceFieldFlagsFor(c);
     const ledBrightness =
-      isSorterLedsEnabled && Number.isFinite(body.ledBrightness)
+      deviceFieldFlags.isSorterLedsEnabled && Number.isFinite(body.ledBrightness)
         ? clampSorterLedBrightness(body.ledBrightness!)
         : null;
+    const isChangingFoilLightingSettings =
+      deviceFieldFlags.isFoilLightingCalibrationEnabled &&
+      "foilLightingSettings" in body;
+    const foilLightingSettings = isChangingFoilLightingSettings
+      ? parseFoilLightingSettings(body.foilLightingSettings)
+      : null;
+    if (
+      isChangingFoilLightingSettings &&
+      body.foilLightingSettings !== null &&
+      !foilLightingSettings
+    ) {
+      return c.json(
+        { success: false, message: "Invalid foil lighting settings." },
+        400,
+      );
+    }
     if (
       "channelLayout" in body &&
       body.channelLayout !== DEFAULT_CHANNEL_LAYOUT
@@ -153,6 +175,9 @@ export const editDeviceRoute = new Hono<AppEnv>().put(
             ? body.testOnConnect
             : device.testOnConnect,
         ledBrightness: ledBrightness ?? device.ledBrightness,
+        foilLightingSettings: isChangingFoilLightingSettings
+          ? foilLightingSettings
+          : device.foilLightingSettings,
         moduleCount:
           "moduleCount" in body && body.moduleCount != null
             ? Math.min(
@@ -207,9 +232,9 @@ export const editDeviceRoute = new Hono<AppEnv>().put(
       return {
         success: true,
         message: "Saved device.",
-        data: withSorterLedFields(
+        data: withFlaggedDeviceFields(
           toDevice({ ...device, ...merged, updatedAt }),
-          isSorterLedsEnabled,
+          deviceFieldFlags,
         ),
       };
     });

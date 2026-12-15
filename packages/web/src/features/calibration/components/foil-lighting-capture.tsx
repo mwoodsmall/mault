@@ -36,7 +36,8 @@ import {
   IconPlayerTrackNext,
   IconStack2,
 } from "@tabler/icons-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useMirroredCanvas } from "@/features/calibration/api/use-mirrored-canvas";
+import { useId, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
@@ -49,8 +50,8 @@ export function FoilLightingCapture({
   const { t } = useTranslation("calibration");
   const noteInputId = useId();
   const previewHeadingId = useId();
-  const livePreviewRef = useRef<HTMLCanvasElement>(null);
   const [open, setOpen] = useState(false);
+  const livePreviewRef = useMirroredCanvas(canvasRef, open);
   const {
     status,
     activeLighting,
@@ -76,28 +77,6 @@ export function FoilLightingCapture({
     resolver: zodResolver(foilLightingCaptureSchema),
     defaultValues: { cardFinish: "foil", note: "" },
   });
-
-  useEffect(() => {
-    if (!open) return;
-    let animationFrame = 0;
-    const draw = () => {
-      const source = canvasRef.current;
-      const destination = livePreviewRef.current;
-      if (source && destination && source.width > 0 && source.height > 0) {
-        if (
-          destination.width !== source.width ||
-          destination.height !== source.height
-        ) {
-          destination.width = source.width;
-          destination.height = source.height;
-        }
-        destination.getContext("2d")?.drawImage(source, 0, 0);
-      }
-      animationFrame = requestAnimationFrame(draw);
-    };
-    animationFrame = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(animationFrame);
-  }, [open, canvasRef]);
 
   const isCapturing = status === "capturing";
   const hasFailed = FOIL_LIGHTING_FAILED_STATUSES.includes(status);

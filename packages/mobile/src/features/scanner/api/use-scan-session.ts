@@ -179,7 +179,7 @@ export function useScanSession({
   const [modelError, setModelError] = useState<string | null>(null);
   const [modelDownloadPercent, setModelDownloadPercent] = useState<number | null>(null);
   const [isRunning, setIsRunning] = useState(false);
-  useSorterLedSync(isRunning);
+  useSorterLedSync(isRunning, `${phase}:${sessionCount}`);
   const [autoFeed, setAutoFeedState] = useState(true);
   const [allowDuplicates, setAllowDuplicates] = useState(true);
   const [handScan, setHandScanState] = useState(

@@ -375,6 +375,8 @@ export interface ScannedCardsContextValue {
   scanCondition: CardCondition;
   scanTimer: ScanTimerStore;
   isTimerActive: boolean;
+  isScanLightingWanted: boolean;
+  noteScanActivity: () => void;
   recentScanTimes: number[];
   sessionScanCount: number;
   lastRoutedBin: LastRoutedBin | null;

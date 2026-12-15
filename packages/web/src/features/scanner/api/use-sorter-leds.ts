@@ -1,6 +1,7 @@
 import { useSerial } from "@/features/scanner/api/use-serial";
 import {
   applySorterLedState,
+  keepApplyingSorterLedStateWhileWanted,
   parseSerialReply,
   playSorterLedFlash,
   supportsSorterLedEffects,
@@ -30,6 +31,14 @@ export function useSorterLeds() {
     [canControlLeds, link, firmwareVersion],
   );
 
+  const keepApplyingLedsWhileWanted = useCallback(
+    (state: SorterLedState, isStillWanted: () => boolean) =>
+      canControlLeds
+        ? keepApplyingSorterLedStateWhileWanted(link, firmwareVersion, state, isStillWanted)
+        : Promise.resolve(false),
+    [canControlLeds, link, firmwareVersion],
+  );
+
   const canPlayEffects = isConnected && supportsSorterLedEffects(firmwareVersion);
 
   const playFlash = useCallback(
@@ -40,5 +49,12 @@ export function useSorterLeds() {
     [canPlayEffects, link, firmwareVersion],
   );
 
-  return { isConnected, canControlLeds, canPlayEffects, applyLeds, playFlash };
+  return {
+    isConnected,
+    canControlLeds,
+    canPlayEffects,
+    applyLeds,
+    keepApplyingLedsWhileWanted,
+    playFlash,
+  };
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "devices" ADD COLUMN "foil_lighting_settings" jsonb;

@@ -45,16 +45,47 @@ export function sorterLedCommands(
   }));
 }
 
-export async function applySorterLedState(
+export function applySorterLedState(
   link: SorterIdleCommandLink,
   firmwareVersion: string | null | undefined,
   state: SorterLedState,
   isStillWanted: () => boolean,
 ): Promise<boolean> {
+  return applySorterLedStateWithinAttempts(
+    link,
+    firmwareVersion,
+    state,
+    isStillWanted,
+    SORTER_LED_BUSY_RETRY_ATTEMPTS,
+  );
+}
+
+export function keepApplyingSorterLedStateWhileWanted(
+  link: SorterIdleCommandLink,
+  firmwareVersion: string | null | undefined,
+  state: SorterLedState,
+  isStillWanted: () => boolean,
+): Promise<boolean> {
+  return applySorterLedStateWithinAttempts(
+    link,
+    firmwareVersion,
+    state,
+    isStillWanted,
+    Number.POSITIVE_INFINITY,
+  );
+}
+
+async function applySorterLedStateWithinAttempts(
+  link: SorterIdleCommandLink,
+  firmwareVersion: string | null | undefined,
+  state: SorterLedState,
+  isStillWanted: () => boolean,
+  maxBusyAttempts: number,
+): Promise<boolean> {
   if (!supportsSorterLeds(firmwareVersion)) return false;
   for (
     let attempt = 0;
-    attempt < SORTER_LED_BUSY_RETRY_ATTEMPTS && isStillWanted();
+    attempt < maxBusyAttempts && isStillWanted();
     attempt++
   ) {
     const applied = await link.runWhenIdle(async () => {

@@ -30,7 +30,7 @@
 // (WROOM/WROVER) and the Uno R4 Minima have no native USB either way and
 // are unaffected - Serial there is always the UART bridge chip.
 
-#define FIRMWARE_VERSION "2.15.0"
+#define FIRMWARE_VERSION "2.15.1"
 
 // Reported in getStatus/boot so the app knows how (or whether) it can
 // update the device - only the ESP32 build can be reflashed from the
@@ -266,7 +266,7 @@ int moduleChannelOffset = 0;
 // (19, 20), the default I2C pins used to
 // wire the PCA9685 (8, 9 - see Wiring), the USB-UART bridge (43, 44), and
 // integrated flash/PSRAM (26-37).
-const int IR_PINS[MAX_MODULES] = {4, 5, 6, 7, 15, 17, 18, 21, 10, 11};
+const int IR_PINS[MAX_MODULES] = { 4, 5, 6, 7, 15, 17, 18, 21, 10, 11 };
 #define IR_PIN_HOPPER 16
 #elif defined(ARDUINO_ARCH_ESP32)
 // Classic ESP32 (WROOM/WROVER) pins avoid strapping (0, 2, 5, 12, 15),
@@ -275,10 +275,10 @@ const int IR_PINS[MAX_MODULES] = {4, 5, 6, 7, 15, 17, 18, 21, 10, 11};
 // uses strapping pin 15, whose boot level is HIGH like the sensor's idle
 // output, so only a card held over it at power-on (silencing the boot log)
 // changes anything.
-const int IR_PINS[MAX_MODULES] = {18, 19, 23, 25, 26, 32, 33, 4, 13, 15};
+const int IR_PINS[MAX_MODULES] = { 18, 19, 23, 25, 26, 32, 33, 4, 13, 15 };
 #define IR_PIN_HOPPER 27
 #else
-const int IR_PINS[MAX_MODULES] = {2, 3, 4, 6, 7, 8, 9, 10, 11, 12};
+const int IR_PINS[MAX_MODULES] = { 2, 3, 4, 6, 7, 8, 9, 10, 11, 12 };
 #define IR_PIN_HOPPER 5
 #endif
 
@@ -335,7 +335,9 @@ RTC_NOINIT_ATTR uint32_t consecutiveBrownoutBoots;
 // case on ESP32, not on the Uno R4 board's core). Writing our own prototype
 // below stops the builder from generating a conflicting one, since it skips
 // auto-prototyping any function that already has an explicit declaration.
-enum FeedResult { FEED_DETECTED, FEED_TIMEOUT, FEED_EMPTY };
+enum FeedResult { FEED_DETECTED,
+                  FEED_TIMEOUT,
+                  FEED_EMPTY };
 FeedResult runFeeder();
 void printFeedFailureFields(FeedResult feedResult, Print& reply);
 
@@ -347,8 +349,7 @@ int firstDriverModules() {
 }
 
 int maxModuleForOffset() {
-  int total = firstDriverModules() +
-              (secondServoDriverPresent ? SECOND_DRIVER_MODULES : 0);
+  int total = firstDriverModules() + (secondServoDriverPresent ? SECOND_DRIVER_MODULES : 0);
   return total < MAX_MODULES ? total : MAX_MODULES;
 }
 
@@ -462,8 +463,7 @@ void captureResetReason() {
 #else
   if (R_SYSTEM->RSTSR1_b.WDTRF || R_SYSTEM->RSTSR1_b.IWDTRF) {
     resetReason = "watchdog";
-  } else if (R_SYSTEM->RSTSR0_b.LVD0RF || R_SYSTEM->RSTSR0_b.LVD1RF ||
-             R_SYSTEM->RSTSR0_b.LVD2RF) {
+  } else if (R_SYSTEM->RSTSR0_b.LVD0RF || R_SYSTEM->RSTSR0_b.LVD1RF || R_SYSTEM->RSTSR0_b.LVD2RF) {
     resetReason = "brownout";
   } else if (R_SYSTEM->RSTSR1_b.SWRF) {
     resetReason = "software";
@@ -558,11 +558,11 @@ struct ModuleConfig {
   int pusherLeft, pusherNeutral, pusherRight;
   int pusherHoldDuration;  // ms the pusher stays extended before
                            // returning to neutral
-  int paddleCloseDelay;  // ms from the pusher firing until this module's
-                          // paddle closes again - independent of
-                          // DELAY_PUSHER_HOLD, which governs when the pusher
-                          // itself returns to neutral (see routeCard())
-  int paddleOpenDelay;  // ms the paddle gets to lower before the pusher fires
+  int paddleCloseDelay;    // ms from the pusher firing until this module's
+                           // paddle closes again - independent of
+                           // DELAY_PUSHER_HOLD, which governs when the pusher
+                           // itself returns to neutral (see routeCard())
+  int paddleOpenDelay;     // ms the paddle gets to lower before the pusher fires
 };
 
 ModuleConfig moduleConfig[MAX_MODULES];
@@ -570,24 +570,26 @@ ModuleConfig moduleConfig[MAX_MODULES];
 struct FeederConfig {
   int speed;
   int duration;        // overall timeout (ms) before giving up
-  int pulseDuration;    // ms per pulse; 0 = continuous feed, no pulsing
-  int pauseDuration;    // ms between pulses (IR checked after each stop)
-  int settleDuration;   // extra ms to feed once IR sees the card, so it
-                         // clears the sensor instead of stopping right on it
+  int pulseDuration;   // ms per pulse; 0 = continuous feed, no pulsing
+  int pauseDuration;   // ms between pulses (IR checked after each stop)
+  int settleDuration;  // extra ms to feed once IR sees the card, so it
+                       // clears the sensor instead of stopping right on it
   int reverseSpeed;
   int reverseDuration;
 };
 
-FeederConfig feederConfig = {315, 1000, 40, 100, 100, 295, 0};
+FeederConfig feederConfig = { 315, 1000, 40, 100, 100, 295, 0 };
 
 const char* const MODULE_FIELDS[] = {
-    "bottomClosed",     "bottomOpen",     "paddleClosed",
-    "paddleOpen",       "pusherLeft",     "pusherNeutral",
-    "pusherRight",      "pusherHoldDuration", "paddleCloseDelay",
-    "paddleOpenDelay"};
+  "bottomClosed", "bottomOpen", "paddleClosed",
+  "paddleOpen", "pusherLeft", "pusherNeutral",
+  "pusherRight", "pusherHoldDuration", "paddleCloseDelay",
+  "paddleOpenDelay"
+};
 const char* const FEEDER_FIELDS[] = {
-    "speed",          "duration",     "pulseDuration",  "pauseDuration",
-    "settleDuration", "reverseSpeed", "reverseDuration"};
+  "speed", "duration", "pulseDuration", "pauseDuration",
+  "settleDuration", "reverseSpeed", "reverseDuration"
+};
 #define MODULE_FIELD_COUNT (sizeof(MODULE_FIELDS) / sizeof(MODULE_FIELDS[0]))
 #define FEEDER_FIELD_COUNT (sizeof(FEEDER_FIELDS) / sizeof(FEEDER_FIELDS[0]))
 static_assert(sizeof(ModuleConfig) == MODULE_FIELD_COUNT * sizeof(int),
@@ -719,11 +721,11 @@ void loadStoredConfigV1() {
   memcpy(storedConfig.modules, moduleConfig, sizeof(moduleConfig));
   for (int m = 0; m < LEGACY_STORED_MODULES; m++) {
     const ModuleConfigV1& old = legacy.modules[m];
-    storedConfig.modules[m] = {old.bottomClosed, old.bottomOpen,
-                               old.paddleClosed, old.paddleOpen,
-                               old.pusherLeft, old.pusherNeutral, old.pusherRight,
-                               old.pusherHoldDuration, old.paddleCloseDelay,
-                               DELAY_PADDLE};
+    storedConfig.modules[m] = { old.bottomClosed, old.bottomOpen,
+                                old.paddleClosed, old.paddleOpen,
+                                old.pusherLeft, old.pusherNeutral, old.pusherRight,
+                                old.pusherHoldDuration, old.paddleCloseDelay,
+                                DELAY_PADDLE };
   }
   storedConfig.feeder = legacy.feeder;
 }
@@ -760,8 +762,7 @@ void writeEepromByte(int addr, uint8_t value) {
 bool persistConfig() {
   StoredConfig current;
   captureConfig(current);
-  if (hasStoredConfig &&
-      memcmp(&current, &storedConfig, sizeof(StoredConfig)) == 0) {
+  if (hasStoredConfig && memcmp(&current, &storedConfig, sizeof(StoredConfig)) == 0) {
     return false;
   }
   writeEepromByte(CONFIG_EEPROM_ADDR, 0);
@@ -845,8 +846,8 @@ void printStoredFeeder(Print& reply) {
 }
 
 // Routing delays (ms) — tune to match your hardware timing
-#define DELAY_CARD_ENTER   300  // time for card to settle after target bottom opens
-#define DELAY_PUSH         600  // time for pusher to complete its stroke
+#define DELAY_CARD_ENTER 300  // time for card to settle after target bottom opens
+#define DELAY_PUSH 600        // time for pusher to complete its stroke
 // A servo is positional, not velocity-controlled - commanding it to (or past)
 // a hard mechanical stop makes it stall at full torque against that stop for
 // as long as it's held there, not just for the instant it takes to arrive.
@@ -856,7 +857,7 @@ void printStoredFeeder(Print& reply) {
 // well under DELAY_PUSH and tune it on real hardware: long enough for the
 // pusher to complete its swing and actually fling the card, short enough
 // that it's released before it's spent much time stalled at the stop.
-#define DELAY_PUSHER_HOLD  150
+#define DELAY_PUSHER_HOLD 150
 
 #define MAX_CMD_LEN 255
 #define MAX_REPLY_LEN 384
@@ -895,7 +896,7 @@ size_t copyLine(char* out, const char* s) {
 }
 
 #if defined(ARDUINO_ARCH_ESP32)
-template <size_t N>
+template<size_t N>
 struct ByteRing {
   char data[N];
   volatile size_t head = 0;
@@ -937,8 +938,8 @@ struct ByteRing {
 };
 #endif
 
-unsigned long modulePresentSince[MAX_MODULES] = {0};
-unsigned long moduleJamAlertedFor[MAX_MODULES] = {0};
+unsigned long modulePresentSince[MAX_MODULES] = { 0 };
+unsigned long moduleJamAlertedFor[MAX_MODULES] = { 0 };
 
 int getChannel(int module, int servoOffset) {
   int firstModules = firstDriverModules();
@@ -996,9 +997,7 @@ void recoverServoDriver() {
 void ensureServoDriver() {
   uint8_t expected = (uint8_t)(round(25000000.0 / (4096.0 * SERVO_PWM_FREQ)) - 1);
   bool secondDriverAnswers = i2cAddressAnswers(SECOND_SERVO_DRIVER_I2C_ADDR);
-  if (pwm.readPrescale() != expected ||
-      secondDriverAnswers != secondServoDriverPresent ||
-      (secondDriverAnswers && pwm2.readPrescale() != expected)) {
+  if (pwm.readPrescale() != expected || secondDriverAnswers != secondServoDriverPresent || (secondDriverAnswers && pwm2.readPrescale() != expected)) {
     recoverServoDriver();
   }
 }
@@ -1006,8 +1005,7 @@ void ensureServoDriver() {
 // Also notices a second driver plugged in or removed since the last probe.
 bool servoDriverPresent() {
   bool present = i2cAddressAnswers(SERVO_DRIVER_I2C_ADDR);
-  if (!present ||
-      i2cAddressAnswers(SECOND_SERVO_DRIVER_I2C_ADDR) != secondServoDriverPresent) {
+  if (!present || i2cAddressAnswers(SECOND_SERVO_DRIVER_I2C_ADDR) != secondServoDriverPresent) {
     recoverServoDriver();
     present = i2cAddressAnswers(SERVO_DRIVER_I2C_ADDR);
   }
@@ -1018,7 +1016,7 @@ const char* servoDriverStatus() {
   return servoDriverPresent() ? "ok" : "missing";
 }
 
-unsigned long paddleOpenedAt[MAX_MODULES] = {0};
+unsigned long paddleOpenedAt[MAX_MODULES] = { 0 };
 
 // Servo and feeder current spikes can garble an I2C write. A garbled feeder
 // stop used to cost a full driver restart (tens of ms) with the feeder still
@@ -1072,8 +1070,7 @@ bool isPusherNudge(int module, int value) {
   int side = (long)(value - neutral) * (left - neutral) > 0 ? left : right;
   long offset = abs(value - neutral);
   long travel = abs(side - neutral);
-  return offset <= PUSHER_NUDGE_MAX_PULSE &&
-         offset * 100 <= travel * PUSHER_NUDGE_MAX_TRAVEL_PERCENT;
+  return offset <= PUSHER_NUDGE_MAX_PULSE && offset * 100 <= travel * PUSHER_NUDGE_MAX_TRAVEL_PERCENT;
 }
 
 void setServoPosition(int channel, int pulse) {
@@ -1081,8 +1078,7 @@ void setServoPosition(int channel, int pulse) {
   int value = servoPulse(pulse);
   int module = moduleForChannel(channel);
   int slot = module ? servoSlotForChannel(channel) : -1;
-  if (slot == 2 && value != servoPulse(moduleConfig[module - 1].pusherNeutral) &&
-      !isPusherNudge(module, value)) {
+  if (slot == 2 && value != servoPulse(moduleConfig[module - 1].pusherNeutral) && !isPusherNudge(module, value)) {
     lowerPaddleForPush(module);
   }
   writeServoChannel(channel, value);
@@ -1139,7 +1135,7 @@ void releaseIdleServos() {
 
 void setModuleNeutral(int module, unsigned long staggerMs) {
   ModuleConfig& c = moduleConfig[module - 1];
-  const int pulses[3] = {c.bottomClosed, c.paddleClosed, c.pusherNeutral};
+  const int pulses[3] = { c.bottomClosed, c.paddleClosed, c.pusherNeutral };
   for (int s = 0; s < 3; s++) {
     setServoPosition(getChannel(module, s), pulses[s]);
     if (staggerMs) waitMs(staggerMs);
@@ -1307,8 +1303,8 @@ void checkModuleJams() {
       continue;
     }
     unsigned long idleSince = modulePresentSince[i] > lastServoMoveAt
-      ? modulePresentSince[i]
-      : lastServoMoveAt;
+                                ? modulePresentSince[i]
+                                : lastServoMoveAt;
     unsigned long presentFor = millis() - idleSince;
     if (moduleJamAlertedFor[i] != idleSince && presentFor > MODULE_JAM_TIMEOUT_MS) {
       moduleJamAlertedFor[i] = idleSince;
@@ -1345,13 +1341,19 @@ void updateStatusLed() {
   uint8_t pos = 255 - wheelPos++;
   uint8_t r, g, b;
   if (pos < 85) {
-    r = 255 - pos * 3; g = 0; b = pos * 3;
+    r = 255 - pos * 3;
+    g = 0;
+    b = pos * 3;
   } else if (pos < 170) {
     pos -= 85;
-    r = 0; g = pos * 3; b = 255 - pos * 3;
+    r = 0;
+    g = pos * 3;
+    b = 255 - pos * 3;
   } else {
     pos -= 170;
-    r = pos * 3; g = 255 - pos * 3; b = 0;
+    r = pos * 3;
+    g = 255 - pos * 3;
+    b = 0;
   }
   rgbLedWrite(RGB_BUILTIN, (r * RGB_BRIGHTNESS) / 255, (g * RGB_BRIGHTNESS) / 255,
               (b * RGB_BRIGHTNESS) / 255);
@@ -1402,16 +1404,16 @@ void testModule(int module) {
 int getPositionPulse(int module, int servoOffset, const char* position) {
   ModuleConfig& c = moduleConfig[module - 1];
   if (servoOffset == 0) {
-    if (strcmp(position, "open") == 0)   return c.bottomOpen;
+    if (strcmp(position, "open") == 0) return c.bottomOpen;
     return c.bottomClosed;
   }
   if (servoOffset == 1) {
-    if (strcmp(position, "open") == 0)   return c.paddleOpen;
+    if (strcmp(position, "open") == 0) return c.paddleOpen;
     return c.paddleClosed;
   }
   if (servoOffset == 2) {
-    if (strcmp(position, "left") == 0)   return c.pusherLeft;
-    if (strcmp(position, "right") == 0)  return c.pusherRight;
+    if (strcmp(position, "left") == 0) return c.pusherLeft;
+    if (strcmp(position, "right") == 0) return c.pusherRight;
     return c.pusherNeutral;
   }
   return -1;
@@ -1468,8 +1470,8 @@ bool isTrue(JsonVariantConst value) {
 void printFeedFailureFields(FeedResult feedResult, Print& reply) {
   reply.print(F("\"error\":\""));
   reply.print(feedResult == FEED_EMPTY
-    ? F("empty: feeder hopper is out of cards")
-    : F("timeout: feeder did not deliver card to module 1"));
+                ? F("empty: feeder hopper is out of cards")
+                : F("timeout: feeder did not deliver card to module 1"));
   reply.print(F("\",\"empty\":"));
   reply.print(feedResult == FEED_EMPTY ? F("true") : F("false"));
   reply.println(F("}"));
@@ -1657,8 +1659,9 @@ void broadcastLine(const char* s) {
 // MTU and Wi-Fi sends one WebSocket message per line, so handing either a
 // still-in-progress line would let it interleave with the next one.
 class LinePrint : public Print {
- public:
-  explicit LinePrint(void (*send)(const char*)) : send(send) {}
+public:
+  explicit LinePrint(void (*send)(const char*))
+    : send(send) {}
 
   size_t write(uint8_t c) override {
     if (c == '\n') {
@@ -1673,7 +1676,7 @@ class LinePrint : public Print {
   }
   using Print::write;
 
- private:
+private:
   void (*send)(const char*);
   char buf[MAX_REPLY_LEN + 1];
   uint16_t len = 0;
@@ -1728,10 +1731,13 @@ void printJsonEscaped(const char* s, Print& reply) {
 }
 
 class SeqPrint : public Print {
- public:
-  SeqPrint(Print& out, bool hasSeq, uint32_t seq) : out(out), hasSeq(hasSeq), seq(seq) {}
+public:
+  SeqPrint(Print& out, bool hasSeq, uint32_t seq)
+    : out(out), hasSeq(hasSeq), seq(seq) {}
 
-  size_t write(uint8_t c) override { return write(&c, 1); }
+  size_t write(uint8_t c) override {
+    return write(&c, 1);
+  }
 
   size_t write(const uint8_t* buffer, size_t size) override {
     size_t start = 0;
@@ -1750,7 +1756,7 @@ class SeqPrint : public Print {
   }
   using Print::write;
 
- private:
+private:
   Print& out;
   bool hasSeq;
   uint32_t seq;
@@ -1764,10 +1770,13 @@ class SeqPrint : public Print {
 // stop is already latched (getStatus, config writes...) isn't the interrupted
 // one, so it passes `armed = false` and its reply goes out as normal.
 class StopAwarePrint : public Print {
- public:
-  StopAwarePrint(Print& out, bool armed) : out(out), armed(armed) {}
+public:
+  StopAwarePrint(Print& out, bool armed)
+    : out(out), armed(armed) {}
 
-  size_t write(uint8_t c) override { return write(&c, 1); }
+  size_t write(uint8_t c) override {
+    return write(&c, 1);
+  }
 
   size_t write(const uint8_t* buffer, size_t size) override {
     if (armed && emergencyStopped) return size;
@@ -1775,7 +1784,7 @@ class StopAwarePrint : public Print {
   }
   using Print::write;
 
- private:
+private:
   Print& out;
   bool armed;
 };
@@ -1785,10 +1794,12 @@ bool commandInProgress = false;
 void runCommand(JsonDocument& doc, Print& reply);
 
 // Cuts the signal on every PCA9685 channel (feeder, every module servo and
-// any raw channel under test), so nothing keeps moving or holding.
+// any raw channel under test), so nothing keeps moving or holding, and
+// switches the LED strip off.
 void emergencyStop() {
   emergencyStopped = true;
   cutAllServoSignals();
+  ledsAllOff();
   for (int m = 1; m <= maxModuleForOffset(); m++) paddleOpenedAt[m - 1] = 0;
   servosReleased = true;
 }
@@ -1799,11 +1810,7 @@ void emergencyStop() {
 // setChannelOffset runs too (every app connection sends it) but its neutral
 // move is skipped by setServoPosition() while stopped.
 bool isMotionCommand(JsonDocument& doc) {
-  return isTrue(doc["test"]) || isTrue(doc["clearDevice"]) ||
-         isTrue(doc["retractCard"]) || !doc["servo"].isNull() ||
-         (doc["channel"].is<int>() && doc["value"].is<int>()) ||
-         isTrue(doc["feeder"]) || doc["feederValue"].is<int>() ||
-         !doc["route"].isNull() || !doc["pushTest"].isNull();
+  return isTrue(doc["test"]) || isTrue(doc["clearDevice"]) || isTrue(doc["retractCard"]) || !doc["servo"].isNull() || (doc["channel"].is<int>() && doc["value"].is<int>()) || isTrue(doc["feeder"]) || doc["feederValue"].is<int>() || !doc["route"].isNull() || !doc["pushTest"].isNull();
 }
 
 void handleCommand(const char* json, Print& reply) {
@@ -2208,7 +2215,7 @@ void runCommand(JsonDocument& doc, Print& reply) {
   // addressable module so the app can show gaps.
   if (isTrue(doc["detectModules"])) {
 #if MODULE_DETECTION_SUPPORTED
-    bool connected[MAX_MODULES] = {false};
+    bool connected[MAX_MODULES] = { false };
     int detected = 0;
     bool contiguous = true;
     for (int m = 1; m <= maxModuleForOffset(); m++) {
@@ -2236,8 +2243,7 @@ void runCommand(JsonDocument& doc, Print& reply) {
     int module = route["module"] | 0;
     const char* direction = route["direction"] | "";
     if (!moduleInRange(module, maxModuleForOffset(), reply)) return;
-    if (strcmp(direction, "left") != 0 && strcmp(direction, "right") != 0 &&
-        strcmp(direction, "bottom") != 0) {
+    if (strcmp(direction, "left") != 0 && strcmp(direction, "right") != 0 && strcmp(direction, "bottom") != 0) {
       reply.println(F("{\"error\":\"direction must be left, right, or bottom\"}"));
       return;
     }
@@ -2309,7 +2315,7 @@ void setup() {
 #endif
 
   for (int m = 0; m < MAX_MODULES; m++) {
-    moduleConfig[m] = {300, 310, 300, 310, 295, 300, 305, DELAY_PUSHER_HOLD, 150, DELAY_PADDLE};
+    moduleConfig[m] = { 300, 310, 300, 310, 295, 300, 305, DELAY_PUSHER_HOLD, 150, DELAY_PADDLE };
   }
   beginEeprom();
   loadStoredConfig();

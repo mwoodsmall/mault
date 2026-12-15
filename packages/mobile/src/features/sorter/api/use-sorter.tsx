@@ -40,6 +40,7 @@ import {
   rememberRecentSorter,
   syncSorterBluetoothName,
   applySorterLedState,
+  keepApplyingSorterLedStateWhileWanted,
   playSorterLedFlash,
   supportsSorterLedEffects,
   supportsSorterLeds,
@@ -722,6 +723,13 @@ export function SorterProvider({ children }: { children: ReactNode }) {
         : Promise.resolve(false),
     [canControlLeds, firmwareVersion],
   );
+  const keepApplyingLedsWhileWanted = useCallback(
+    (state: SorterLedState, isStillWanted: () => boolean) =>
+      canControlLeds
+        ? keepApplyingSorterLedStateWhileWanted(link, firmwareVersion, state, isStillWanted)
+        : Promise.resolve(false),
+    [canControlLeds, firmwareVersion],
+  );
   const canPlayLedEffects = canControlLeds && supportsSorterLedEffects(firmwareVersion);
   const playLedFlash = useCallback(
     (flash: SorterLedFlash) =>
@@ -773,6 +781,7 @@ export function SorterProvider({ children }: { children: ReactNode }) {
       subscribe,
       canControlLeds,
       applyLeds,
+      keepApplyingLedsWhileWanted,
       canPlayLedEffects,
       playLedFlash,
     }),
@@ -818,6 +827,7 @@ export function SorterProvider({ children }: { children: ReactNode }) {
       isReady,
       canControlLeds,
       applyLeds,
+      keepApplyingLedsWhileWanted,
       canPlayLedEffects,
       playLedFlash,
     ],

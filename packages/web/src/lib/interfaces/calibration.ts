@@ -11,7 +11,10 @@ import type {
   FeederTestFormValues,
   FirmwareLedState,
   FirmwareLedUpdate,
+  FoilLightingCalibrationSample,
+  FoilLightingDetectionSettings,
   FoilLightingKey,
+  FoilLightingSettingsEvaluation,
   SerialReply,
   CardContour,
   MatchedScanDiagnostics,
@@ -487,6 +490,7 @@ export interface ModuleCalibrationGridProps {
 
 export interface ScanRegionCalibrationPanelProps {
   cameraSettings: CameraSettingsDraft;
+  foilLightingSettings: FoilLightingSettingsDraft;
   scanRegion: ScanRegion;
   captureSettleDelayMs: number;
   matchesNeeded: number;
@@ -591,9 +595,9 @@ export interface SorterLedCalibrationSectionProps {
   draft: SorterLedDraft;
 }
 
-export interface FoilLightingFrame {
+export interface FoilLightingFrame<Image = Blob> {
   lighting: FoilLightingKey;
-  image: Blob;
+  image: Image;
 }
 
 export interface FoilLightingFrameSnapshot {
@@ -608,18 +612,97 @@ export interface FoilLightingCardFrames {
   frames: FoilLightingFrame[];
 }
 
-export interface RunFoilLightingCaptureInput {
+export interface RunFoilLightingCaptureInput<Image = Blob> {
   brightness: number;
   readLedStates: () => Promise<FirmwareLedState[][]>;
   sendLedUpdate: (update: FirmwareLedUpdate) => Promise<void>;
-  grabFrame: () => Promise<Blob>;
+  grabFrame: () => Promise<Image>;
   waitMs: (durationMs: number) => Promise<void>;
   onLightingChange: (lighting: FoilLightingKey) => void;
 }
 
-export interface FoilLightingCaptureResult {
-  frames: FoilLightingFrame[];
+export interface FoilLightingCaptureResult<Image = Blob> {
+  frames: FoilLightingFrame<Image>[];
   ledStatesBeforeCapture: FirmwareLedState[][];
+}
+
+export interface FoilLightingSorter {
+  isConnected: boolean;
+  isReady: boolean;
+  firmwareVersion: string | null;
+  isFirmwareSupported: boolean;
+  readLedStates: () => Promise<FirmwareLedState[][]>;
+  sendLedUpdate: (update: FirmwareLedUpdate) => Promise<void>;
+  feedFirstCard: () => Promise<FoilLightingNextCardOutcome>;
+  dropCardAndFeedNext: () => Promise<FoilLightingNextCardOutcome>;
+}
+
+export interface FoilLightingSettingsFormValues {
+  foilLightingSettings: FoilLightingDetectionSettings | null;
+}
+
+export interface FoilLightingSettingsDraft {
+  isEnabled: boolean;
+  savedSettings: FoilLightingDetectionSettings | null;
+  settings: FoilLightingDetectionSettings | null;
+  isDirty: boolean;
+  isSaving: boolean;
+  setSettings: (settings: FoilLightingDetectionSettings | null) => void;
+  commit: () => Promise<void>;
+  discard: () => void;
+}
+
+export type FoilLightingCalibrationFinish = "foil" | "nonFoil";
+
+export interface MeasureFoilLightingCardInput {
+  sorter: Pick<FoilLightingSorter, "readLedStates" | "sendLedUpdate">;
+  grabFrame: () => Promise<HTMLCanvasElement>;
+  waitMs: (durationMs: number) => Promise<void>;
+  onLightingChange: (lighting: FoilLightingKey) => void;
+}
+
+export interface FoilLightingCalibrationCounts {
+  foil: number;
+  nonFoil: number;
+  skipped: number;
+}
+
+export interface FoilLightingCalibrationProps {
+  canvasRef: RefObject<HTMLCanvasElement | null>;
+  drawCurrentFrame: () => void;
+  canCapture: boolean;
+  draft: FoilLightingSettingsDraft;
+  className?: string;
+}
+
+export interface FoilLightingCalibrationResultsProps {
+  draft: FoilLightingSettingsDraft;
+  samples: FoilLightingCalibrationSample[];
+  detectionCameraExposureFor: (
+    settings: FoilLightingDetectionSettings | null,
+  ) => number | null;
+}
+
+export interface FoilLightingCalibrationResultColumn {
+  settings: FoilLightingDetectionSettings;
+  cameraExposure: number | null;
+  evaluation: FoilLightingSettingsEvaluation | null;
+}
+
+export interface FoilLightingCalibrationResultRow {
+  key: string;
+  label: string;
+  valueOf: (column: FoilLightingCalibrationResultColumn) => string;
+}
+
+export interface FoilLightingCalibrationStackProps {
+  finish: FoilLightingCalibrationFinish;
+  measuredCount: number;
+  runningFinish: FoilLightingCalibrationFinish | null;
+  isStopRequested: boolean;
+  canRun: boolean;
+  onRun: (finish: FoilLightingCalibrationFinish) => void;
+  onStop: () => void;
 }
 
 export interface FoilLightingCaptureFile {

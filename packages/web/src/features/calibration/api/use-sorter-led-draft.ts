@@ -23,7 +23,7 @@ export function useSorterLedDraft(): SorterLedDraft {
   const { activeOrg } = useOrg();
   const device = useDevice();
   const queryClient = useQueryClient();
-  const { isTimerActive } = useScannedCards();
+  const { isScanLightingWanted } = useScannedCards();
   const { canControlLeds, applyLeds } = useSorterLeds();
   const [isSaving, setIsSaving] = useState(false);
   const [isPreviewFailing, setIsPreviewFailing] = useState(false);
@@ -54,7 +54,7 @@ export function useSorterLedDraft(): SorterLedDraft {
 
   const restoreAfterPreview = useRef(() => {});
   restoreAfterPreview.current = () => {
-    if (isPreviewing) void applyLeds({ isOn: isTimerActive, brightness: savedBrightness });
+    if (isPreviewing) void applyLeds({ isOn: isScanLightingWanted, brightness: savedBrightness });
   };
   useEffect(() => () => restoreAfterPreview.current(), []);
 

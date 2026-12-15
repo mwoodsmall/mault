@@ -220,9 +220,72 @@
     "cameraFallbackLabel": "Kamera {{index}}",
     "heading": "Scanbereich"
   },
+  "foilLightingCalibration": {
+    "heading": "Foil-Erkennung kalibrieren",
+    "description": "Lässt erst einen Stapel Foil-Karten und dann einen Stapel normaler Karten durch den Sortierer laufen, fotografiert jede Karte unter jeder LED des Streifens bei mehreren Kamerabelichtungen und sucht die Belichtung, die LEDs und die Glanzschwelle, die beide Stapel am besten trennen. Übernommene Einstellungen werden für diesen Sortierer gespeichert, wenn du auf Speichern drückst.",
+    "sweepExposures": "Jede Karte wird bei den Kamerabelichtungen {{exposures}} gemessen, ein Stapel dauert also etwas länger.",
+    "exposureNotLocked": "Sperre zuerst die Belichtung der Kamera. Die Foil-Prüfung läuft nur mit gesperrter Belichtung, also braucht die Kalibrierung sie auch.",
+    "measuredCount_one": "{{count}} Karte gemessen",
+    "measuredCount_other": "{{count}} Karten gemessen",
+    "stacks": {
+      "foil": {
+        "heading": "1. Foil-Karten",
+        "help": "Lege nur Foil-Karten in den Einzug. Jede Karte wird gemessen und dann ins unterste Fach geworfen, bis der Einzug leer ist.",
+        "run": "Foil-Stapel starten",
+        "runMore": "Weitere Foil-Karten messen"
+      },
+      "nonFoil": {
+        "heading": "2. Normale Karten",
+        "help": "Lege nur normale Karten ohne Foil ein. Glänzende und helle Karten helfen am meisten, weil gerade sie wie Foil aussehen können.",
+        "run": "Normalen Stapel starten",
+        "runMore": "Weitere normale Karten messen"
+      }
+    },
+    "stop": "Nach dieser Karte anhalten",
+    "stopping": "Wird angehalten",
+    "startOver": "Neu beginnen",
+    "skippedCount_one": "{{count}} Karte wurde übersprungen, weil kein Kartenumriss gefunden wurde.",
+    "skippedCount_other": "{{count}} Karten wurden übersprungen, weil kein Kartenumriss gefunden wurde.",
+    "status": {
+      "measuring": "Karte {{count}} wird bei Belichtung {{exposure}} gemessen: {{lighting}}",
+      "feedingNextCard": "Nächste Karte wird eingezogen",
+      "stackDone": "Stapel fertig: Der Einzug ist leer.",
+      "stackStopped": "Angehalten. Nimm die Karte, die im Sortierer wartet, heraus, bevor du den anderen Stapel einlegst.",
+      "hopperEmpty": "Der Einzug ist leer. Lege Karten ein und starte erneut.",
+      "ledFailed": "Der Sortierer hat auf einen LED-Befehl nicht geantwortet. Prüfe die Verbindung und versuche es erneut.",
+      "cameraFailed": "Das Kamerabild konnte nicht gelesen werden. Prüfe die Kamera und versuche es erneut.",
+      "saveFailed": "Die Messung konnte nicht behalten werden. Versuche es erneut.",
+      "dropFailed": "Die Karte konnte nicht ins unterste Fach geworfen werden.",
+      "cardStuck": "Im ersten Modul steckt eine Karte fest. Entferne sie und starte erneut.",
+      "feedFailed": "Die nächste Karte ist nicht angekommen. Prüfe den Einzug und versuche es erneut."
+    },
+    "needMoreCards": "Miss mindestens {{count}} Karten jeder Art, um eine Empfehlung zu erhalten.",
+    "resultsHeading": "Ergebnisse",
+    "settingColumn": "Einstellung",
+    "inUseColumn": "Aktuell",
+    "defaultColumn": "Standard",
+    "recommendedColumn": "Empfohlen",
+    "rows": {
+      "missedFoil": "Übersehene Foil-Karten",
+      "falseFoil": "Normale Karten als Foil erkannt",
+      "leds": "Verwendete LEDs",
+      "threshold": "Glanzschwelle",
+      "unlitLevel": "Dunkelste unbeleuchtete Stufe",
+      "clippedLevel": "Helligkeitsstufe für Glanz",
+      "cameraExposure": "Kamerabelichtung"
+    },
+    "errorCount": "{{count}} von {{total}}",
+    "notMeasurable": "Nicht gemessen",
+    "glintRange": "Mit den empfohlenen Einstellungen glänzte die schwächste Foil-Karte auf {{lowestFoil}} ihrer Fläche und die stärkste normale Karte auf {{highestNonFoil}}.",
+    "notSeparable": "Keine Einstellung trennt diese beiden Stapel vollständig. Prüfe, ob jeder Stapel nur seine Kartenart enthielt, oder miss mehr Karten.",
+    "useRecommendation": "Empfohlene Einstellungen verwenden",
+    "recommendationInUse": "Empfohlene Einstellungen aktiv",
+    "useDefaults": "Standardeinstellungen verwenden",
+    "unsavedNotice": "Die Einstellungen der Foil-Erkennung wurden geändert. Drücke auf der Kameraseite auf Speichern, um sie beim Scannen zu verwenden."
+  },
   "foilLightingCapture": {
     "heading": "Foil-Beleuchtungsaufnahme",
-    "description": "Fotografiert die Karte im Scanner nacheinander von jeder einzelnen LED des Streifens, dann von allen und von keiner beleuchtet und speichert die vollen Bilder sowie die begradigte Karte, damit die Foil-Erkennung an echten Aufnahmen abgestimmt werden kann. Die LEDs leuchten weiß mit der fürs Scannen gespeicherten Helligkeit.",
+    "description": "Fotografiert die Karte im Scanner nacheinander von jeder einzelnen LED des Streifens, dann von allen und von keiner beleuchtet und speichert die vollen Bilder sowie die begradigte Karte, damit die Foil-Erkennung an echten Aufnahmen abgestimmt werden kann. Die LEDs leuchten weiß mit voller Helligkeit, genau wie bei der Foil-Prüfung beim Scannen.",
     "livePreviewLabel": "Live-Kameravorschau",
     "noCamera": "Verbinde eine Kamera, um Bilder aufzunehmen.",
     "notConnected": "Verbinde einen Sortierer, um den LED-Streifen zu schalten.",

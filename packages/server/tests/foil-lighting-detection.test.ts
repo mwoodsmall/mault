@@ -50,7 +50,7 @@ test("a card that looks the same under every LED is not foil", () => {
 
 test("blown-out glints under the single LEDs mark the card foil", () => {
   const glinting = cardImage([130, 120, 110], {
-    size: 24,
+    size: 48,
     color: [255, 255, 255],
   });
   const detection = detectFoilFromLighting(
@@ -58,22 +58,39 @@ test("blown-out glints under the single LEDs mark the card foil", () => {
     UNLIT,
   );
   assert.equal(detection?.isFoilDetected, true);
-  assert.ok((detection?.lightingMeasurement?.glintShare ?? 0) > 0.005);
+  assert.ok((detection?.lightingMeasurement?.glintShare ?? 0) > 0.0145);
 });
 
-test("a glint under only one LED is not enough", () => {
+test("a pale area that room light already lit brightly is not a glint", () => {
+  const paleUnlit = cardImage([12, 12, 12], {
+    size: 40,
+    color: [225, 222, 215],
+  });
+  const paleBlownOut = cardImage([130, 120, 110], {
+    size: 40,
+    color: [255, 255, 255],
+  });
+  const detection = detectFoilFromLighting(
+    [paleBlownOut, paleBlownOut, paleBlownOut, paleBlownOut],
+    paleUnlit,
+  );
+  assert.equal(detection?.lightingMeasurement?.glintShare, 0);
+  assert.equal(detection?.isFoilDetected, false);
+});
+
+test("a glint under a single LED marks the card foil", () => {
   const glinting = cardImage([130, 120, 110], {
     size: 24,
     color: [255, 255, 255],
   });
   const detection = detectFoilFromLighting(
-    [glinting, PLAIN_LIT, PLAIN_LIT, PLAIN_LIT],
+    [glinting, PLAIN_LIT, PLAIN_LIT],
     UNLIT,
   );
-  assert.equal(detection?.isFoilDetected, false);
+  assert.equal(detection?.isFoilDetected, true);
 });
 
-test("color that changes from LED to LED marks the card foil", () => {
+test("color that changes from LED to LED is measured but does not mark the card foil", () => {
   const patchColors: Rgb[] = [
     [220, 40, 40],
     [40, 220, 40],
@@ -84,8 +101,9 @@ test("color that changes from LED to LED marks the card foil", () => {
     patchColors.map((color) => cardImage([130, 120, 110], { size: 60, color })),
     UNLIT,
   );
-  assert.equal(detection?.isFoilDetected, true);
+  assert.equal(detection?.isFoilDetected, false);
   assert.equal(detection?.lightingMeasurement?.glintShare, 0);
+  assert.ok((detection?.lightingMeasurement?.colorShift ?? 0) > 0.2);
 });
 
 test("larger card images are averaged down before measuring", () => {

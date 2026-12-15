@@ -19,7 +19,7 @@ import type {
 import { emitPiScanGiftReveal } from "../../lib/pi-scan/gift-reveal";
 import { PiScanStartError } from "../../lib/pi-scan/errors";
 import { loadScanHostContext } from "../../lib/scan-host/context";
-import { isSorterLedsEnabledFor } from "../devices/shared";
+import { deviceFieldFlagsFor } from "../devices/shared";
 import { isLedRulesEnabledFor } from "../led-rules/shared";
 import { isCollectionCopyRulesEnabledFor } from "../collections/cards-copy-counts";
 import { acquireHostScanLock, releaseHostScanLock } from "../../lib/scan-lock";
@@ -62,7 +62,7 @@ async function collectionBelongsToOrg(c: Context<AppEnv>, collectionGuid: string
 
 async function scanHostContextFeatures(c: Context<AppEnv>): Promise<ScanHostContextFeatures> {
   return {
-    isSorterLedsEnabled: await isSorterLedsEnabledFor(c),
+    isSorterLedsEnabled: (await deviceFieldFlagsFor(c)).isSorterLedsEnabled,
     isLedRulesEnabled: await isLedRulesEnabledFor(c),
     isCollectionCopyRulesEnabled: await isCollectionCopyRulesEnabledFor(c),
   };

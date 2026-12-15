@@ -10,6 +10,7 @@ import { orgSettingsQueryOptions } from "@/features/companies/api/org-settings";
 import { useOrg } from "@/features/companies/api/use-organization";
 import { useCameraContext } from "@/features/scanner/api/use-camera";
 import { drawDetectionOverlay } from "@/features/scanner/lib/card-detection";
+import { scanLog } from "@/lib/scan-log";
 import {
   captureCardImageAtContour,
   captureDewarpedCardImage,
@@ -612,6 +613,8 @@ export function useCardScanner({
                 (cardContour
                   ? ((await startFoilLighting(cardContour)?.detection) ?? null)
                   : null));
+            if (needsFoilLighting && !lightingDetection)
+              scanLog("[foil-lighting] no lighting result, falling back to the foil nudge");
             const foilDetection =
               lightingDetection ??
               (fromLiveVideo &&

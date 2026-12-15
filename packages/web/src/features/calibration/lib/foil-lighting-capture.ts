@@ -39,11 +39,11 @@ import {
   ledUpdatesToRestore,
 } from "@magic-vault/shared";
 
-export async function runFoilLightingCapture(
-  input: RunFoilLightingCaptureInput,
-): Promise<FoilLightingCaptureResult> {
+export async function runFoilLightingCapture<Image = Blob>(
+  input: RunFoilLightingCaptureInput<Image>,
+): Promise<FoilLightingCaptureResult<Image>> {
   const ledStatesBeforeCapture = await input.readLedStates();
-  const frames: FoilLightingFrame[] = [];
+  const frames: FoilLightingFrame<Image>[] = [];
   try {
     for (const state of FOIL_LIGHTING_STATES) {
       input.onLightingChange(state.key);

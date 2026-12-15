@@ -97,7 +97,12 @@ export async function applyTrackImageControl(
       } as MediaTrackConstraintSet,
     ],
   });
-  return value;
+  const appliedValue = (track.getSettings() as CameraTrackSettings)[
+    fields.value
+  ];
+  return typeof appliedValue === "number" && Number.isFinite(appliedValue)
+    ? appliedValue
+    : value;
 }
 
 export async function applyPiImageControl(
@@ -124,4 +129,8 @@ export async function applyPiImageControl(
   }
   const body = (await response.json()) as { value?: number | null };
   return typeof body.value === "number" ? body.value : null;
+}
+
+export function clampToCameraRange(value: number, range: CameraRange): number {
+  return Math.min(range.max, Math.max(range.min, value));
 }

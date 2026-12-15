@@ -54,6 +54,24 @@ describe("camera image controls", () => {
     });
   });
 
+  it("reports the value the camera applied when it differs from the request", async () => {
+    const settings: Record<string, unknown> = { exposureTime: 156 };
+    const track = webcamTrack(
+      { exposureMode: ["continuous", "manual"], exposureTime: exposureRange },
+      settings,
+    );
+    track.applyConstraints.mockImplementation(async () => {
+      settings.exposureTime = 625;
+    });
+    await expect(
+      applyTrackImageControl(
+        track as unknown as MediaStreamTrack,
+        "exposure",
+        400,
+      ),
+    ).resolves.toBe(625);
+  });
+
   it("returns to automatic mode", async () => {
     const track = webcamTrack({
       whiteBalanceMode: ["continuous", "manual"],

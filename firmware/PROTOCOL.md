@@ -417,6 +417,9 @@ stops the feeder. Firmware 2.13.2+ also clears an emergency stop (see
 ```
 Cuts the signal on every PCA9685 channel at once (feeder, every module servo
 and any raw channel under test) and latches the sorter in a stopped state.
+Firmware 2.15.1+ also switches every LED off and drops a running
+`ledEffect`; `setLed` still works while latched, so the app decides when
+the strip comes back on.
 → `{"status":"stopped"}`
 
 Unlike every other command it is accepted while another command is in

@@ -466,6 +466,7 @@ export const devices = pgTable(
     autoConnect: boolean("auto_connect").notNull().default(false),
     testOnConnect: boolean("test_on_connect").notNull().default(true),
     ledBrightness: integer("led_brightness"),
+    foilLightingSettings: jsonb("foil_lighting_settings"),
     sorterLinkTokenHash: text("sorter_link_token_hash"),
     cardsSorted: integer("cards_sorted").notNull().default(0),
     cardsAtLastService: integer("cards_at_last_service").notNull().default(0),

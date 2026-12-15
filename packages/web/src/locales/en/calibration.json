@@ -220,9 +220,72 @@
     "cameraFallbackLabel": "Camera {{index}}",
     "heading": "Scan region"
   },
+  "foilLightingCalibration": {
+    "heading": "Foil detection calibration",
+    "description": "Runs a stack of foil cards and then a stack of non-foil cards through the sorter, photographs each one under every LED of the strip at several camera exposures, and finds the exposure, LEDs and glint threshold that tell the two stacks apart best. Applied settings are saved for this sorter when you press Save.",
+    "sweepExposures": "Each card is measured at camera exposures {{exposures}}, so a stack takes a little longer.",
+    "exposureNotLocked": "Lock the camera exposure first. The foil check only runs with a locked exposure, so the calibration needs it too.",
+    "measuredCount_one": "{{count}} card measured",
+    "measuredCount_other": "{{count}} cards measured",
+    "stacks": {
+      "foil": {
+        "heading": "1. Foil cards",
+        "help": "Load only foil cards into the hopper. Every card is measured, then dropped into the bottom bin, until the hopper is empty.",
+        "run": "Run foil stack",
+        "runMore": "Run more foil cards"
+      },
+      "nonFoil": {
+        "heading": "2. Non-foil cards",
+        "help": "Load only non-foil cards. Glossy and pale cards help the most, since they are the ones that can look like foil.",
+        "run": "Run non-foil stack",
+        "runMore": "Run more non-foil cards"
+      }
+    },
+    "stop": "Stop after this card",
+    "stopping": "Stopping",
+    "startOver": "Start over",
+    "skippedCount_one": "{{count}} card was skipped because no card outline was found.",
+    "skippedCount_other": "{{count}} cards were skipped because no card outline was found.",
+    "status": {
+      "measuring": "Measuring card {{count}} at exposure {{exposure}}: {{lighting}}",
+      "feedingNextCard": "Feeding the next card",
+      "stackDone": "Stack finished: the hopper is empty.",
+      "stackStopped": "Stopped. Take out the card waiting in the sorter before you load the other stack.",
+      "hopperEmpty": "The hopper is empty. Load cards, then start again.",
+      "ledFailed": "The sorter did not answer an LED command. Check the connection and try again.",
+      "cameraFailed": "The camera picture could not be read. Check the camera and try again.",
+      "saveFailed": "The measurement could not be kept. Try again.",
+      "dropFailed": "The card could not be dropped into the bottom bin.",
+      "cardStuck": "A card is stuck in the first module. Clear it, then start again.",
+      "feedFailed": "The next card did not arrive. Check the feeder and try again."
+    },
+    "needMoreCards": "Measure at least {{count}} cards of each kind to get a recommendation.",
+    "resultsHeading": "Results",
+    "settingColumn": "Setting",
+    "inUseColumn": "Current",
+    "defaultColumn": "Default",
+    "recommendedColumn": "Recommended",
+    "rows": {
+      "missedFoil": "Foil cards missed",
+      "falseFoil": "Non-foil cards marked foil",
+      "leds": "LEDs used",
+      "threshold": "Glint threshold",
+      "unlitLevel": "Darkest unlit level",
+      "clippedLevel": "Glint brightness level",
+      "cameraExposure": "Camera exposure"
+    },
+    "errorCount": "{{count}} of {{total}}",
+    "notMeasurable": "Not measured",
+    "glintRange": "With the recommended settings, the weakest foil card glinted on {{lowestFoil}} of its face and the strongest non-foil card on {{highestNonFoil}}.",
+    "notSeparable": "No settings tell these two stacks apart completely. Check that each stack held only its own kind of card, or add more cards.",
+    "useRecommendation": "Use recommended settings",
+    "recommendationInUse": "Recommended settings in use",
+    "useDefaults": "Use default settings",
+    "unsavedNotice": "Foil detection settings changed. Press Save on the Camera page to use them for scanning."
+  },
   "foilLightingCapture": {
     "heading": "Foil lighting capture",
-    "description": "Photographs the card on the scanner lit by each LED of the strip alone, then by all of them and by none, and saves the full frames plus the straightened card, so foil detection can be tuned on real images. The LEDs light white at the brightness saved for scanning.",
+    "description": "Photographs the card on the scanner lit by each LED of the strip alone, then by all of them and by none, and saves the full frames plus the straightened card, so foil detection can be tuned on real images. The LEDs light white at full brightness, the same as the foil check during scans.",
     "livePreviewLabel": "Live camera preview",
     "noCamera": "Connect a camera to capture frames.",
     "notConnected": "Connect a sorter to switch the LED strip.",

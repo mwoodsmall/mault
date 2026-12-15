@@ -157,3 +157,69 @@ test("frame difference is zero for the same picture and grows with brightness", 
   assert.equal(lightingFrameDifference(cardImage(90, 0), cardImage(90, 0)), 0);
   assert.equal(lightingFrameDifference(cardImage(90, 0), cardImage(110, 0)), 20);
 });
+
+test("the strip is set to the scan lighting afterwards when the adapter gives one", async () => {
+  const { input, updates } = fixture({ cameraFollowsLeds: true });
+  const scanLighting: FirmwareLedUpdate = {
+    strip: 1,
+    on: true,
+    red: 0,
+    green: 0,
+    blue: 0,
+    white: 255,
+    brightness: SCAN_BRIGHTNESS,
+  };
+  await executeScanFoilLighting({
+    ...input,
+    scanLightingAfterDetection: () => [scanLighting],
+  });
+  assert.deepEqual(updates.at(-1), scanLighting);
+  assert.equal(
+    updates.filter((update) => update.led === undefined).length,
+    1,
+  );
+});
+
+test("the camera exposure is lowered before the first LED and put back before the strip", async () => {
+  const { input, updates } = fixture({ cameraFollowsLeds: true });
+  const steps: string[] = [];
+  await executeScanFoilLighting({
+    ...input,
+    sendLedUpdate: async (update) => {
+      steps.push("led");
+      await input.sendLedUpdate(update);
+    },
+    applyDetectionCameraExposure: async () => {
+      steps.push("detection exposure");
+    },
+    restoreScanCameraExposure: async () => {
+      steps.push("scan exposure");
+    },
+  });
+  assert.equal(steps[0], "detection exposure");
+  const restoredAt = steps.indexOf("scan exposure");
+  assert.ok(restoredAt > 0);
+  assert.equal(steps.filter((step) => step === "scan exposure").length, 1);
+  assert.ok(steps.slice(restoredAt + 1).every((step) => step === "led"));
+  assert.ok(updates.length > 0);
+});
+
+test("the scan exposure is put back when the check is cancelled part way", async () => {
+  const { input } = fixture({ cameraFollowsLeds: true });
+  let isExposureRestored = false;
+  let captureCount = 0;
+  const detection = await executeScanFoilLighting({
+    ...input,
+    captureCard: async () => {
+      captureCount++;
+      return input.captureCard();
+    },
+    isActive: () => captureCount < 4,
+    applyDetectionCameraExposure: async () => {},
+    restoreScanCameraExposure: async () => {
+      isExposureRestored = true;
+    },
+  });
+  assert.equal(detection, null);
+  assert.equal(isExposureRestored, true);
+});

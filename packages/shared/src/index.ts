@@ -237,6 +237,8 @@ export * from "./sorter-name";
 export * from "./sorter-leds";
 export * from "./foil-lighting";
 export * from "./foil-lighting-detection";
+export * from "./foil-lighting-calibration";
+export * from "./schemas/foil-lighting.schema";
 export * from "./led-rules";
 export * from "./led-rule-preview";
 export * from "./image-proxy";

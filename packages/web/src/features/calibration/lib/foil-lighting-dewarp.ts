@@ -11,6 +11,9 @@ import {
   FOIL_LIGHTING_CARD_DETECTION_KEY,
   FOIL_LIGHTING_CARD_HEIGHT,
   FOIL_LIGHTING_CARD_WIDTH,
+  type CardContour,
+  type FoilLightingKey,
+  type RgbaImage,
 } from "@magic-vault/shared";
 
 export function snapshotFrameCanvas(
@@ -25,31 +28,67 @@ export function snapshotFrameCanvas(
   return snapshot;
 }
 
-export async function dewarpFoilLightingFrames(
+async function detectFoilLightingCardContour(
   snapshots: FoilLightingFrameSnapshot[],
-): Promise<FoilLightingCardFrames | null> {
+): Promise<CardContour | null> {
   const detectionFrame = snapshots.find(
     (snapshot) => snapshot.lighting === FOIL_LIGHTING_CARD_DETECTION_KEY,
   );
   if (!detectionFrame) return null;
   const detection = await detectCardCorners(detectionFrame.canvas, 0);
-  if (!detection.cardPresent || !detection.contour) return null;
+  return detection.cardPresent && detection.contour ? detection.contour : null;
+}
+
+function dewarpFoilLightingSnapshot(
+  snapshot: FoilLightingFrameSnapshot,
+  contour: CardContour,
+): HTMLCanvasElement {
+  return dewarpCard(
+    snapshot.canvas,
+    contour,
+    FOIL_LIGHTING_CARD_WIDTH,
+    FOIL_LIGHTING_CARD_HEIGHT,
+  );
+}
+
+export async function dewarpFoilLightingCardImages(
+  snapshots: FoilLightingFrameSnapshot[],
+): Promise<Map<FoilLightingKey, RgbaImage> | null> {
+  const contour = await detectFoilLightingCardContour(snapshots);
+  if (!contour) return null;
+  const images = new Map<FoilLightingKey, RgbaImage>();
+  for (const snapshot of snapshots) {
+    const cardCanvas = dewarpFoilLightingSnapshot(snapshot, contour);
+    const pixels = cardCanvas
+      .getContext("2d", { willReadFrequently: true })
+      ?.getImageData(0, 0, cardCanvas.width, cardCanvas.height);
+    releaseCanvases([cardCanvas]);
+    if (!pixels) return null;
+    images.set(snapshot.lighting, {
+      width: pixels.width,
+      height: pixels.height,
+      data: pixels.data,
+    });
+  }
+  return images;
+}
+
+export async function dewarpFoilLightingFrames(
+  snapshots: FoilLightingFrameSnapshot[],
+): Promise<FoilLightingCardFrames | null> {
+  const contour = await detectFoilLightingCardContour(snapshots);
+  if (!contour) return null;
 
   const frames: FoilLightingFrame[] = [];
   for (const snapshot of snapshots) {
-    const cardCanvas = dewarpCard(
-      snapshot.canvas,
-      detection.contour,
-      FOIL_LIGHTING_CARD_WIDTH,
-      FOIL_LIGHTING_CARD_HEIGHT,
-    );
+    const cardCanvas = dewarpFoilLightingSnapshot(snapshot, contour);
     const image = await canvasFrameBlob(cardCanvas);
     releaseCanvases([cardCanvas]);
     if (!image) return null;
     frames.push({ lighting: snapshot.lighting, image });
   }
   return {
-    contour: detection.contour,
+    contour,
     width: FOIL_LIGHTING_CARD_WIDTH,
     height: FOIL_LIGHTING_CARD_HEIGHT,
     frames,

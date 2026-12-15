@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import {
+  SORTER_LED_BUSY_RETRY_ATTEMPTS,
+  SORTER_LED_BUSY_RETRY_MS,
   applySorterLedState,
   clampSorterLedBrightness,
+  keepApplyingSorterLedStateWhileWanted,
   sorterLedBrightnessPercent,
   sorterLedCommands,
   type SorterIdleCommandLink,
@@ -25,6 +28,21 @@ function recordingLink(busyTimes = 0) {
     },
   };
   return { link, sent };
+}
+
+async function settleWithMockedRetryWaits<T>(
+  context: TestContext,
+  pending: Promise<T>,
+): Promise<T> {
+  let isSettled = false;
+  void pending.finally(() => {
+    isSettled = true;
+  });
+  while (!isSettled) {
+    await new Promise((resolve) => setImmediate(resolve));
+    context.mock.timers.tick(SORTER_LED_BUSY_RETRY_MS);
+  }
+  return pending;
 }
 
 test("turning the lights on sets every strip to white at the saved brightness", () => {
@@ -71,4 +89,30 @@ test("a busy sorter is retried until it is idle, and a newer state cancels the r
   isStillWanted = false;
   assert.equal(await result, false);
   assert.equal(superseded.sent.length, 0);
+});
+
+test("scan lighting keeps waiting for a busy sorter until it is no longer wanted", async (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  const busyPastTheUsualRetries = recordingLink(SORTER_LED_BUSY_RETRY_ATTEMPTS + 5);
+  const result = keepApplyingSorterLedStateWhileWanted(
+    busyPastTheUsualRetries.link,
+    "2.14.2",
+    { isOn: true, brightness: 64 },
+    () => true,
+  );
+  assert.equal(await settleWithMockedRetryWaits(context, result), true);
+  assert.equal(busyPastTheUsualRetries.sent.length, 1);
+
+  const neverIdle = recordingLink(Number.POSITIVE_INFINITY);
+  let isStillWanted = true;
+  const cancelled = keepApplyingSorterLedStateWhileWanted(
+    neverIdle.link,
+    "2.14.2",
+    { isOn: true, brightness: 64 },
+    () => isStillWanted,
+  );
+  await new Promise((resolve) => setImmediate(resolve));
+  isStillWanted = false;
+  assert.equal(await settleWithMockedRetryWaits(context, cancelled), false);
+  assert.equal(neverIdle.sent.length, 0);
 });
